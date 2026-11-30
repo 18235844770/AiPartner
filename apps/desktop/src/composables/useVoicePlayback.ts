@@ -1,3 +1,4 @@
+import { accountFetch, accountJson } from "../../../mobile/src/services/account";
 import { ref } from "vue";
 
 import { cancelAudioTask, synthesizeSpeech } from "../services/audio";
@@ -9,7 +10,7 @@ import { errorText } from "../services/http";
  * 播放策略：整段合成完成后一次播放。
  * 当前服务端仍是「先整段再分块」；分块用多个 HTMLAudioElement 接力会造成明显顿挫。
  */
-export function useVoicePlayback(getScope: () => ConversationScope | null) {
+export function useVoicePlayback(getScope: () => ConversationScope | null, accountMode = false) {
   const enabled = ref(true);
   const playerState = ref<PlayerState>("idle");
   const activeMessageId = ref<string | null>(null);
@@ -80,7 +81,20 @@ export function useVoicePlayback(getScope: () => ConversationScope | null) {
     markSynthesizing(messageId, true);
     const controller = new AbortController();
     ttsAbort = controller;
+    let objectUrl: string | undefined;
     try {
+      if (accountMode) {
+        const { audio_url } = await accountJson<{ audio_url: string }>(
+          `/chat/messages/${encodeURIComponent(messageId)}/audio`, { method: "POST", signal: controller.signal },
+        );
+        if (!/^\/api\/chat\/audio\/[\w-]+$/.test(audio_url)) throw new Error("无效的音频地址");
+        const response = await accountFetch(audio_url.slice(4), { signal: controller.signal });
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        await player.play(objectUrl);
+        return;
+      }
       const result = await synthesizeSpeech(scope, messageId, { signal: controller.signal });
       if (controller.signal.aborted) {
         return;
@@ -92,12 +106,13 @@ export function useVoicePlayback(getScope: () => ConversationScope | null) {
       const url = resolveAudioUrl(scope.apiBaseUrl, result.audio_url);
       await player.play(url);
     } catch (caught) {
-      if (caught instanceof DOMException && caught.name === "AbortError") {
+      if (controller.signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) {
         return;
       }
       error.value = errorText(caught);
       playerState.value = "failed";
     } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
       markSynthesizing(messageId, false);
       if (ttsAbort === controller) {
         ttsAbort = null;

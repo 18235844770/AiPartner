@@ -1,8 +1,11 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, Tray } from "electron";
 import path from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
 
 import { PythonServiceManager } from "./services/python-service";
 
+const legacy = process.env.VITE_COMPANION_DESKTOP_LEGACY === "1";
 const pythonService = new PythonServiceManager(8000);
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -18,7 +21,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     allowMediaPermissions();
     ipcMain.handle("get-service-status", () => pythonService.status());
-    pythonService.start();
+    if (legacy) pythonService.start();
     createTray();
     createWindow();
   });
@@ -89,6 +92,20 @@ function trayImage(): Electron.NativeImage {
   return nativeImage.createFromBitmap(buffer, { width: size, height: size });
 }
 
+function trustDesktopDevCertificate(window: BrowserWindow, devServerUrl: string): void {
+  const origin = new URL(devServerUrl).origin;
+  if (origin !== "https://127.0.0.1:5173" && origin !== "https://localhost:5173") return;
+  const certFile = path.join(__dirname, "../.dev-tls/cert.pem");
+  if (!existsSync(certFile)) return;
+  const fingerprint = new X509Certificate(readFileSync(certFile)).fingerprint256;
+  window.webContents.on("certificate-error", (event, url, error, certificate, callback) => {
+    if (new URL(url).origin !== origin || error !== "net::ERR_CERT_AUTHORITY_INVALID" ||
+      new X509Certificate(certificate.data).fingerprint256 !== fingerprint) return;
+    event.preventDefault();
+    callback(true);
+  });
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -110,11 +127,20 @@ function createWindow(): void {
     event.preventDefault();
     mainWindow?.hide();
   });
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? "http://127.0.0.1:5173";
+  const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? (legacy ? "http://127.0.0.1:5173" : "https://127.0.0.1:5173");
   if (app.isPackaged) {
-    void mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+    if (legacy) {
+      void mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+    } else {
+      const url = new URL("/desktop/", process.env.COMPANION_ACCOUNT_URL ?? "http://127.0.0.1:8000");
+      mainWindow.webContents.on("will-navigate", (event, target) => {
+        if (new URL(target).origin !== url.origin) event.preventDefault();
+      });
+      void mainWindow.loadURL(url.href);
+    }
     return;
   }
+  trustDesktopDevCertificate(mainWindow, devServerUrl);
   void mainWindow.loadURL(devServerUrl);
 }
 

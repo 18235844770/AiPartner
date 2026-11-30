@@ -16,12 +16,13 @@ const props = defineProps<{
   userId: string;
   companionId: string;
   section: DebugSection;
+  accountMode?: boolean;
 }>();
 
 const section = toRef(props, "section");
 
 function currentScope(): ConversationScope | null {
-  if (!props.apiBaseUrl || !props.userId || !props.companionId) {
+  if ((!props.accountMode && !props.apiBaseUrl) || !props.userId || !props.companionId) {
     return null;
   }
   return {
@@ -49,7 +50,7 @@ const {
   tasks,
   reload,
   selectWorking,
-} = useInspection(section, currentScope);
+} = useInspection(section, currentScope, props.accountMode);
 
 const title = computed(() => {
   if (props.section === "persona") {

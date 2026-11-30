@@ -26,6 +26,7 @@ from app.shared.database.session import dispose_engine
 from app.shared.exceptions.handlers import register_exception_handlers
 
 logger = logging.getLogger(__name__)
+DESKTOP_DIST = Path(__file__).resolve().parents[2] / "desktop" / "dist"
 MOBILE_DIST = Path(__file__).resolve().parents[2] / "mobile" / "dist"
 
 
@@ -49,6 +50,8 @@ def create_app() -> FastAPI:
     if settings.multi_user_enabled:
         app.include_router(account_router, prefix="/api")
         app.include_router(account_chat_router, prefix="/api")
+        if (DESKTOP_DIST / "index.html").is_file():
+            app.mount("/desktop", StaticFiles(directory=DESKTOP_DIST, html=True), name="desktop")
         if (MOBILE_DIST / "index.html").is_file():
             app.mount("/mobile", StaticFiles(directory=MOBILE_DIST, html=True), name="mobile")
         else:

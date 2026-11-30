@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { ref, watch } from "vue";
 
 import AppButton from "@/components/common/AppButton.vue";
 import SettingsDetail from "@/components/layout/SettingsDetail.vue";
@@ -9,12 +8,8 @@ import { errorText } from "@/services/http";
 import { accountJson } from "@/services/account";
 import { useWorkspaceStore } from "@/stores/workspace";
 import type { PersonaResponse } from "@/types/api";
-import { afterLogin } from "@/router";
 
 const workspace = useWorkspaceStore();
-const route = useRoute();
-const router = useRouter();
-const onboarding = computed(() => route.query.setup === "1");
 const personalities = [
   { id: "INFJ", label: "INFJ · 安静共情" },
   { id: "INFP", label: "INFP · 温柔细腻" },
@@ -91,10 +86,6 @@ async function save(): Promise<void> {
       ...(nextDescription !== current ? { description: nextDescription } : {}),
       ...(mbti.value ? { mbti_type: mbti.value } : {}),
     });
-    if (onboarding.value) {
-      finishSetup();
-      return;
-    }
     const updated = await accountJson<PersonaResponse>("/companion/persona");
     persona.value = readPersonaView(updated);
     saved.value = "已保存";
@@ -104,15 +95,10 @@ async function save(): Promise<void> {
     saving.value = false;
   }
 }
-
-function finishSetup(): void {
-  workspace.finishRegistrationSetup();
-  void router.replace(afterLogin(route.query.next));
-}
 </script>
 
 <template>
-  <SettingsDetail :title="onboarding ? '设置你的陪伴者' : '角色资料'">
+  <SettingsDetail title="角色资料">
     <p v-if="loading" class="hint">正在读取资料</p>
     <form v-else class="stack" @submit.prevent="save">
       <section class="panel panel-body">
@@ -127,8 +113,7 @@ function finishSetup(): void {
         <textarea id="companion-description" v-model="description" rows="3" maxlength="200" />
         <p v-if="error" class="page-error">{{ error }}</p>
         <p v-else-if="saved" class="page-note">{{ saved }}</p>
-        <AppButton type="submit" :loading="saving">{{ onboarding ? '保存并继续' : '保存' }}</AppButton>
-        <AppButton v-if="onboarding" variant="secondary" :disabled="saving" @click="finishSetup">稍后设置</AppButton>
+        <AppButton type="submit" :loading="saving">保存</AppButton>
       </section>
 
       <section class="panel panel-body">

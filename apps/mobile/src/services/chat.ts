@@ -1,4 +1,4 @@
-import type { MessageResponse, StateResponse } from "@/types/api";
+import type { MessageResponse, StateResponse } from "../types/api";
 
 import { accountFetch, accountJson } from "./account";
 

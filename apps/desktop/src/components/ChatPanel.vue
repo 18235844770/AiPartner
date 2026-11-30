@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from "vue";
+import { nextTick, onScopeDispose, ref, watch } from "vue";
 
+import { useAccountChat } from "../composables/useAccountChat";
+import { accountJson } from "../../../mobile/src/services/account";
 import { useAudio } from "../composables/useAudio";
 import { useChat } from "../composables/useChat";
 import { useVoicePlayback } from "../composables/useVoicePlayback";
@@ -15,6 +17,7 @@ const props = defineProps<{
   userId: string;
   companionId: string;
   companionName: string;
+  accountMode?: boolean;
 }>();
 
 const scopeOf = () => ({
@@ -23,18 +26,20 @@ const scopeOf = () => ({
   companionId: props.companionId,
 });
 
-const voice = useVoicePlayback(scopeOf);
+const voice = useVoicePlayback(scopeOf, props.accountMode);
 const presets = ref<VoicePreset[]>([]);
 const presetId = ref("");
 const presetBusy = ref(false);
 
 async function loadVoicePresets(): Promise<void> {
-  if (!props.apiBaseUrl || !props.userId || !props.companionId) {
+  if ((!props.accountMode && !props.apiBaseUrl) || !props.userId || !props.companionId) {
     return;
   }
   try {
     const scope = scopeOf();
-    const [catalog, selection] = await Promise.all([fetchVoicePresets(scope.apiBaseUrl), fetchVoicePreset(scope)]);
+    const [catalog, selection] = await Promise.all(props.accountMode
+      ? [accountJson<VoicePreset[]>("/companion/voice/presets"), accountJson<{ preset_id: string | null }>("/companion/voice/preset")]
+      : [fetchVoicePresets(scope.apiBaseUrl), fetchVoicePreset(scope)]);
     presets.value = catalog;
     presetId.value = selection.preset_id ?? "";
   } catch (caught) {
@@ -50,7 +55,9 @@ async function onPresetChange(event: Event): Promise<void> {
   const next = target.value;
   presetBusy.value = true;
   try {
-    const saved = await saveVoicePreset(scopeOf(), next || null);
+    const saved = props.accountMode
+      ? await accountJson<{ preset_id: string | null }>("/companion/voice/preset", { method: "PUT", body: JSON.stringify({ preset_id: next }) })
+      : await saveVoicePreset(scopeOf(), next || null);
     presetId.value = saved.preset_id ?? "";
     voice.error.value = "";
   } catch (caught) {
@@ -65,19 +72,21 @@ watch(() => [props.apiBaseUrl, props.userId, props.companionId] as const, () => 
   void loadVoicePresets();
 }, { immediate: true });
 let spokenTurn = "";
-const chat = useChat(scopeOf, {
-  onCompanionMessageCompleted: (messageId, turnId) => {
+function playReply(messageId: string, turnId: string): void {
     if (turnId && turnId === spokenTurn) {
       voice.enqueue(messageId);
       return;
     }
     spokenTurn = turnId;
     void voice.speakMessage(messageId);
-  },
-  onTurnInterrupted: () => {
-    void voice.interrupt();
-  },
+}
+const accountChat = props.accountMode ? useAccountChat(props.companionId, playReply) : null;
+const legacyChat = accountChat ? null : useChat(scopeOf, {
+  onCompanionMessageCompleted: playReply,
+  onTurnInterrupted: () => { void voice.interrupt(); },
 });
+const chat = accountChat ?? legacyChat!;
+onScopeDispose(() => { void voice.interrupt(); });
 const audio = useAudio(scopeOf);
 
 async function startVoiceRecording(): Promise<void> {
@@ -106,7 +115,8 @@ async function submitMessage(): Promise<void> {
   }
   // 一点击发送就清空输入框，不必等整轮流式结束。
   messageDraft.value = "";
-  await chat.sendMessage(content);
+  const sent = await chat.sendMessage(content);
+  if (sent === false && !messageDraft.value) messageDraft.value = content;
 }
 
 function onComposerKeydown(event: KeyboardEvent): void {
@@ -126,14 +136,14 @@ async function confirmVoice(): Promise<void> {
 }
 
 function confirmClear(): void {
-  if (chat.clearing.value || chat.sending.value || !chat.selected.value) {
+  if (!legacyChat || legacyChat.clearing.value || chat.sending.value || !chat.selected.value) {
     return;
   }
   const accepted = window.confirm("清空这个窗口里的聊天记录？长期记忆会留下，之后还是在这一个窗口里继续说。");
   if (!accepted) {
     return;
   }
-  void chat.clearHistory();
+  void legacyChat.clearHistory();
 }
 </script>
 
@@ -149,14 +159,17 @@ function confirmClear(): void {
         <button
           type="button"
           class="secondary"
-          :disabled="!chat.selected.value || chat.clearing.value || chat.sending.value || chat.messages.value.length === 0"
+          v-if="legacyChat"
+          :disabled="!chat.selected.value || legacyChat.clearing.value || chat.sending.value || chat.messages.value.length === 0"
           @click="confirmClear"
         >
-          {{ chat.clearing.value ? "清空中" : "清空记录" }}
+          {{ legacyChat.clearing.value ? "清空中" : "清空记录" }}
         </button>
       </header>
 
       <div ref="threadRef" class="thread">
+        <button v-if="accountChat?.hasOlder.value" class="secondary" type="button"
+          :disabled="accountChat.loadingOlder.value" @click="accountChat.loadOlder()">加载较早消息</button>
         <p v-if="chat.loadingMessages.value" class="muted">正在读取消息</p>
         <p v-else-if="chat.selected.value && chat.messages.value.length === 0" class="muted">还没有消息。想说的时候，从这里开始。</p>
         <article
@@ -172,6 +185,8 @@ function confirmClear(): void {
             <template v-if="message.sequence_number < Number.MAX_SAFE_INTEGER"> · #{{ message.sequence_number }}</template>
           </p>
           <p v-if="message.content" class="bubble-content">{{ message.content }}</p>
+          <button v-if="accountChat?.retryId(message.id)" class="secondary" type="button"
+            :disabled="accountChat.sending.value" @click="accountChat.retry(message.id)">回复失败，重试</button>
           <VoicePlayer
             v-if="message.sender_type === 'companion' && message.status === 'completed' && message.content"
             :message-id="message.id"
@@ -209,6 +224,7 @@ function confirmClear(): void {
           </label>
         </div>
         <VoiceInput
+          v-if="legacyChat"
           :state="audio.state.value"
           :preview-text="audio.previewText.value"
           :emotion-hint="audio.emotionHint.value"
@@ -222,9 +238,9 @@ function confirmClear(): void {
           @update:preview-text="audio.previewText.value = $event"
         />
         <div class="composer-bar">
-          <p class="muted">Enter 发送，Shift + Enter 换行；也可语音输入。</p>
+          <p class="muted">Enter 发送，Shift + Enter 换行。<template v-if="legacyChat">也可语音输入。</template></p>
           <div class="composer-actions">
-            <button v-if="chat.sending.value" class="secondary" type="button" @click="chat.stop()">停止</button>
+            <button v-if="legacyChat && chat.sending.value" class="secondary" type="button" @click="legacyChat.stop()">停止</button>
             <button class="primary" type="submit" :disabled="!chat.selected.value || chat.sending.value || !messageDraft.trim()">
               {{ chat.sending.value ? "发送中" : "发送" }}
             </button>

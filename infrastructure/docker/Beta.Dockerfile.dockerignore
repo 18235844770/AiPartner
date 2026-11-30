@@ -2,6 +2,14 @@
 !apps
 !apps/mobile
 !apps/mobile/**
+!apps/desktop
+!apps/desktop/package.json
+!apps/desktop/pnpm-lock.yaml
+!apps/desktop/pnpm-workspace.yaml
+!apps/desktop/index.html
+!apps/desktop/vite.config.ts
+!apps/desktop/src
+!apps/desktop/src/**
 !apps/server
 !apps/server/pyproject.toml
 !apps/server/uv.lock
@@ -15,6 +23,8 @@
 !static
 !static/slices
 !static/slices/**
+!static/Midnight-static-assets
+!static/Midnight-static-assets/**
 **/node_modules
 **/dist
 **/.env*

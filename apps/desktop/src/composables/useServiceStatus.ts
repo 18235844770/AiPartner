@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { fetchHealth, getServiceStatus, type HealthResponse, type ServiceStatus } from "../services/api";
 import { errorText } from "../services/http";
 
-export function useServiceStatus() {
+export function useServiceStatus(accountMode = false) {
   const service = ref<ServiceStatus | null>(null);
   const health = ref<HealthResponse | null>(null);
   const error = ref("");
@@ -11,7 +11,9 @@ export function useServiceStatus() {
 
   async function refresh(): Promise<void> {
     try {
-      service.value = await getServiceStatus();
+      service.value = accountMode
+        ? { state: "browser", detail: "连接账号服务", apiBaseUrl: window.location.origin }
+        : await getServiceStatus();
       health.value = await fetchHealth(service.value.apiBaseUrl);
       error.value = "";
     } catch (caught) {

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import { assets } from "@/assets/slices";
 import Avatar from "@/components/avatar/Avatar.vue";
 import CompanionCharacter from "@/components/avatar/CompanionCharacter.vue";
+import FirstMeetingDialog from "@/components/companion/FirstMeetingDialog.vue";
 import AppTabBar from "@/components/layout/AppTabBar.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
 import { useNow } from "@/composables/useNow";
+import { afterLogin } from "@/router";
 import { useDialogueStore } from "@/stores/dialogue";
 import { useWorkspaceStore } from "@/stores/workspace";
 
@@ -16,6 +18,7 @@ import { midnightAssets, midnightState, midnightStatus } from "@/themes/midnight
 
 const theme = useThemeStore();
 const router = useRouter();
+const route = useRoute();
 const workspace = useWorkspaceStore();
 const dialogue = useDialogueStore();
 const now = useNow();
@@ -42,6 +45,11 @@ function openChat(): void {
 
 function openSettings(): void {
   void router.push("/settings");
+}
+
+function finishSetup(): void {
+  workspace.finishRegistrationSetup();
+  void router.replace(afterLogin(route.query.next));
 }
 </script>
 
@@ -87,6 +95,7 @@ function openSettings(): void {
       </button>
       <AppTabBar />
     </section>
+    <FirstMeetingDialog v-if="workspace.customizeAfterRegistration" @finish="finishSetup" />
   </ScreenFrame>
 </template>
 

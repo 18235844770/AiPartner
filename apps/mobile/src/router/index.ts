@@ -47,7 +47,7 @@ export function afterLogin(destination: unknown): string {
 }
 
 export function registrationSetupRoute(destination: unknown) {
-  return { path: "/settings/profile", query: { setup: "1", next: afterLogin(destination) } };
+  return { path: "/home", query: { setup: "1", next: afterLogin(destination) } };
 }
 
 router.beforeEach(async (to) => {
@@ -56,8 +56,12 @@ router.beforeEach(async (to) => {
   if (workspace.phase !== "ready" && to.name !== "login") {
     return { name: "login", query: { redirect: to.fullPath } };
   }
-  if (workspace.phase === "ready" && workspace.customizeAfterRegistration && to.query.setup !== "1") {
-    return registrationSetupRoute(to.name === "login" ? to.query.redirect : to.fullPath);
+  if (workspace.phase === "ready" && workspace.customizeAfterRegistration) {
+    if (to.path === "/home" && to.query.setup === "1") return;
+    const destination = to.name === "login" ? to.query.redirect
+      : to.path === "/settings/profile" && to.query.setup === "1" ? to.query.next
+      : to.fullPath;
+    return registrationSetupRoute(destination);
   }
   if (workspace.phase === "ready" && to.name === "login") return afterLogin(to.query.redirect);
 });

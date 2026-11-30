@@ -29,7 +29,13 @@ pnpm install
 pnpm dev
 ```
 
-桌面端主进程会启动本地 Python 服务。开发页面也可以单独通过 Vite 访问，并请求 `http://127.0.0.1:8000`。
+桌面端默认使用账号模式。在启动前，把 `COMPANION_ACCOUNT_URL` 设置为移动端使用的账号服务地址（例如 `http://127.0.0.1:8000`），再执行 `pnpm dev`。开发页面通过 `https://127.0.0.1:5173` 加载，API 经 Vite 同源转发。首次启动需有 OpenSSL（Windows 可使用 Git for Windows 自带的版本）。项目会生成本地 HTTPS 证书，Electron 只信任与此开发地址匹配的证书。服务端设置 `ACCOUNT_MODE=true`。登录后，桌面端会读取该账号的陪伴者和聊天记录。
+
+如果账号服务通过内测 HTTPS 网关访问，在启动 Vite 的环境中同时设置 `COMPANION_GATEWAY_USER` 和 `COMPANION_GATEWAY_PASSWORD`。本地 Caddy 证书还可通过 `COMPANION_GATEWAY_CA_FILE` 指定根证书文件。邀请凭据只由开发代理转发。
+
+若使用打包的客户端，在账号服务所在项目中运行桌面端的 `pnpm exec vite build`。账号服务启动时会挂载 `/desktop/`，Electron 从同一服务加载该页面。
+
+需要运行原来的本地调试工作区时，先设置 `VITE_COMPANION_DESKTOP_LEGACY=1`，再执行 `pnpm dev`。调试模式由 Electron 启动独立本地 Python 服务。
 
 ## 多用户移动 Web
 

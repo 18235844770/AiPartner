@@ -1,3 +1,4 @@
+import { accountJson } from "../../../mobile/src/services/account";
 import { ref, type Ref } from "vue";
 
 import { compareConversations } from "../domain/presentation";
@@ -29,6 +30,7 @@ export type DebugSection = "persona" | "memory" | "state" | "decisions" | "model
 export function useInspection(
   section: Ref<DebugSection>,
   getScope: () => ConversationScope | null,
+  accountMode = false,
 ) {
   const loading = ref(false);
   const error = ref("");
@@ -100,7 +102,8 @@ export function useInspection(
     missing.value = "";
     try {
       if (section.value === "persona") {
-        persona.value = await getPersona(scope);
+        const current = await (accountMode ? accountJson<PersonaResponse>("/companion/persona") : getPersona(scope));
+        if (ticket === generation) persona.value = current;
       } else if (section.value === "memory") {
         const [memoryRows, topicRows, conversationRows] = await Promise.all([
           listMemories(scope),
@@ -124,7 +127,9 @@ export function useInspection(
         }
         await loadWorking(scope, ticket);
       } else if (section.value === "state") {
-        const [current, history] = await Promise.all([getState(scope), listStateEvents(scope)]);
+        const [current, history] = await Promise.all(accountMode
+          ? [accountJson<StateResponse>("/companion/state"), Promise.resolve([] as StateEventResponse[])]
+          : [getState(scope), listStateEvents(scope)]);
         if (ticket !== generation) {
           return;
         }

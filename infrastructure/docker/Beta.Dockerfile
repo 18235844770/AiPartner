@@ -1,11 +1,19 @@
-FROM node:22-bookworm-slim AS mobile
+FROM node:22-bookworm-slim AS frontend
 WORKDIR /project/apps/mobile
 RUN npm install --global pnpm@10.10.0
 COPY apps/mobile/package.json apps/mobile/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY apps/mobile/ ./
 COPY static/slices/ /project/static/slices/
+COPY static/Midnight-static-assets/ /project/static/Midnight-static-assets/
 RUN pnpm build
+
+WORKDIR /project/apps/desktop
+COPY apps/desktop/package.json apps/desktop/pnpm-lock.yaml apps/desktop/pnpm-workspace.yaml ./
+RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile
+COPY apps/desktop/index.html apps/desktop/vite.config.ts ./
+COPY apps/desktop/src/ ./src/
+RUN pnpm exec vite build
 
 FROM python:3.13-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:0.8.22 /uv /usr/local/bin/uv
@@ -17,6 +25,7 @@ COPY apps/server/app/ ./app/
 COPY apps/server/alembic/ ./alembic/
 COPY apps/server/alembic.ini ./
 COPY apps/server/scripts/init_model_configs.py ./scripts/
-COPY --from=mobile /project/apps/mobile/dist /project/apps/mobile/dist
+COPY --from=frontend /project/apps/mobile/dist /project/apps/mobile/dist
+COPY --from=frontend /project/apps/desktop/dist /project/apps/desktop/dist
 ENV PATH="/project/apps/server/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
