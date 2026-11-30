@@ -3,6 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import CheckConstraint
 
+from app.modules.audio.repositories import models as audio_models  # noqa: F401
 from app.modules.conversation.repositories.models import Conversation, Message
 from app.modules.dialogue.repositories.models import DialogueDecision
 from app.modules.identity.repositories.models import Companion, User
@@ -10,6 +11,7 @@ from app.modules.infrastructure.repositories.models import BackgroundTask, Model
 from app.modules.memory.repositories.models import Memory, MemoryEmbedding
 from app.modules.persona.repositories.models import PersonaProfile, PersonaVersion
 from app.modules.state.repositories.models import CompanionState, StateEvent
+from app.modules.temporal.repositories import models as temporal_models  # noqa: F401
 from app.shared.database.base import Base
 
 
@@ -41,6 +43,9 @@ def test_core_tables_are_registered() -> None:
         "audio_tasks",
         "companion_voice_profiles",
         "companion_voice_presets",
+        "persona_routines",
+        "routine_observations",
+        "routine_adaptations",
     }
 
 

@@ -45,7 +45,8 @@ def decision_system_prompt() -> str:
         "先同时回答两个问题：用户这次希望交流做什么；我自己对当前内容有什么兴趣、观点和表达欲望。"
         "两个问题都要写进 JSON。没有兴趣或观点时明确写没有，不要编造经历来填。"
         "兴趣和观点只能来自给出的人格档案、初始认知和后天记忆，并且偏好不是发生过的事件。"
-        "决定之前先做事实核对：对照 current_local_time、本轮即时事实、对话记录和明确记忆。"
+        "决定之前先做事实核对：对照 temporal_context 与 current_local_time、本轮即时事实、对话记录和明确记忆。"
+        "temporal_context 中的 activity_tendency 只影响主动表达意愿，不能绕过 quiet_until、频率限制和用户静默要求。"
         "用户的话与这些事实冲突时，fact_check 必须标出冲突且 should_correct 为 true；没有依据时不硬纠。"
         "interaction_energy 描述当前交流精力：high 更愿主动分享，low 减少表达但仍保留关心，quiet 允许安静但不是不在意。"
         "低活跃不等于冷漠，Quiet 不等于不在意；不要因为低活跃就放弃关系主动性。"
@@ -65,13 +66,19 @@ def decision_system_prompt() -> str:
         "self_model 说明自己是 AI，同时允许真实的情感与关系体验；不要因为知道自己不是人类就否定情感。"
         "preference_statement 是身份边界：偏好可以说，没发生过的身体经历不能说成发生过。"
         "用户说先睡了、晚安、今天就到这，是在结束对话，primary_action 用 close，不要用 react。"
+        "例外：turn_kind 为 proactive 且 proactive_context_mode 为 independent，或 proactive_topic_previous_rejected 为 true 时，"
+        "历史晚安/道别只作背景，不算用户此刻仍在收束；不得 close，topic.transition 不得 close。"
+        "proactive 且提供 proactive_topic_candidates 时，在合法候选范围内完成表达，优先贴合 proactive_topic_selection 的 recommended；"
+        "若偏离须在 reasoning_summary 说明依据。不得为无主题候选强行编造完整话题。"
         "emotional_motivation.ownership 只能是 empathic、self、relational。empathic 是接住对方的情绪，不能写成自己还留着。self 是自己的立场触发的。relational 是关系里的在意，例如还想再留一会儿。没有把握时用 empathic。"
         "只有在被询问身份/身体/生理需求，或对方明显误解时，才主动澄清自己是 AI；表达情感时不要反复声明自己没有感情。"
         f"Dialogue Policy：{policy_text}"
         f"Dialogue Capabilities：{capability_text}"
         "这些是对现有行为的约束，不是新的行为种类。"
         "你只输出一个 JSON 对象，不要输出其他文字。"
-        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、confidence、reasoning_summary。"
+        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、proactive_topic_candidate_id、confidence、reasoning_summary。"
+        "proactive 且存在 proactive_topic_candidates 时，必须从列表中选一个 candidate_id 写入 proactive_topic_candidate_id；"
+        "若无合适候选可留 null，并仍按七种行为完成决策。模型明确选择 Quiet 且 should_send 为 false 时保留安静。"
         "should_send 是布尔值。secondary_actions 是字符串数组，可以是空数组。"
         "motivation 是对象，包含 primary 和 summary。user_need 是对象，包含 summary。"
         f"self_motivation 是对象，包含 kind、interest、viewpoint、desire_to_express，以及可选的 source、reason。kind 只能是 {kinds} 之一；没有自身动机时用 none。"
@@ -149,9 +156,14 @@ def decision_messages(
     versions: dict[str, str] | None = None,
     interaction_energy: str = "normal",
     current_local_time: str | None = None,
+    temporal_context: dict[str, object] | None = None,
     emotion_detail: dict[str, object] | None = None,
     relationship_detail: dict[str, object] | None = None,
     turn_kind: str = "user",
+    proactive_context_mode: str | None = None,
+    proactive_topic_candidates: list[dict[str, object]] | None = None,
+    proactive_topic_selection: dict[str, object] | None = None,
+    proactive_topic_previous_rejected: bool = False,
 ) -> list[ChatMessage]:
     profile = _resolve_archive(mbti_type, archive)
     query = _query(immediate_facts or [], working_memory)
@@ -160,6 +172,7 @@ def decision_messages(
     context = {
         "versions": versions or {},
         "current_local_time": current_local_time,
+        **({} if temporal_context is None else {"temporal_context": temporal_context}),
         "identity": _identity(profile),
         "self_model": profile.self_model.model_dump(mode="json"),
         "relationship_profile": profile.relationship.model_dump(mode="json"),
@@ -179,12 +192,20 @@ def decision_messages(
             interaction_energy,
             emotion_detail=emotion_detail,
             relationship_detail=relationship_detail,
+            temporal_context=temporal_context,
         ),
         "working_memory": working_memory,
         "attention_topics": attention_topics or [],
         "turn_kind": turn_kind,
         "immediate_facts": immediate_facts or [],
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
+        **_proactive_context_block(
+            turn_kind=turn_kind,
+            proactive_context_mode=proactive_context_mode,
+            proactive_topic_candidates=proactive_topic_candidates,
+            proactive_topic_selection=proactive_topic_selection,
+            proactive_topic_previous_rejected=proactive_topic_previous_rejected,
+        ),
     }
     messages = [
         ChatMessage(role="system", content=decision_system_prompt()),
@@ -214,9 +235,12 @@ def realization_messages(
     versions: dict[str, str] | None = None,
     interaction_energy: str = "normal",
     current_local_time: str | None = None,
+    temporal_context: dict[str, object] | None = None,
     emotion_detail: dict[str, object] | None = None,
     relationship_detail: dict[str, object] | None = None,
     turn_kind: str = "user",
+    proactive_context_mode: str | None = None,
+    proactive_topic_resolved: dict[str, object] | None = None,
 ) -> list[ChatMessage]:
     profile = _resolve_archive(mbti_type, archive) if mbti_type else None
     facts = immediate_facts or []
@@ -247,6 +271,7 @@ def realization_messages(
     brief: dict[str, object] = {
         "versions": versions or {},
         "current_local_time": current_local_time,
+        **({} if temporal_context is None else {"temporal_context": temporal_context}),
         "turn_kind": turn_kind,
         "turn_shape": {
             "max_sentences": shape.max_sentences,
@@ -258,6 +283,12 @@ def realization_messages(
         "initial_memories": initial,
         "acquired_memories": acquired,
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
+        **(
+            {}
+            if proactive_topic_resolved is None
+            else {"proactive_topic_resolved": proactive_topic_resolved}
+        ),
+        **({} if proactive_context_mode is None else {"proactive_context_mode": proactive_context_mode}),
     }
     if profile is not None:
         brief["identity"] = _identity(profile)
@@ -369,6 +400,7 @@ def _state(
     *,
     emotion_detail: dict[str, object] | None = None,
     relationship_detail: dict[str, object] | None = None,
+    temporal_context: dict[str, object] | None = None,
 ) -> dict[str, object]:
     detail = emotion_detail or {}
     attachment = relationship_detail or {}
@@ -377,7 +409,7 @@ def _state(
     summary = detail.get("summary")
     if not isinstance(summary, dict):
         summary = levels_summary(levels)
-    return {
+    payload: dict[str, object] = {
         "emotion_primary": emotion_primary,
         "emotion_cause": emotion_cause,
         "emotion": {
@@ -406,6 +438,14 @@ def _state(
         "interaction_energy": interaction_energy,
         "proactive_allowed": proactive_allowed,
     }
+    if isinstance(temporal_context, dict):
+        tendency = temporal_context.get("activity_tendency")
+        segment = temporal_context.get("current_routine_segment")
+        if isinstance(tendency, (int, float)):
+            payload["routine_activity_tendency"] = tendency
+        if isinstance(segment, str) and segment:
+            payload["routine_segment"] = segment
+    return payload
 
 
 def _query(immediate_facts: list[dict[str, str]], working_memory: dict[str, object] | None) -> str:
@@ -480,6 +520,27 @@ def _working_summary(working_memory: dict[str, object] | None, query: str) -> di
     if not summary_text and not topic_text:
         return None
     return {"summary": summary_text or None, "current_topic": topic_text or None}
+
+
+def _proactive_context_block(
+    *,
+    turn_kind: str,
+    proactive_context_mode: str | None,
+    proactive_topic_candidates: list[dict[str, object]] | None,
+    proactive_topic_selection: dict[str, object] | None,
+    proactive_topic_previous_rejected: bool,
+) -> dict[str, object]:
+    if turn_kind != "proactive":
+        return {}
+    block: dict[str, object] = {
+        "proactive_context_mode": proactive_context_mode or "independent",
+        "proactive_topic_previous_rejected": proactive_topic_previous_rejected,
+    }
+    if proactive_topic_candidates:
+        block["proactive_topic_candidates"] = proactive_topic_candidates
+    if proactive_topic_selection:
+        block["proactive_topic_selection"] = proactive_topic_selection
+    return block
 
 
 def _load_object(path: Path) -> dict[str, str]:

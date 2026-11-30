@@ -94,6 +94,58 @@ class DialogueService:
         await self._identity.get_owned_companion(session, user_id, companion_id)
         return await self._decisions.proactive_count(session, companion_id, since)
 
+    async def list_recent_proactive_decisions(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        *,
+        conversation_id: uuid.UUID | None = None,
+        limit: int = 12,
+    ) -> list[DialogueDecision]:
+        async def _read() -> list[DialogueDecision]:
+            await self._identity.get_owned_companion(session, user_id, companion_id)
+            return await self._decisions.list_recent_proactive(
+                session,
+                companion_id,
+                conversation_id=conversation_id,
+                limit=limit,
+            )
+
+        if session.in_transaction():
+            return await _read()
+        async with session.begin():
+            return await _read()
+
+    async def list_recent_proactive_for_turn(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        *,
+        conversation_id: uuid.UUID | None = None,
+        limit: int = 12,
+    ) -> list[DialogueDecision]:
+        """去重/追问用的 outreach：仅含已送达的主动消息；决策全量审计见 list_recent_proactive_decisions。"""
+        async def _read() -> list[DialogueDecision]:
+            await self._identity.get_owned_companion(session, user_id, companion_id)
+            return await self._decisions.list_recent_delivered_proactive(
+                session,
+                companion_id,
+                conversation_id=conversation_id,
+                limit=limit,
+            )
+
+        if session.in_transaction():
+            return await self._decisions.list_recent_delivered_proactive(
+                session,
+                companion_id,
+                conversation_id=conversation_id,
+                limit=limit,
+            )
+        async with session.begin():
+            return await _read()
+
     async def find_owned_decision(
         self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, decision_id: uuid.UUID,
     ) -> DialogueDecision | None:

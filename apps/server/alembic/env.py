@@ -16,6 +16,7 @@ import app.modules.infrastructure.repositories.models  # noqa: F401
 import app.modules.memory.repositories.models  # noqa: F401
 import app.modules.persona.repositories.models  # noqa: F401
 import app.modules.state.repositories.models  # noqa: F401
+import app.modules.temporal.repositories.models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

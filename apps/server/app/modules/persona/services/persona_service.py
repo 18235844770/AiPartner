@@ -12,6 +12,7 @@ from app.modules.persona.domain.templates import PersonaTemplate, load_persona_t
 from app.modules.persona.domain.voice_expression import default_voice_expression
 from app.modules.persona.repositories.models import PersonaProfile, PersonaVersion
 from app.modules.persona.repositories.persona_repository import PersonaRepository
+from app.modules.temporal.services.routine_service import TemporalRoutineService
 from app.shared.exceptions.errors import ConflictError, NotFoundError
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,15 @@ class PersonaService:
             profile, version = self._new_profile(companion_id, self._templates[mbti_type])
             await self._personas.add_profile(session, profile)
             await self._personas.add_version(session, version)
+            await TemporalRoutineService().ensure_initialized(
+                session,
+                companion_id=companion_id,
+                owner_user_id=user_id,
+                mbti_type=version.mbti_type,
+                core_traits=dict(version.core_traits),
+                communication_preferences=dict(version.communication_preferences),
+                behavior_traits=dict(version.behavior_traits),
+            )
         logger.info("initialized persona %s for companion %s", profile.id, companion_id)
         return profile, version
 

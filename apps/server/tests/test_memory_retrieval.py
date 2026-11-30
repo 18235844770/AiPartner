@@ -55,6 +55,39 @@ def test_candidate_needs_reliable_source_and_topic_before_any_score() -> None:
     assert _allowed(status="archived", include_archived=True) is True
     assert _allowed(status="pending", query="今天天气不错") is True
     assert _allowed(valid_until=datetime(2000, 1, 1, tzinfo=UTC)) is False
+    travel = "用户打算去旅行"
+    before = datetime(2026, 3, 10, 12, tzinfo=UTC)
+    after = datetime(2026, 3, 20, 12, tzinfo=UTC)
+    assert (
+        _allowed(
+            status="candidate",
+            content=travel,
+            query="旅行打算",
+            has_message_evidence=True,
+            now=before,
+        )
+        is True
+    )
+    assert (
+        _allowed(
+            status="candidate",
+            content=travel,
+            query="旅行打算",
+            has_message_evidence=True,
+            now=after,
+        )
+        is True
+    )
+    assert (
+        _allowed(
+            status="active",
+            content=travel,
+            query="旅行打算",
+            valid_until=datetime(2000, 1, 1, tzinfo=UTC),
+            now=before,
+        )
+        is False
+    )
     assert _allowed(memory_type="working") is False
     high = retrieval_score(
         related=True,
