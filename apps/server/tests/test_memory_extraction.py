@@ -277,7 +277,7 @@ async def test_extraction_failure_writes_no_memory(database_ready: None) -> None
             )
         finished = await _run(created.task.id, _MemoryModel(error=ModelOutputError("模型输出不符合结构")))
         assert finished is not None
-        assert finished.status == "retrying"
+        assert finished.status == "failed"
         listed = await client.get(f"/api/users/{user_id}/companions/{companion_id}/memories")
         assert listed.json() == []
         assert await _evaluate_count(message_id) == 0

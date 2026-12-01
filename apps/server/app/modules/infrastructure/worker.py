@@ -23,6 +23,7 @@ from app.modules.memory.services.summary import MemorySummaryService
 from app.modules.state.services.maintenance import StateMaintenanceService
 from app.modules.dialogue.services.proactive import ProactiveCheckService
 from app.shared.database.companion_lock import try_companion_lock
+from app.shared.redis.proactive_lock import try_proactive_lock
 from app.shared.database.session import get_session_factory
 from app.shared.exceptions.errors import NotFoundError
 
@@ -159,25 +160,30 @@ async def check_proactive_task(session: Any, task: Any) -> dict[str, object]:
         user_id = uuid.UUID(str(payload["user_id"]))
     except (KeyError, ValueError) as exc:
         raise ValueError("主动检查任务参数不正确") from exc
-    if get_settings().multi_user_enabled:
-        async with try_companion_lock(task.companion_id) as acquired:
-            if not acquired:
-                return {"checked": False, "sent": False, "reason": "companion_busy"}
-            async with get_session_factory()() as check_session:
-                try:
-                    waiting = await AccountChatService().has_waiting_turn(check_session, user_id, task.companion_id)
-                except NotFoundError:
-                    return {"checked": False, "sent": False, "reason": "account_unavailable"}
-                if waiting:
-                    return {"checked": False, "sent": False, "reason": "user_message_pending"}
-                return await ProactiveCheckService().check(
-                    check_session, user_id=user_id, companion_id=task.companion_id, task_id=task.id,
-                )
-    return await ProactiveCheckService().check(
-        session,
-        user_id=user_id,
-        companion_id=task.companion_id,
-    )
+    async with try_proactive_lock(task.companion_id) as acquired:
+        if not acquired:
+            return {"checked": False, "sent": False, "reason": "companion_busy"}
+        if get_settings().multi_user_enabled:
+            async with try_companion_lock(task.companion_id) as dialogue_lock:
+                if not dialogue_lock:
+                    return {"checked": False, "sent": False, "reason": "companion_busy"}
+                async with get_session_factory()() as check_session:
+                    try:
+                        waiting = await AccountChatService().has_waiting_turn(
+                            check_session, user_id, task.companion_id,
+                        )
+                    except NotFoundError:
+                        return {"checked": False, "sent": False, "reason": "account_unavailable"}
+                    if waiting:
+                        return {"checked": False, "sent": False, "reason": "user_message_pending"}
+                    return await ProactiveCheckService().check(
+                        check_session, user_id=user_id, companion_id=task.companion_id, task_id=task.id,
+                    )
+        return await ProactiveCheckService().check(
+            session,
+            user_id=user_id,
+            companion_id=task.companion_id,
+        )
 
 
 def _optional_uuid(value: object) -> uuid.UUID | None:

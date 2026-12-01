@@ -51,12 +51,15 @@ class CompanionSetupService:
     async def update_profile(
         self, session: AsyncSession, user_id: uuid.UUID, name: str,
         description: str | None, update_description: bool, mbti_type: MbtiType | None,
+        persona_key: str | None = None,
     ) -> Companion:
         async with session.begin():
             companion = await self._require_companion(session, user_id, lock=True)
             if companion.initialization_status != "ready":
                 raise ConflictError("伴侣仍在初始化")
-            if mbti_type is not None:
+            if persona_key:
+                await self._personas.select_named(session, user_id, companion.id, persona_key)
+            elif mbti_type is not None:
                 await self._personas.select_template(session, user_id, companion.id, mbti_type)
             companion.name = name
             if update_description:

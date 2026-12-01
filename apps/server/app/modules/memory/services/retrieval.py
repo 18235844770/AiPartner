@@ -10,7 +10,8 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.infrastructure.domain.enums import ModelConfigKey
-from app.modules.memory.domain.enums import MemorySourceRole, MemorySourceType
+from app.modules.memory.domain.enums import MemorySourceRole, MemorySourceType, MemoryStatus, MemoryType
+from app.modules.memory.domain.ranking import RankMemory, rank_memories
 from app.modules.memory.domain.retrieval import (
     RETRIEVAL_LIMIT,
     cosine_similarity,
@@ -58,15 +59,72 @@ class MemoryRetrievalService:
         *,
         include_archived: bool = False,
         limit: int = RETRIEVAL_LIMIT,
+        context_texts: list[str] | None = None,
     ) -> list[dict[str, object]]:
         if session.in_transaction():
             return await self._retrieve(
-                session, user_id, companion_id, query, include_archived=include_archived, limit=limit
+                session,
+                user_id,
+                companion_id,
+                query,
+                include_archived=include_archived,
+                limit=limit,
+                context_texts=context_texts,
             )
         async with session.begin():
             return await self._retrieve(
-                session, user_id, companion_id, query, include_archived=include_archived, limit=limit
+                session,
+                user_id,
+                companion_id,
+                query,
+                include_archived=include_archived,
+                limit=limit,
+                context_texts=context_texts,
             )
+
+    async def recallable_contexts(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+    ) -> list[dict[str, object]]:
+        """当前仍可引用的长期记忆，不经过本轮排序。用来认出已经说过的事实。"""
+        if session.in_transaction():
+            return await self._recallable_contexts(session, user_id, companion_id)
+        async with session.begin():
+            return await self._recallable_contexts(session, user_id, companion_id)
+
+    async def _recallable_contexts(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+    ) -> list[dict[str, object]]:
+        rows = await self._memories.list_memories(session, user_id, companion_id)
+        now = datetime.now(UTC)
+        contexts: list[dict[str, object]] = []
+        for memory, version, sources in rows:
+            if memory.memory_type == MemoryType.WORKING.value:
+                continue
+            if memory.status not in {MemoryStatus.ACTIVE.value, MemoryStatus.PENDING.value}:
+                continue
+            if memory.valid_until is not None and memory.valid_until <= now:
+                continue
+            contexts.append(
+                retrieval_context(
+                    memory_id=memory.id,
+                    memory_type=memory.memory_type,
+                    memory_status=memory.status,
+                    content=version.content,
+                    confidence=memory.confidence,
+                    is_inference=memory.is_inference,
+                    origin=memory.memory_origin,
+                    source_count=len(sources),
+                    valid_from=memory.valid_from,
+                    valid_until=memory.valid_until,
+                )
+            )
+        return contexts
 
     async def _retrieve(
         self,
@@ -77,6 +135,7 @@ class MemoryRetrievalService:
         *,
         include_archived: bool,
         limit: int,
+        context_texts: list[str] | None = None,
     ) -> list[dict[str, object]]:
         rows = await self._memories.list_memories(session, user_id, companion_id)
         now = datetime.now(UTC)
@@ -88,7 +147,8 @@ class MemoryRetrievalService:
             for memory, version, sources in rows
         ]
         seeds = {item.memory_id for item in prepared if item.seed}
-        ranked: list[tuple[Decimal, int, datetime, dict[str, object]]] = []
+        chosen: list[tuple[object, ...]] = []
+        eligible: list[tuple[_Prepared, bool]] = []
         for item in prepared:
             relation = item.memory_id not in seeds and _linked(item.memory_id, seeds, neighbors)
             allowed = item.allowed or (
@@ -113,21 +173,42 @@ class MemoryRetrievalService:
             )
             if not allowed:
                 continue
-            strength = int(item.keyword) + int(item.vector) + int(item.time_match) + int(relation)
-            score = retrieval_score(
-                related=item.keyword,
-                confidence=item.confidence,
-                reliable=source_is_reliable(
-                    origin=item.origin,
-                    is_inference=item.is_inference,
-                    has_message_evidence=item.evidence,
-                ),
-                status=item.status,
-                importance=item.importance,
-            )
-            ranked.append((score, strength, item.updated_at, item.context))
-        ranked.sort(key=lambda entry: (entry[0], entry[1], entry[2]), reverse=True)
-        return [entry[3] for entry in ranked[:limit]]
+            eligible.append((item, relation))
+        if not query.strip():
+            for item, relation in eligible:
+                strength = int(item.keyword) + int(item.vector) + int(item.time_match) + int(relation)
+                score = retrieval_score(
+                    related=item.keyword,
+                    confidence=item.confidence,
+                    reliable=source_is_reliable(
+                        origin=item.origin,
+                        is_inference=item.is_inference,
+                        has_message_evidence=item.evidence,
+                    ),
+                    status=item.status,
+                    importance=item.importance,
+                )
+                chosen.append((score, strength, item.updated_at, item.context))
+            chosen.sort(key=lambda entry: (entry[0], entry[1], entry[2]), reverse=True)
+            return [entry[3] for entry in chosen[:limit]]
+        ranked = rank_memories(
+            query,
+            [
+                RankMemory(
+                    memory_id=str(item.memory_id),
+                    content=item.content,
+                    subject=item.subject,
+                    similarity=item.similarity,
+                    relation=relation,
+                    episodic_time=item.time_match,
+                )
+                for item, relation in eligible
+            ],
+            context_texts=context_texts,
+            limit=limit,
+        )
+        by_id = {str(item.memory_id): item.context for item, _relation in eligible}
+        return [by_id[item.memory_id] for item in ranked if item.memory_id in by_id]
 
     async def _vectors(
         self,
@@ -176,8 +257,8 @@ class MemoryRetrievalService:
                 [query],
                 ModelCallScope(trace_id=uuid.uuid4(), user_id=user_id, companion_id=companion_id, embedding_query=True),
             )
-        except (ModelAdapterError, NotFoundError):
-            logger.warning("query embedding unavailable; keyword, time and relation retrieval continue")
+        except (ModelAdapterError, NotFoundError) as exc:
+            logger.warning("query embedding unavailable: %s", exc)
             return None
         if len(result.vectors) != 1:
             return None
@@ -217,6 +298,7 @@ class _Prepared:
         keyword: bool,
         vector: bool,
         time_match: bool,
+        similarity: float,
         allowed: bool,
         seed: bool,
         context: dict[str, object],
@@ -239,6 +321,7 @@ class _Prepared:
         self.keyword = keyword
         self.vector = vector
         self.time_match = time_match
+        self.similarity = similarity
         self.allowed = allowed
         self.seed = seed
         self.context = context
@@ -296,6 +379,7 @@ def _prepare(
         keyword=keyword,
         vector=vector,
         time_match=time_match,
+        similarity=similarity,
         allowed=allowed,
         seed=allowed and (keyword or vector or time_match),
         context=retrieval_context(

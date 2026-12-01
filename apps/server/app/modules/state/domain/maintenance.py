@@ -18,7 +18,7 @@ from app.modules.state.domain.emotion import (
     normalize_levels,
     sync_legacy_from_levels,
 )
-from app.modules.state.domain.enums import InteractionMode
+from app.modules.state.domain.enums import InteractionMode, OutreachHold
 from app.modules.state.domain.snapshots import EmotionInput, EmotionState, InteractionState, RelationshipState
 
 _MIN_ELAPSED = timedelta(minutes=1)
@@ -337,7 +337,10 @@ def _expire_quiet(interaction: InteractionState, now: datetime) -> InteractionSt
     if interaction.quiet_until is None or _aware(interaction.quiet_until) > now:
         return None
     mode = InteractionMode.AVAILABLE if interaction.mode == InteractionMode.QUIET else interaction.mode
-    updated = interaction.model_copy(update={"mode": mode, "quiet_until": None})
+    hold = interaction.outreach_hold
+    if hold in {OutreachHold.TEMPORARY, OutreachHold.REST_OF_DAY}:
+        hold = OutreachHold.NONE
+    updated = interaction.model_copy(update={"mode": mode, "quiet_until": None, "outreach_hold": hold})
     if updated == interaction:
         return None
     return updated

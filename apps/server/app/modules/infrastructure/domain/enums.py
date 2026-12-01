@@ -16,12 +16,27 @@ class ModelConfigKey(StrEnum):
 
 
 class ModelTaskType(StrEnum):
+    """模型配置槽位。调用日志的业务细分在 ModelUsageTask，不写进这个枚举。"""
+
     CONVERSATION = "conversation"
     DECISION = "decision"
     MEMORY = "memory"
     EMBEDDING = "embedding"
     ASR = "asr"
     TTS = "tts"
+
+
+class ModelUsageTask(StrEnum):
+    """一次模型调用的业务用途。与模型配置槽位分开，避免破坏配置约束。"""
+
+    CONVERSATION_DECISION = "conversation_decision"
+    CONVERSATION_RESPONSE = "conversation_response"
+    MEMORY_EXTRACTION = "memory_extraction"
+    MEMORY_EVALUATION = "memory_evaluation"
+    MEMORY_RELATION = "memory_relation"
+    MEMORY_SUMMARY = "memory_summary"
+    PROACTIVE_DECISION = "proactive_decision"
+    PROACTIVE_RESPONSE = "proactive_response"
 
 
 class ModelCallStatus(StrEnum):

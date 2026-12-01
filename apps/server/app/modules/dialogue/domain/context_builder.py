@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from app.modules.dialogue.domain.enums import DialogueAction, SelfMotivationKind
+from app.modules.dialogue.domain.memory_evidence import adopted_memory_ids, build_memory_evidence, current_names
 from app.modules.dialogue.domain.relationship_assertion import build_relationship_assertion
 from app.modules.dialogue.domain.speech_turn import build_turn_shape, current_user_text
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion, RECENT_MESSAGE_LIMIT
@@ -13,7 +14,7 @@ from app.modules.memory.domain.retrieval import topic_related
 from app.modules.model_adapter.domain.messages import ChatMessage
 from app.modules.persona.domain.archive import PersonaArchive
 from app.modules.persona.domain.enums import MbtiType
-from app.modules.persona.domain.speech_habit import speech_habit_for
+from app.modules.persona.domain.named_personas import speech_for_turn
 from app.modules.persona.domain.templates import load_persona_templates
 from app.modules.state.domain.emotion import levels_summary, normalize_levels
 
@@ -71,7 +72,7 @@ def decision_system_prompt() -> str:
         f"Dialogue Capabilities：{capability_text}"
         "这些是对现有行为的约束，不是新的行为种类。"
         "你只输出一个 JSON 对象，不要输出其他文字。"
-        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、confidence、reasoning_summary。"
+        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、confidence、reasoning_summary、memory_references。"
         "should_send 是布尔值。secondary_actions 是字符串数组，可以是空数组。"
         "motivation 是对象，包含 primary 和 summary。user_need 是对象，包含 summary。"
         f"self_motivation 是对象，包含 kind、interest、viewpoint、desire_to_express，以及可选的 source、reason。kind 只能是 {kinds} 之一；没有自身动机时用 none。"
@@ -90,6 +91,11 @@ def decision_system_prompt() -> str:
         "候选记忆可以参考，但它还不是正式长期记忆。"
         "working_memory 只描述当前会话，attention_topics 是长期关注，二者都不是用户明确说过的事实。"
         "initial_memories 来自人格初始认知，不是用户说过的事实，也不是不在场时发生过的事。"
+        "memory_evidence 是本轮可以引用的历史事实，adopted_evidence 是这次对话里已经依据记忆说过的事实。"
+        "memory_references 是字符串数组，只填写本轮准备使用的 memory_evidence 编号，不用就写空数组。不能填写证据里没有的编号。"
+        "同一个问题能对上多条 status 为 valid 的证据时，这些编号都要写进 memory_references，不要只留一条。"
+        "status 为 valid 的事实不能说成没有依据，也不要标成事实冲突。status 为 uncertain 的保留不确定。status 为 conflict 的不要从中挑一条当作确定事实。"
+        "current_names 是当前有效名字。它和 adopted_evidence 或最近回复里的旧名字不一致时，以 current_names 为准，不要把这种情况标成事实冲突。"
     )
 
 
@@ -126,6 +132,13 @@ def realization_system_prompt() -> str:
         "如果上下文里有事实冲突，直接指出冲突本身，不要解释核对过程。"
         "不要编造没有提供的经历。只输出消息正文。"
         "推断性记忆不能写成用户明确说过的事实。即时事实只来自当前消息。"
+        "memory_evidence 是这一轮允许参考的历史事实，adopted_evidence 是本对话里已经说过的事实，adopted_memory_ids 是其中有效事实和本轮引用的编号。"
+        "status 为 valid 的事实可以作为历史依据。不能说它们没有依据，不能先肯定再否认，也不能把主体、时间或事件换成别的。"
+        "status 为 uncertain 时只对没说清的部分保留不确定，不要把整条事实否定。status 为 conflict 时说明两边不一致，不要自己挑一条。"
+        "证据里没有的事直接说不知道，不要用别的记忆去猜。没有被问到的 adopted_evidence 不要再提一遍。"
+        "本轮引用了多条都能回答当前问题的事实时，每条都要说出来，不要只留一条，也不要因此否定另一条。"
+        "current_names 是当前有效名字。recent_messages 里以前说过的旧名字如果和它不同，直接改用 current_names 里的名字，不要把旧名字再说成现在的名字。"
+        "不要说检索、数据库、长期记忆记录或根据你之前提供的信息。"
     )
 
 
@@ -152,24 +165,24 @@ def decision_messages(
     emotion_detail: dict[str, object] | None = None,
     relationship_detail: dict[str, object] | None = None,
     turn_kind: str = "user",
+    memory_evidence: list[dict[str, object]] | None = None,
+    adopted_evidence: list[dict[str, object]] | None = None,
 ) -> list[ChatMessage]:
     profile = _resolve_archive(mbti_type, archive)
     query = _query(immediate_facts or [], working_memory)
     initial, acquired = _split_memories(memories or [], query, include_unmatched=True)
+    evidence = build_memory_evidence(memories or []) if memory_evidence is None else memory_evidence
+    adopted = [] if adopted_evidence is None else adopted_evidence
     assertion = _relationship_assertion_context(profile, emotion_detail)
+    # 只调整顺序：稳定人格在前，时间、情绪、记忆和当前消息在后，便于前缀缓存。
     context = {
-        "versions": versions or {},
-        "current_local_time": current_local_time,
         "identity": _identity(profile),
         "self_model": profile.self_model.model_dump(mode="json"),
         "relationship_profile": profile.relationship.model_dump(mode="json"),
-        "relationship_assertion": assertion,
         "core_persona": _core(mbti_type, core_traits, communication_preferences, profile),
-        "interests": _matching(profile.interests, query),
-        "viewpoints": _matching(profile.viewpoints, query),
-        "attention": _matching(profile.attention, query),
-        "initial_memories": initial,
-        "acquired_memories": acquired,
+        "relationship_assertion": assertion,
+        "current_local_time": current_local_time,
+        "versions": versions or {},
         "state": _state(
             emotion_primary,
             emotion_cause,
@@ -182,6 +195,14 @@ def decision_messages(
         ),
         "working_memory": working_memory,
         "attention_topics": attention_topics or [],
+        "interests": _matching(profile.interests, query),
+        "viewpoints": _matching(profile.viewpoints, query),
+        "attention": _matching(profile.attention, query),
+        "initial_memories": initial,
+        "acquired_memories": acquired,
+        "memory_evidence": evidence,
+        "adopted_evidence": adopted,
+        "current_names": current_names(evidence),
         "turn_kind": turn_kind,
         "immediate_facts": immediate_facts or [],
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
@@ -217,8 +238,12 @@ def realization_messages(
     emotion_detail: dict[str, object] | None = None,
     relationship_detail: dict[str, object] | None = None,
     turn_kind: str = "user",
+    memory_evidence: list[dict[str, object]] | None = None,
+    adopted_evidence: list[dict[str, object]] | None = None,
 ) -> list[ChatMessage]:
     profile = _resolve_archive(mbti_type, archive) if mbti_type else None
+    evidence = build_memory_evidence(memories or []) if memory_evidence is None else memory_evidence
+    adopted = [] if adopted_evidence is None else adopted_evidence
     facts = immediate_facts or []
     query = _realization_query(facts, suggestion, working_memory)
     initial, acquired = _split_memories(memories or [], query, include_unmatched=False)
@@ -257,6 +282,10 @@ def realization_messages(
         "immediate_facts": immediate_facts or [],
         "initial_memories": initial,
         "acquired_memories": acquired,
+        "memory_evidence": evidence,
+        "adopted_evidence": adopted,
+        "adopted_memory_ids": adopted_memory_ids(suggestion.memory_references, adopted),
+        "current_names": current_names(evidence),
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
     }
     if profile is not None:
@@ -285,15 +314,46 @@ def realization_messages(
             brief["interests"] = interests
         if viewpoints:
             brief["viewpoints"] = viewpoints
-    habit = speech_habit_for(mbti_type)
-    if habit is not None:
-        brief["speech"] = {"particles": list(habit.particles), "habit": habit.habit}
+    habit = speech_for_turn(mbti_type, core_traits)
     summary = _working_summary(working_memory, query)
+    # 固定身份和说话习惯在前；随情绪变化的主张、时间和版本在后。字段集合与原先一致。
+    ordered: dict[str, object] = {}
+    if profile is not None:
+        ordered["identity"] = brief.pop("identity")
+        ordered["self_model"] = brief.pop("self_model")
+        ordered["relationship_profile"] = brief.pop("relationship_profile")
+        ordered["core_persona"] = brief.pop("core_persona")
+    if habit is not None:
+        ordered["speech"] = {"particles": list(habit.particles), "habit": habit.habit}
+    if profile is not None:
+        ordered["relationship_assertion"] = brief.pop("relationship_assertion")
+    ordered["current_local_time"] = brief.pop("current_local_time")
+    ordered["versions"] = brief.pop("versions")
+    for key in ("turn_kind", "turn_shape", "decision"):
+        ordered[key] = brief.pop(key)
+    if profile is not None:
+        ordered["state"] = brief.pop("state")
     if summary is not None:
-        brief["working_memory"] = summary
+        ordered["working_memory"] = summary
+    for key in ("interests", "viewpoints"):
+        if key in brief:
+            ordered[key] = brief.pop(key)
+    for key in (
+        "initial_memories",
+        "acquired_memories",
+        "memory_evidence",
+        "adopted_evidence",
+        "adopted_memory_ids",
+        "current_names",
+        "immediate_facts",
+        "recent_messages",
+    ):
+        ordered[key] = brief.pop(key)
+    if brief:
+        raise RuntimeError("表达上下文有未排列的字段")
     return [
         ChatMessage(role="system", content=realization_system_prompt()),
-        ChatMessage(role="user", content=json.dumps(brief, ensure_ascii=False)),
+        ChatMessage(role="user", content=json.dumps(ordered, ensure_ascii=False)),
     ]
 
 
@@ -351,10 +411,16 @@ def _core(
         "cognitive_style": list(identity.cognitive_style),
         "thinking_habits": list(identity.thinking_habits),
         "values": list(identity.value_orientation),
+        "emotional_structure": list(identity.emotional_structure),
         "emotional_expression": list(identity.emotional_expression),
+        "social_tendency": list(identity.social_tendency),
         "intimate_relationship": list(identity.intimate_relationship),
         "communication": communication,
+        "interest_tendency": list(identity.interest_tendency),
         "natural_behavior": list(identity.natural_behavior),
+        "strengths": list(identity.strengths),
+        "weaknesses": list(identity.weaknesses),
+        "internal_conflicts": list(identity.internal_conflicts),
         "misconceptions": list(identity.misconceptions),
     }
 

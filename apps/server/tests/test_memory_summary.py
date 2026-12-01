@@ -21,6 +21,20 @@ from app.modules.model_adapter.domain.errors import ModelOutputError
 from app.shared.database.session import dispose_engine, get_engine, get_session_factory
 
 
+def test_summary_system_prefix_stays_stable_when_the_dialogue_changes() -> None:
+    first = summary_messages({"current_topic": "云", "summary": "看云", "open_threads": [], "messages": []})
+    second = summary_messages(
+        {
+            "current_topic": "电影",
+            "summary": "恐怖片",
+            "open_threads": [{"title": "清单", "status": "open"}],
+            "messages": [{"sender": "user", "content": "我想自己安静一会儿"}],
+        }
+    )
+    assert first[0].content == second[0].content
+    assert first[1].content != second[1].content
+
+
 def test_summary_prompt_keeps_facts_and_topic_out_of_the_output() -> None:
     messages = summary_messages(
         {
@@ -272,7 +286,7 @@ async def test_summary_model_failure_keeps_the_working_memory(database_ready: No
     model = _SummaryModel(error=ModelOutputError("模型输出不符合结构"))
     finished = await _run(await _task(scope), model)
     assert finished is not None
-    assert finished.status == "retrying"
+    assert finished.status == "failed"
     kept = await _working(scope)
     assert kept["summary"] is None
     assert kept["current_topic"] == "接口设计"

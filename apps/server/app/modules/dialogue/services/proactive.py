@@ -11,6 +11,7 @@ from app.modules.conversation.domain.enums import ConversationStatus, MessageSta
 from app.modules.conversation.repositories.models import Conversation
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.api.stream_schemas import MessageCompleted, TurnCompleted, TurnFailed
+from app.modules.dialogue.domain.outreach_hold import outreach_block
 from app.modules.dialogue.domain.proactive import (
     ProactiveAttachmentCue,
     ProactiveMessage,
@@ -120,6 +121,9 @@ class ProactiveCheckService:
             return {"checked": False, "sent": False, "reason": "missing"}
         interaction = InteractionState.model_validate(current.interaction)
         relationship = RelationshipState.model_validate(current.relationship)
+        held = outreach_block(interaction, now)
+        if held is not None:
+            return {"checked": True, "sent": False, "reason": held}
         if not interaction.proactive_allowed or interaction.mode.value not in _PROACTIVE_MODES:
             return {"checked": True, "sent": False, "reason": "proactive_not_allowed"}
         quiet_until = interaction.quiet_until

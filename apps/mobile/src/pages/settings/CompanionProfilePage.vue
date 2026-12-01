@@ -3,7 +3,13 @@ import { ref, watch } from "vue";
 
 import AppButton from "@/components/common/AppButton.vue";
 import SettingsDetail from "@/components/layout/SettingsDetail.vue";
-import { readPersonaView, type PersonaView } from "@/domain/persona-view";
+import {
+  namedPersonalityChoices,
+  namedPersonalityKey,
+  readPersonalityChoice,
+  readPersonaView,
+  type PersonaView,
+} from "@/domain/persona-view";
 import { errorText } from "@/services/http";
 import { accountJson } from "@/services/account";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -11,6 +17,7 @@ import type { PersonaResponse } from "@/types/api";
 
 const workspace = useWorkspaceStore();
 const personalities = [
+  ...namedPersonalityChoices.map((item) => ({ id: item.id, label: item.settingsLabel })),
   { id: "INFJ", label: "INFJ · 安静共情" },
   { id: "INFP", label: "INFP · 温柔细腻" },
   { id: "ENFP", label: "ENFP · 活泼好奇" },
@@ -56,7 +63,7 @@ watch(
     void accountJson<PersonaResponse>("/companion/persona")
       .then((current) => {
         persona.value = readPersonaView(current);
-        mbti.value = current.current_version.mbti_type;
+        mbti.value = readPersonalityChoice(current);
       })
       .catch((caught: unknown) => {
         persona.value = null;
@@ -84,7 +91,11 @@ async function save(): Promise<void> {
     await workspace.saveCompanion({
       name: trimmed,
       ...(nextDescription !== current ? { description: nextDescription } : {}),
-      ...(mbti.value ? { mbti_type: mbti.value } : {}),
+      ...(namedPersonalityKey(mbti.value)
+        ? { persona_key: mbti.value }
+        : mbti.value
+          ? { mbti_type: mbti.value }
+          : {}),
     });
     const updated = await accountJson<PersonaResponse>("/companion/persona");
     persona.value = readPersonaView(updated);

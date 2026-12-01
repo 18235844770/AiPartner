@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.identity.services.identity_service import IdentityService
 from app.modules.persona.api.schemas import CreatePersonaVersionRequest, InitializePersonaRequest, PersonaResponse, PersonaVersionResponse
 from app.modules.persona.domain.enums import MbtiType
+from app.modules.persona.domain.named_personas import load_named_personas
 from app.modules.persona.domain.templates import PersonaTemplate, load_persona_templates
-from app.modules.persona.domain.voice_expression import default_voice_expression
+from app.modules.persona.domain.voice_expression import VoiceExpressionProfile, default_voice_expression
 from app.modules.persona.repositories.models import PersonaProfile, PersonaVersion
 from app.modules.persona.repositories.persona_repository import PersonaRepository
 from app.shared.exceptions.errors import ConflictError, NotFoundError
@@ -112,7 +113,7 @@ class PersonaService:
         """Update the persona while the caller holds the companion row lock."""
         await self._identity.get_owned_companion(session, user_id, companion_id)
         profile, current = await self._require_current(session, companion_id)
-        if current.mbti_type == mbti_type.value:
+        if keeps_current_template(current.mbti_type, current.core_traits, mbti_type.value):
             return
         version = self._new_template_version(
             profile.id, uuid.uuid4(), self._templates[mbti_type], current.version_number + 1, "用户调整性格",
@@ -120,6 +121,31 @@ class PersonaService:
         await self._personas.add_version(session, version)
         profile.current_version_id = version.id
         profile.updated_at = datetime.now(UTC)
+
+    async def select_named(
+        self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, persona_key: str,
+    ) -> None:
+        """换成一份具名人格。核心 MBTI 仍取该人格声明的底色。"""
+        named = load_named_personas().get(persona_key)
+        if named is None:
+            raise NotFoundError("人格不存在")
+        await self._identity.get_owned_companion(session, user_id, companion_id)
+        profile, current = await self._require_current(session, companion_id)
+        if keeps_current_named(current.core_traits, persona_key):
+            return
+        version = self._new_template_version(
+            profile.id,
+            uuid.uuid4(),
+            named.as_template(),
+            current.version_number + 1,
+            f"用户选择人格：{named.display_name}",
+            persona_key=named.key,
+            voice=named.voice_expression,
+        )
+        await self._personas.add_version(session, version)
+        profile.current_version_id = version.id
+        profile.updated_at = datetime.now(UTC)
+        logger.info("selected named persona %s for companion %s", named.key, companion_id)
 
     def _new_profile(self, companion_id: uuid.UUID, template: PersonaTemplate) -> tuple[PersonaProfile, PersonaVersion]:
         profile_id = uuid.uuid4()
@@ -135,27 +161,33 @@ class PersonaService:
 
     def _new_template_version(
         self, profile_id: uuid.UUID, version_id: uuid.UUID, template: PersonaTemplate,
-        version_number: int, change_reason: str,
+        version_number: int, change_reason: str, *,
+        persona_key: str | None = None,
+        voice: VoiceExpressionProfile | None = None,
     ) -> PersonaVersion:
+        core_traits: dict[str, object] = {
+            "title": template.title,
+            "summary": template.summary,
+            "identity_summary": template.archive.identity.identity_summary,
+            "values": list(template.archive.identity.value_orientation),
+            "thinking_habits": list(template.archive.identity.thinking_habits),
+            "core_temperament": list(template.archive.identity.core_temperament),
+        }
+        if persona_key:
+            core_traits["persona_key"] = persona_key
+        voice_profile = voice if voice is not None else default_voice_expression(template.mbti_type)
         return PersonaVersion(
             id=version_id,
             persona_profile_id=profile_id,
             version_number=version_number,
             mbti_type=template.mbti_type.value,
-            core_traits={
-                "title": template.title,
-                "summary": template.summary,
-                "identity_summary": template.archive.identity.identity_summary,
-                "values": list(template.archive.identity.value_orientation),
-                "thinking_habits": list(template.archive.identity.thinking_habits),
-                "core_temperament": list(template.archive.identity.core_temperament),
-            },
+            core_traits=core_traits,
             behavior_traits={
                 "attention": list(template.archive.attention),
                 "natural_behavior": list(template.archive.identity.natural_behavior),
                 "interest_tendency": list(template.archive.identity.interest_tendency),
                 "attachment_disposition": template.archive.relationship.attachment_disposition.model_dump(mode="json"),
-                "voice_expression": default_voice_expression(template.mbti_type).model_dump(mode="json"),
+                "voice_expression": voice_profile.model_dump(mode="json"),
             },
             communication_preferences={
                 "summary": template.expression,
@@ -195,6 +227,17 @@ def to_version_response(version: PersonaVersion) -> PersonaVersionResponse:
         change_reason=version.change_reason,
         created_at=version.created_at,
     )
+
+
+def keeps_current_template(mbti_type: str, core_traits: dict[str, object], requested: str) -> bool:
+    """同一 MBTI 且当前不是具名人格时，不必再写一版。"""
+    raw = core_traits.get("persona_key")
+    named = isinstance(raw, str) and bool(raw.strip())
+    return mbti_type == requested and not named
+
+
+def keeps_current_named(core_traits: dict[str, object], persona_key: str) -> bool:
+    return core_traits.get("persona_key") == persona_key
 
 
 def _replace_traits(current: dict[str, object], replacement: dict[str, object] | None) -> dict[str, object]:

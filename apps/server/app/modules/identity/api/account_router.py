@@ -176,7 +176,8 @@ async def update_companion(
 ) -> ManagedCompanionResponse:
     response.headers["Cache-Control"] = "no-store"
     companion = await setup.update_profile(
-        session, account.user_id, body.name, body.description, "description" in body.model_fields_set, body.mbti_type,
+        session, account.user_id, body.name, body.description, "description" in body.model_fields_set,
+        body.mbti_type, body.persona_key,
     )
     return _managed_response(companion)
 

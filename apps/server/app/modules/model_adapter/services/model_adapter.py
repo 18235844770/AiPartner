@@ -3,6 +3,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TypeVar
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import Settings, get_settings
 from app.modules.infrastructure.api.schemas import RecordModelCallRequest
-from app.modules.infrastructure.domain.enums import CONFIG_TASK_TYPES, ModelCallStatus, ModelConfigKey, ModelProvider
+from app.modules.infrastructure.domain.enums import CONFIG_TASK_TYPES, ModelCallStatus, ModelConfigKey, ModelProvider, ModelUsageTask
 from app.modules.infrastructure.repositories.infrastructure_repository import ModelConfigRepository
 from app.modules.infrastructure.services.model_call_log_service import CallDetail, ModelCallLogService
 from app.modules.model_adapter.domain.embedding import EMBEDDING_DIMENSIONS, LOCAL_EMBEDDING_MODEL, EmbeddingResult, TextEmbedder
@@ -24,11 +25,14 @@ from app.modules.model_adapter.domain.errors import (
     ModelTimeoutError,
 )
 from app.modules.model_adapter.domain.messages import ChatMessage, TextCompletion, build_chat_payload
+from app.modules.model_adapter.domain.usage import ProviderUsage, estimate_call_cost, parse_provider_usage
 from app.modules.model_adapter.services.deepseek_client import DeepSeekHttpClient
 from app.shared.database.session import get_session_factory
 from app.shared.exceptions.errors import NotFoundError
 
 logger = logging.getLogger(__name__)
+# 后台任务第几次执行。同一次执行里的 HTTP 重试再往上加。
+call_attempt_offset: ContextVar[int] = ContextVar("model_call_attempt_offset", default=0)
 
 T = TypeVar("T", bound=BaseModel)
 _RETRYABLE_HTTP = {429, 500, 502, 503, 504}
@@ -43,6 +47,7 @@ class ModelCallScope(BaseModel):
     dialogue_decision_id: uuid.UUID | None = None
     background_task_id: uuid.UUID | None = None
     embedding_query: bool = False
+    usage_task: ModelUsageTask | None = None
     context_versions: dict[str, str] = Field(default_factory=dict)
 
 
@@ -94,13 +99,13 @@ class ModelAdapter:
             stream=False,
         )
         body = await self._complete_with_retry(messages, payload, config, task, scope)
-        content, finish_reason, input_tokens, output_tokens = _read_completion(body)
+        content, finish_reason, usage = _read_completion(body)
         return TextCompletion(
             content=content,
             model_name=str(body.get("model") or config.model_name),
             finish_reason=finish_reason,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
         )
 
     async def complete_structured(
@@ -130,8 +135,7 @@ class ModelAdapter:
         payload = build_chat_payload(config.model_name, messages, config.parameters, json_object=False, stream=True)
         started = time.perf_counter()
         created_at = datetime.now(UTC)
-        input_tokens: int | None = None
-        output_tokens: int | None = None
+        observed = ProviderUsage()
         produced = False
         pieces: list[str] = []
         returned_model: str | None = None
@@ -141,10 +145,7 @@ class ModelAdapter:
                 model_name = chunk.get("model")
                 if isinstance(model_name, str) and model_name.strip():
                     returned_model = model_name.strip()
-                usage = chunk.get("usage")
-                if isinstance(usage, dict):
-                    input_tokens = _optional_int(usage.get("prompt_tokens"))
-                    output_tokens = _optional_int(usage.get("completion_tokens"))
+                observed = _merge_stream_usage(observed, chunk)
                 piece = _stream_piece(chunk)
                 if piece:
                     produced = True
@@ -162,8 +163,7 @@ class ModelAdapter:
                 error_code="cancelled",
                 error_message="调用已取消",
                 created_at=created_at,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
+                usage=observed,
                 attempt=attempt,
             )
             raise
@@ -184,8 +184,7 @@ class ModelAdapter:
                 error_code="empty_content",
                 error_message="模型没有返回文本",
                 created_at=created_at,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
+                usage=observed,
                 attempt=attempt,
             )
             raise ModelOutputError("模型没有返回文本")
@@ -196,8 +195,7 @@ class ModelAdapter:
             status=ModelCallStatus.SUCCESS,
             latency_ms=_latency(started),
             created_at=created_at,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
+            usage=observed,
             attempt=attempt,
         )
 
@@ -298,12 +296,14 @@ class ModelAdapter:
                 retryable = isinstance(exc, ModelTimeoutError) or (
                     isinstance(exc, ModelHttpError) and exc.http_status in _RETRYABLE_HTTP
                 )
-                await self._log_exception(config, task, scope, exc, started, created_at, captured)
+                await self._log_exception(
+                    config, task, scope, exc, started, created_at, captured, retry_index=attempt_index,
+                )
                 last_error = exc
                 if retryable and attempt_index < attempts - 1:
                     continue
                 raise
-            content, _, input_tokens, output_tokens = _read_completion(body)
+            content, _, usage = _read_completion(body)
             returned = body.get("model")
             captured.response = body
             captured.text = content
@@ -318,8 +318,8 @@ class ModelAdapter:
                     error_code="empty_content",
                     error_message="模型没有返回文本",
                     created_at=created_at,
-                    input_tokens=input_tokens,
-                    output_tokens=output_tokens,
+                    usage=usage,
+                    retry_index=attempt_index,
                     attempt=captured,
                 )
                 raise ModelOutputError("模型没有返回文本")
@@ -330,8 +330,8 @@ class ModelAdapter:
                 status=ModelCallStatus.SUCCESS,
                 latency_ms=_latency(started),
                 created_at=created_at,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
+                usage=usage,
+                retry_index=attempt_index,
                 attempt=captured,
             )
             return body
@@ -365,6 +365,7 @@ class ModelAdapter:
         started: float,
         created_at: datetime,
         attempt: _Attempt | None = None,
+        retry_index: int = 0,
     ) -> None:
         if isinstance(exc, ModelTimeoutError):
             status = ModelCallStatus.TIMEOUT
@@ -387,6 +388,7 @@ class ModelAdapter:
             error_code=error_code,
             error_message=error_message,
             created_at=created_at,
+            retry_index=retry_index,
             attempt=attempt,
         )
 
@@ -401,37 +403,69 @@ class ModelAdapter:
         created_at: datetime | None = None,
         error_code: str | None = None,
         error_message: str | None = None,
-        input_tokens: int | None = None,
-        output_tokens: int | None = None,
+        usage: ProviderUsage | None = None,
+        retry_index: int = 0,
         attempt: _Attempt | None = None,
     ) -> None:
         started_at = created_at or datetime.now(UTC)
         completed_at = datetime.now(UTC)
         if completed_at < started_at:
             completed_at = started_at
-        request = RecordModelCallRequest(
-            user_id=scope.user_id,
-            companion_id=scope.companion_id,
-            conversation_id=scope.conversation_id,
-            dialogue_decision_id=scope.dialogue_decision_id,
-            background_task_id=scope.background_task_id,
-            config_id=_config_attr(config, "id"),
-            trace_id=scope.trace_id,
-            task_type=CONFIG_TASK_TYPES[task],
-            provider=_provider(config),
-            model_name=str(_config_attr(config, "model_name")),
-            status=status,
-            latency_ms=latency_ms,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            error_code=error_code,
-            error_message=error_message,
-            created_at=started_at,
-            completed_at=completed_at,
+        observed = usage or ProviderUsage()
+        provider = _provider(config)
+        model_name = str(_config_attr(config, "model_name"))
+        returned_name = None if attempt is None else attempt.returned_model
+        estimate = estimate_call_cost(
+            provider=provider,
+            configured_model_name=model_name,
+            returned_model_name=returned_name,
+            at=started_at,
+            usage=observed,
         )
-        async with self._session_factory() as session:
-            await self._logs.record(session, request, _call_detail(attempt, scope))
-        logger.info("model call task=%s status=%s latency_ms=%s", task.value, status.value, latency_ms)
+        try:
+            request = RecordModelCallRequest(
+                user_id=scope.user_id,
+                companion_id=scope.companion_id,
+                conversation_id=scope.conversation_id,
+                dialogue_decision_id=scope.dialogue_decision_id,
+                background_task_id=scope.background_task_id,
+                config_id=_uuid_attr(config, "id"),
+                trace_id=scope.trace_id,
+                task_type=CONFIG_TASK_TYPES[task],
+                usage_task=scope.usage_task,
+                provider=provider,
+                model_name=model_name,
+                status=status,
+                latency_ms=latency_ms,
+                input_tokens=observed.input_tokens,
+                output_tokens=observed.output_tokens,
+                cache_read_tokens=observed.cache_read_tokens,
+                cache_write_tokens=observed.cache_write_tokens,
+                reasoning_tokens=observed.reasoning_tokens,
+                estimated_cost=estimate.amount,
+                actual_cost=None,
+                pricing_model_name=estimate.pricing_model_name,
+                price_version=estimate.price_version,
+                provider_request_id=observed.provider_request_id,
+                retry_index=call_attempt_offset.get() + retry_index,
+                error_code=error_code,
+                error_message=error_message,
+                created_at=started_at,
+                completed_at=completed_at,
+            )
+            async with self._session_factory() as session:
+                await self._logs.record(session, request, _call_detail(attempt, scope))
+        except Exception:
+            logger.exception("model call log failed task=%s status=%s", task.value, status.value)
+            return
+        logger.info(
+            "model call task=%s usage=%s status=%s latency_ms=%s retry=%s",
+            task.value,
+            None if scope.usage_task is None else scope.usage_task.value,
+            status.value,
+            latency_ms,
+            retry_index,
+        )
 
 
 def _call_detail(attempt: _Attempt | None, scope: ModelCallScope) -> CallDetail | None:
@@ -460,24 +494,38 @@ def _call_detail(attempt: _Attempt | None, scope: ModelCallScope) -> CallDetail 
     )
 
 
-def _read_completion(body: dict[str, object]) -> tuple[str, str | None, int | None, int | None]:
+def _read_completion(body: dict[str, object]) -> tuple[str, str | None, ProviderUsage]:
+    usage = parse_provider_usage(body)
     choices = body.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-        return "", None, *_usage(body)
+        return "", None, usage
     message = choices[0].get("message")
     content = ""
     if isinstance(message, dict) and isinstance(message.get("content"), str):
         content = message["content"]
     finish_reason = choices[0].get("finish_reason")
     reason = finish_reason if isinstance(finish_reason, str) else None
-    return content, reason, *_usage(body)
+    return content, reason, usage
 
 
-def _usage(body: dict[str, object]) -> tuple[int | None, int | None]:
-    usage = body.get("usage")
+def _merge_stream_usage(current: ProviderUsage, chunk: dict[str, object]) -> ProviderUsage:
+    request_id = chunk.get("id")
+    identifier = request_id.strip()[:128] if isinstance(request_id, str) and request_id.strip() else current.provider_request_id
+    usage = chunk.get("usage")
     if not isinstance(usage, dict):
-        return None, None
-    return _optional_int(usage.get("prompt_tokens")), _optional_int(usage.get("completion_tokens"))
+        if identifier == current.provider_request_id:
+            return current
+        return ProviderUsage(
+            input_tokens=current.input_tokens,
+            output_tokens=current.output_tokens,
+            cache_read_tokens=current.cache_read_tokens,
+            cache_write_tokens=current.cache_write_tokens,
+            cache_miss_tokens=current.cache_miss_tokens,
+            reasoning_tokens=current.reasoning_tokens,
+            provider_request_id=identifier,
+        )
+    parsed = parse_provider_usage({"id": identifier, "usage": usage})
+    return parsed
 
 
 def _stream_piece(chunk: dict[str, object]) -> str:
@@ -501,18 +549,17 @@ def _invalid_locations(exc: ValidationError) -> list[str]:
     return locations
 
 
-def _optional_int(value: object) -> int | None:
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    return None
-
-
 def _latency(started: float) -> int:
     return max(0, int((time.perf_counter() - started) * 1000))
 
 
 def _config_attr(config: object, name: str) -> object:
     return getattr(config, name)
+
+
+def _uuid_attr(config: object, name: str) -> uuid.UUID | None:
+    value = getattr(config, name, None)
+    return value if isinstance(value, uuid.UUID) else None
 
 
 def _provider(config: object) -> ModelProvider:

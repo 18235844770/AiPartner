@@ -9,10 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.conversation.domain.enums import SenderType
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.services.proactive_schedule import schedule_proactive_event
-from app.modules.infrastructure.domain.enums import ModelConfigKey
+from app.modules.infrastructure.domain.enums import ModelConfigKey, ModelUsageTask
 from app.modules.memory.api.schemas import CreateMemoryRelationRequest
 from app.modules.memory.domain.enums import MemoryStatus
-from app.modules.memory.domain.relation import RelationOutput, RelationProposal, relation_messages
+from app.modules.memory.domain.relation import (
+    RelationDraft,
+    RelationOutput,
+    relation_is_acceptable,
+    relation_messages,
+    relations_from_model_output,
+)
 from app.modules.memory.repositories.memory_repository import MemoryRepository
 from app.modules.memory.repositories.models import Memory, MemoryVersion
 from app.modules.memory.services.memory_service import MemoryService
@@ -30,9 +36,9 @@ class RelationModel(Protocol):
         self,
         task: ModelConfigKey,
         messages: list[ChatMessage],
-        result_type: type[RelationOutput],
+        result_type: type[RelationDraft],
         scope: ModelCallScope,
-    ) -> RelationOutput: ...
+    ) -> RelationDraft | RelationOutput: ...
 
 
 class MemoryRelationService:
@@ -100,24 +106,29 @@ class MemoryRelationService:
         context = await self._context(session, user_id, companion_id, current_rows)
         if len(context) < 2:
             return {"linked": 0, "ignored": 0, "skipped": True}
+        indexed = [
+            _prompt_row(memory, version, memory.id in current_ids, f"m{index}")
+            for index, (memory, version) in enumerate(context, start=1)
+        ]
         output = await self._adapter.complete_structured(
             ModelConfigKey.MEMORY,
-            relation_messages(message.content, [_prompt_row(memory, version, memory.id in current_ids) for memory, version in context]),
-            RelationOutput,
+            relation_messages(message.content, indexed),
+            RelationDraft,
             ModelCallScope(
                 trace_id=uuid.uuid4(),
                 user_id=user_id,
                 companion_id=companion_id,
                 conversation_id=conversation_id,
                 background_task_id=task_id,
+                usage_task=ModelUsageTask.MEMORY_RELATION,
             ),
         )
         known = {memory.id for memory, _version in context}
         linked = 0
         ignored = 0
         seen: set[tuple[uuid.UUID, uuid.UUID, str]] = set()
-        for item in output.relations:
-            if not _acceptable(item, known, current_ids) or (item.source_memory_id, item.target_memory_id, item.relation_type.value) in seen:
+        for item in relations_from_model_output(output, indexed):
+            if not relation_is_acceptable(item.source_memory_id, item.target_memory_id, known, current_ids) or (item.source_memory_id, item.target_memory_id, item.relation_type.value) in seen:
                 ignored += 1
                 continue
             seen.add((item.source_memory_id, item.target_memory_id, item.relation_type.value))
@@ -173,16 +184,9 @@ class MemoryRelationService:
         return chosen[:_CONTEXT_LIMIT]
 
 
-def _acceptable(item: RelationProposal, known: set[uuid.UUID], current_ids: set[uuid.UUID]) -> bool:
-    if item.source_memory_id == item.target_memory_id:
-        return False
-    if item.source_memory_id not in known or item.target_memory_id not in known:
-        return False
-    return item.source_memory_id in current_ids or item.target_memory_id in current_ids
-
-
-def _prompt_row(memory: Memory, version: MemoryVersion, from_message: bool) -> dict[str, object]:
+def _prompt_row(memory: Memory, version: MemoryVersion, from_message: bool, ref: str) -> dict[str, object]:
     return {
+        "ref": ref,
         "id": str(memory.id),
         "category": memory.memory_category,
         "memory_type": memory.memory_type,

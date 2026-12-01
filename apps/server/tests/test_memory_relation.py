@@ -149,7 +149,7 @@ async def test_relation_model_failure_keeps_the_memories(database_ready: None) -
     model = _LinkModel(error=ModelOutputError("模型输出不符合结构"))
     finished = await _run(await _task(scope), model)
     assert finished is not None
-    assert finished.status == "retrying"
+    assert finished.status == "failed"
     assert await _relation_rows(scope["current_id"]) == []
     async with get_engine().connect() as connection:
         status = await connection.scalar(text("SELECT status FROM memories WHERE id = :memory_id"), {"memory_id": scope["current_id"]})

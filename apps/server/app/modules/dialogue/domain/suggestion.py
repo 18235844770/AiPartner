@@ -315,6 +315,23 @@ class ModelDecisionSuggestion(BaseModel):
     fact_check: FactCheckResult = Field(default_factory=FactCheckResult)
     confidence: Decimal = Field(ge=0, le=1)
     reasoning_summary: str = Field(min_length=1)
+    memory_references: list[str] = Field(default_factory=list)
+
+    @field_validator("memory_references", mode="before")
+    @classmethod
+    def coerce_memory_references(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value, list):
+            return []
+        kept: list[str] = []
+        for item in value:
+            text = str(item).strip()
+            if text and text not in kept:
+                kept.append(text)
+        return kept
 
     @field_validator("reasoning_summary")
     @classmethod

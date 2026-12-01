@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.conversation.domain.enums import MessageStatus, SenderType
 from app.modules.conversation.repositories.models import Message
 from app.modules.conversation.services.conversation_service import ConversationService
-from app.modules.infrastructure.domain.enums import ModelConfigKey
+from app.modules.infrastructure.domain.enums import ModelConfigKey, ModelUsageTask
 from app.modules.memory.api.context_schemas import OpenThreadInput
 from app.modules.memory.domain.summary import SummaryOutput, SummaryThread, summary_messages
 from app.modules.memory.repositories.models import WorkingMemory
@@ -103,6 +103,7 @@ class MemorySummaryService:
                 companion_id=companion_id,
                 conversation_id=conversation_id,
                 background_task_id=task_id,
+                usage_task=ModelUsageTask.MEMORY_SUMMARY,
             ),
         )
         saved = await self._contexts.apply_summary(

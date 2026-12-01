@@ -155,7 +155,7 @@ async def test_turn_uses_eligible_memories_without_promoting_them(database_ready
         prompt = adapter.calls[0][1][1].content
         assert created["tea"] in prompt
         assert created["inference"] in prompt
-        assert created["pending"] in prompt
+        assert created["pending"] not in prompt
         assert created["cat"] not in prompt
         assert created["rejected"] not in prompt
         assert created["expired"] not in prompt

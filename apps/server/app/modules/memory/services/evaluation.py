@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.conversation.domain.enums import SenderType
 from app.modules.conversation.services.conversation_service import ConversationService
-from app.modules.infrastructure.domain.enums import ModelConfigKey
+from app.modules.infrastructure.domain.enums import ModelConfigKey, ModelUsageTask
 from app.modules.memory.domain.enums import MemoryStatus
 from app.modules.memory.domain.evaluation import (
     EvaluationOutput,
@@ -75,6 +75,7 @@ class MemoryEvaluationService:
                 companion_id=companion_id,
                 conversation_id=conversation_id,
                 background_task_id=task_id,
+                usage_task=ModelUsageTask.MEMORY_EVALUATION,
             ),
         )
         known = {memory.id: memory for memory, _version in scoreable}

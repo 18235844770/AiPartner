@@ -8,6 +8,15 @@ class InteractionMode(StrEnum):
     PAUSED = "paused"
 
 
+class OutreachHold(StrEnum):
+    """用户明确表达的主动联系意愿。普通沉默不是其中任何一种。"""
+
+    NONE = "none"
+    TEMPORARY = "temporary"
+    REST_OF_DAY = "rest_of_day"
+    STOP_CONTACT = "stop_contact"
+
+
 class InteractionEnergy(StrEnum):
     """交流活跃度。与 InteractionMode、关系状态分开；默认不得是 Quiet。"""
 

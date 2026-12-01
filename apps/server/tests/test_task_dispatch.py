@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import text
 
 from app.modules.infrastructure.api.schemas import CreateBackgroundTaskRequest
+from app.modules.model_adapter.domain.errors import ModelCapabilityError
 from app.modules.infrastructure.domain.enums import BackgroundTaskType
 from app.modules.infrastructure.repositories.infrastructure_repository import BackgroundTaskRepository
 from app.modules.infrastructure.repositories.models import BackgroundTask
@@ -191,6 +192,27 @@ async def test_duplicate_execution_runs_the_handler_once_and_failure_can_be_retr
         assert calls == [retry_key]
     finally:
         await _delete(retry_key)
+
+    calls.clear()
+    capability_key = f"dispatch-test-{uuid.uuid4()}"
+    capability_id = await _create(capability_key, datetime.now(UTC) - timedelta(seconds=1))
+
+    async def unsupported(session: object, task: BackgroundTask) -> dict[str, object]:
+        del session, task
+        calls.append(capability_key)
+        raise ModelCapabilityError("当前本地 Embedding 不支持 BAAI/bge-m3")
+
+    try:
+        stopped = await TaskExecutor().execute(capability_id, "worker-a", {"memory_extract": unsupported})
+        assert stopped is not None
+        assert stopped.status == "failed"
+        assert stopped.retry_count == 1
+        again = await TaskExecutor().execute(capability_id, "worker-a", {"memory_extract": unsupported})
+        assert again is not None
+        assert again.status == "failed"
+        assert calls == [capability_key]
+    finally:
+        await _delete(capability_key)
 
 
 @pytest.mark.asyncio

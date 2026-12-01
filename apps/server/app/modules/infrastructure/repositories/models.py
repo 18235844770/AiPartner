@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -22,6 +24,7 @@ from app.modules.infrastructure.domain.enums import (
     ModelConfigKey,
     ModelProvider,
     ModelTaskType,
+    ModelUsageTask,
 )
 from app.shared.database.base import Base
 from app.shared.database.mixins import UUIDPrimaryKeyMixin
@@ -164,13 +167,42 @@ class ModelCallLog(UUIDPrimaryKeyMixin, Base):
             name="fk_model_call_logs_config_id_model_configs",
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            name="fk_model_call_logs_user_id_users",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(_in_list("task_type", ModelTaskType), name="task_type"),
+        CheckConstraint(
+            f"usage_task IS NULL OR {_in_list('usage_task', ModelUsageTask)}",
+            name="usage_task",
+        ),
         CheckConstraint(_in_list("provider", ModelProvider), name="provider"),
         CheckConstraint(_in_list("status", ModelCallStatus), name="status"),
         CheckConstraint("char_length(model_name) > 0", name="model_name_nonempty"),
         CheckConstraint("latency_ms >= 0", name="latency_nonnegative"),
         CheckConstraint("input_tokens IS NULL OR input_tokens >= 0", name="input_tokens_nonnegative"),
         CheckConstraint("output_tokens IS NULL OR output_tokens >= 0", name="output_tokens_nonnegative"),
+        CheckConstraint("cache_read_tokens IS NULL OR cache_read_tokens >= 0", name="cache_read_tokens_nonnegative"),
+        CheckConstraint("cache_write_tokens IS NULL OR cache_write_tokens >= 0", name="cache_write_tokens_nonnegative"),
+        CheckConstraint("reasoning_tokens IS NULL OR reasoning_tokens >= 0", name="reasoning_tokens_nonnegative"),
+        CheckConstraint("estimated_cost IS NULL OR estimated_cost >= 0", name="estimated_cost_nonnegative"),
+        CheckConstraint("actual_cost IS NULL OR actual_cost >= 0", name="actual_cost_nonnegative"),
+        CheckConstraint(
+            "pricing_model_name IS NULL OR char_length(pricing_model_name) > 0",
+            name="pricing_model_nonempty",
+        ),
+        CheckConstraint(
+            "price_version IS NULL OR char_length(price_version) > 0",
+            name="price_version_nonempty",
+        ),
+        CheckConstraint(
+            "(estimated_cost IS NULL AND pricing_model_name IS NULL AND price_version IS NULL)"
+            " OR (estimated_cost IS NOT NULL AND pricing_model_name IS NOT NULL AND price_version IS NOT NULL)",
+            name="estimate_has_price_card",
+        ),
+        CheckConstraint("retry_index >= 0", name="retry_index_nonnegative"),
         CheckConstraint(
             "status NOT IN ('failed', 'timeout') OR (error_message IS NOT NULL AND char_length(error_message) > 0)",
             name="failure_has_error",
@@ -178,10 +210,13 @@ class ModelCallLog(UUIDPrimaryKeyMixin, Base):
         Index("ix_model_call_logs_trace_id", "trace_id"),
         Index("ix_model_call_logs_companion_created", "companion_id", "created_at"),
         Index("ix_model_call_logs_task_created", "task_type", "created_at"),
+        Index("ix_model_call_logs_usage_created", "usage_task", "created_at"),
+        Index("ix_model_call_logs_user_created", "user_id", "created_at"),
         Index("ix_model_call_logs_status_created", "status", "created_at"),
         Index("ix_model_call_logs_decision", "dialogue_decision_id"),
     )
 
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     companion_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     dialogue_decision_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
@@ -189,12 +224,22 @@ class ModelCallLog(UUIDPrimaryKeyMixin, Base):
     config_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     trace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     task_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    usage_task: Mapped[str | None] = mapped_column(String(32), nullable=True)
     provider: Mapped[str] = mapped_column(String(32), nullable=False)
     model_name: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cache_read_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cache_write_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reasoning_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    estimated_cost: Mapped[Decimal | None] = mapped_column(Numeric(16, 8), nullable=True)
+    actual_cost: Mapped[Decimal | None] = mapped_column(Numeric(16, 8), nullable=True)
+    pricing_model_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    price_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    provider_request_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    retry_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     returned_model_name: Mapped[str | None] = mapped_column(String(128), nullable=True)

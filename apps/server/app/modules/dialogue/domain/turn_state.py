@@ -13,6 +13,7 @@ from app.modules.dialogue.domain.attachment_progress import (
     plan_attachment_progress,
 )
 from app.modules.dialogue.domain.enums import DialogueAction, SelfMotivationKind
+from app.modules.dialogue.domain.outreach_hold import classify_outreach_hold, hold_reason
 from app.modules.dialogue.domain.relationship_assertion import (
     build_relationship_assertion,
     confrontation_persona_factor,
@@ -30,7 +31,7 @@ from app.modules.state.domain.emotion import (
     primary_from_levels,
     sync_legacy_from_levels,
 )
-from app.modules.state.domain.enums import InteractionEnergy, InteractionMode, MotivationKind
+from app.modules.state.domain.enums import InteractionEnergy, InteractionMode, MotivationKind, OutreachHold
 from app.modules.state.domain.snapshots import (
     EmotionInput,
     EmotionState,
@@ -123,6 +124,7 @@ def plan_turn_state(
         should_send=should_send,
         user_spoke=user_spoke,
         now=now,
+        user_message=user_message,
     )
     next_emotion = None if fallback else _emotion(
         action,
@@ -178,6 +180,8 @@ def plan_turn_state(
             reason += "。关系总分保持原样，仅更新依恋相关状态"
         if emotion_ownership:
             reason += f"。情绪归属：{emotion_ownership}"
+        if next_interaction is not None and next_interaction.outreach_hold != interaction.outreach_hold:
+            reason += "。" + hold_reason(next_interaction.outreach_hold)
     return TurnStateUpdate(
         reason=reason,
         emotion=next_emotion,
@@ -229,6 +233,7 @@ def _interaction(
     should_send: bool,
     user_spoke: bool,
     now: datetime,
+    user_message: str | None = None,
 ) -> InteractionState | None:
     if not user_spoke and not should_send:
         return None
@@ -241,9 +246,16 @@ def _interaction(
             updated.consecutive_quiet_turns = 0
         else:
             updated.consecutive_quiet_turns = current.consecutive_quiet_turns + 1
-        if current.mode == InteractionMode.QUIET:
-            updated.mode = InteractionMode.AVAILABLE
-            updated.quiet_until = None
+        decision = classify_outreach_hold(user_message, now)
+        if decision.kind == OutreachHold.NONE:
+            updated.outreach_hold = OutreachHold.NONE
+            if current.mode == InteractionMode.QUIET or current.outreach_hold != OutreachHold.NONE:
+                updated.mode = InteractionMode.AVAILABLE if current.mode == InteractionMode.QUIET else updated.mode
+                updated.quiet_until = None
+        else:
+            updated.outreach_hold = decision.kind
+            updated.mode = InteractionMode.QUIET
+            updated.quiet_until = decision.until
         if current.energy == InteractionEnergy.QUIET:
             updated.energy = InteractionEnergy.NORMAL
     if should_send:

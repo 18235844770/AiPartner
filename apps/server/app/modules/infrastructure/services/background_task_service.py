@@ -166,7 +166,7 @@ class BackgroundTaskService:
             task.locked_at = None
             task.worker_id = None
             task.started_at = None
-            if task.retry_count <= task.max_retries:
+            if data.retryable and task.retry_count <= task.max_retries:
                 task.status = BackgroundTaskStatus.RETRYING.value
                 task.dispatched_at = None
             else:

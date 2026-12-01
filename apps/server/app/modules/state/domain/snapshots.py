@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.modules.state.domain.emotion import default_levels, normalize_levels
-from app.modules.state.domain.enums import InteractionEnergy, InteractionMode, MotivationKind
+from app.modules.state.domain.enums import InteractionEnergy, InteractionMode, MotivationKind, OutreachHold
 
 
 class EmotionState(BaseModel):
@@ -143,6 +143,7 @@ class InteractionState(BaseModel):
     consecutive_unanswered_messages: int = Field(ge=0)
     consecutive_quiet_turns: int = Field(default=0, ge=0)
     quiet_until: datetime | None = None
+    outreach_hold: OutreachHold = OutreachHold.NONE
 
 
 class MotivationState(BaseModel):
@@ -219,6 +220,7 @@ def initial_snapshots(now: datetime) -> dict[str, BaseModel]:
             energy=InteractionEnergy.NORMAL,
             consecutive_unanswered_messages=0,
             consecutive_quiet_turns=0,
+            outreach_hold=OutreachHold.NONE,
         ),
         "motivation": MotivationState(
             primary=MotivationKind.REST,

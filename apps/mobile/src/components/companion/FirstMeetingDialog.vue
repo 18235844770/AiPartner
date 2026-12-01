@@ -1,31 +1,41 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 
 import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { errorText } from "@/services/http";
 import { useWorkspaceStore } from "@/stores/workspace";
+import { namedPersonalityChoices } from "@/domain/persona-view";
 import { midnightAssets } from "@/themes/midnight";
 
 const emit = defineEmits<{ finish: [] }>();
 const workspace = useWorkspaceStore();
 useKeyboardInset();
 
-const personalities = [
-  { id: "ENFP", hint: "热情 · 活泼" },
-  { id: "INFP", hint: "温柔 · 理想" },
-  { id: "ENFJ", hint: "主动 · 细腻" },
+const namedChoices = namedPersonalityChoices;
+const mbtiChoices = [
+  { id: "ENFP", label: "ENFP", hint: "热情 · 活泼" },
+  { id: "INFP", label: "INFP", hint: "温柔 · 理想" },
+  { id: "ENFJ", label: "ENFJ", hint: "主动 · 细腻" },
 ] as const;
-const options = [{ id: "随机", hint: "未知的惊喜" }, ...personalities] as const;
-const names = ["月见", "星野", "晚灯", "墨团", "弦月", "小夜"];
+const options = [{ id: "随机", label: "随机", hint: "未知的惊喜" }, ...namedChoices, ...mbtiChoices] as const;
+const names = ["谦", "泷", "徐", "月见", "星野", "晚灯", "墨团", "弦月", "小夜"];
 
 const dialog = ref<HTMLDialogElement>();
 const name = ref("");
 const personality = ref<(typeof options)[number]["id"]>("随机");
-const randomPersonality = personalities[Math.floor(Math.random() * personalities.length)].id;
+const randomPersonality = mbtiChoices[Math.floor(Math.random() * mbtiChoices.length)].id;
 const description = ref("");
 const nameError = ref(false);
 const error = ref("");
 const saving = ref(false);
+
+watch(personality, (value) => {
+  const picked = namedChoices.find((item) => item.id === value);
+  if (picked && !name.value.trim()) {
+    name.value = picked.label;
+    nameError.value = false;
+  }
+});
 
 onMounted(() => dialog.value?.showModal());
 
@@ -48,9 +58,12 @@ async function save(): Promise<void> {
   error.value = "";
   try {
     const nextDescription = description.value.trim();
+    const named = namedChoices.find((item) => item.id === personality.value);
     await workspace.saveCompanion({
       name: trimmedName,
-      mbti_type: personality.value === "随机" ? randomPersonality : personality.value,
+      ...(named
+        ? { persona_key: named.id }
+        : { mbti_type: personality.value === "随机" ? randomPersonality : personality.value }),
       ...(nextDescription ? { description: nextDescription } : {}),
     });
     emit("finish");
@@ -106,7 +119,7 @@ async function save(): Promise<void> {
           <label v-for="option in options" :key="option.id" class="choice">
             <input v-model="personality" type="radio" name="first-meeting-personality" :value="option.id" />
             <span class="choice-copy">
-              <strong>{{ option.id }}</strong>
+              <strong>{{ option.label }}</strong>
               <span>{{ option.hint }}</span>
             </span>
             <span class="mark" aria-hidden="true"></span>

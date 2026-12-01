@@ -9,7 +9,7 @@ from app.modules.conversation.domain.enums import SenderType
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.services.proactive_schedule import schedule_proactive_event
 from app.modules.infrastructure.api.schemas import CreateBackgroundTaskRequest
-from app.modules.infrastructure.domain.enums import BackgroundTaskType, ModelConfigKey
+from app.modules.infrastructure.domain.enums import BackgroundTaskType, ModelConfigKey, ModelUsageTask
 from app.modules.infrastructure.services.background_task_service import BackgroundTaskService
 from app.modules.memory.api.schemas import CreateMemoryRequest, CreateMemoryVersionRequest, MemorySourceInput
 from app.modules.memory.domain.enums import (
@@ -88,6 +88,7 @@ class MemoryExtractionService:
                 companion_id=companion_id,
                 conversation_id=conversation_id,
                 background_task_id=task_id,
+                usage_task=ModelUsageTask.MEMORY_EXTRACTION,
             ),
         )
         counts = {"created": 0, "supplemented": 0, "corrected": 0, "ignored": 0, "working": 0}

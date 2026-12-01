@@ -278,7 +278,7 @@ async def test_evaluation_failure_keeps_default_scores(database_ready: None) -> 
             )
         finished = await _run(task.task.id, _ScoreModel(error=ModelOutputError("模型输出不符合结构")))
         assert finished is not None
-        assert finished.status == "retrying"
+        assert finished.status == "failed"
         importance, _stability, _confidence, _relevance, status, _origin = await _memory_row(memory_id)
         assert importance == 50
         assert status == "candidate"

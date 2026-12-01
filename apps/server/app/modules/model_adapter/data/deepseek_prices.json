@@ -1,0 +1,15 @@
+{
+  "price_version": "deepseek-public-2026-12-01",
+  "unit": "USD per 1M tokens",
+  "checked_on": "2026-12-01",
+  "cards": {
+    "deepseek-flash": {
+      "off_peak": {"miss": "0.15", "hit": "0.003", "output": "0.60"},
+      "peak": {"miss": "0.30", "hit": "0.006", "output": "1.20"}
+    },
+    "deepseek-v4-pro": {
+      "off_peak": {"miss": "0.66", "hit": "0.022", "output": "1.98"},
+      "peak": {"miss": "1.32", "hit": "0.044", "output": "3.96"}
+    }
+  }
+}

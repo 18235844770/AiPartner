@@ -15,7 +15,7 @@ from app.modules.infrastructure.api.schemas import (
     RecordModelCallRequest,
 )
 from app.config.settings import get_settings
-from app.modules.infrastructure.domain.enums import ModelCallStatus, ModelProvider, ModelTaskType
+from app.modules.infrastructure.domain.enums import ModelCallStatus, ModelProvider, ModelTaskType, ModelUsageTask
 from app.modules.infrastructure.domain.log_capture import log_policy, omit_text, redact_secrets
 from app.modules.infrastructure.repositories.infrastructure_repository import (
     BackgroundTaskRepository,
@@ -70,6 +70,7 @@ class ModelCallLogService:
             await self._check_scope(session, data)
             stored = _stored_detail(detail)
             log = ModelCallLog(
+                user_id=data.user_id,
                 companion_id=data.companion_id,
                 conversation_id=data.conversation_id,
                 dialogue_decision_id=data.dialogue_decision_id,
@@ -77,12 +78,22 @@ class ModelCallLogService:
                 config_id=data.config_id,
                 trace_id=data.trace_id,
                 task_type=data.task_type.value,
+                usage_task=None if data.usage_task is None else data.usage_task.value,
                 provider=data.provider.value,
                 model_name=data.model_name,
                 status=data.status.value,
                 latency_ms=data.latency_ms,
                 input_tokens=data.input_tokens,
                 output_tokens=data.output_tokens,
+                cache_read_tokens=data.cache_read_tokens,
+                cache_write_tokens=data.cache_write_tokens,
+                reasoning_tokens=data.reasoning_tokens,
+                estimated_cost=data.estimated_cost,
+                actual_cost=data.actual_cost,
+                pricing_model_name=data.pricing_model_name,
+                price_version=data.price_version,
+                provider_request_id=data.provider_request_id,
+                retry_index=data.retry_index,
                 error_code=data.error_code,
                 error_message=data.error_message,
                 returned_model_name=None if stored is None else stored.returned_model_name,
@@ -196,6 +207,7 @@ class ModelCallLogService:
 def to_log_response(log: ModelCallLog) -> ModelCallLogResponse:
     return ModelCallLogResponse(
         id=log.id,
+        user_id=log.user_id,
         companion_id=log.companion_id,
         conversation_id=log.conversation_id,
         dialogue_decision_id=log.dialogue_decision_id,
@@ -203,12 +215,22 @@ def to_log_response(log: ModelCallLog) -> ModelCallLogResponse:
         config_id=log.config_id,
         trace_id=log.trace_id,
         task_type=ModelTaskType(log.task_type),
+        usage_task=None if log.usage_task is None else ModelUsageTask(log.usage_task),
         provider=ModelProvider(log.provider),
         model_name=log.model_name,
         status=ModelCallStatus(log.status),
         latency_ms=log.latency_ms,
         input_tokens=log.input_tokens,
         output_tokens=log.output_tokens,
+        cache_read_tokens=log.cache_read_tokens,
+        cache_write_tokens=log.cache_write_tokens,
+        reasoning_tokens=log.reasoning_tokens,
+        estimated_cost=log.estimated_cost,
+        actual_cost=log.actual_cost,
+        pricing_model_name=log.pricing_model_name,
+        price_version=log.price_version,
+        provider_request_id=log.provider_request_id,
+        retry_index=log.retry_index,
         error_code=log.error_code,
         error_message=log.error_message,
         created_at=log.created_at,

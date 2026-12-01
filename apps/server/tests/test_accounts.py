@@ -210,6 +210,7 @@ async def test_account_chat_recovers_and_erases_only_its_own_data(
         adapter.complete_structured = AsyncMock(side_effect=ModelTimeoutError("模型测试超时"))
         retrieval = MagicMock(spec=MemoryRetrievalService)
         retrieval.retrieve = AsyncMock(return_value=[])
+        retrieval.recallable_contexts = AsyncMock(return_value=[])
         await AccountChatService(DialogueTurnService(adapter=adapter, retrieval=retrieval)).process_one(user_id, companion_id)
         adapter.complete_structured.assert_awaited_once()
         retried = await account_client.post(f"/api/chat/turns/{first['turn_id']}/retry", headers=MUTATION_HEADERS)

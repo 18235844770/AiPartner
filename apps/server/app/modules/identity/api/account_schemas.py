@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, m
 
 from app.modules.identity.services.auth_service import normalize_username
 from app.modules.persona.domain.enums import MbtiType
+from app.modules.persona.domain.named_personas import load_named_personas
 
 
 def _timezone(value: str) -> str:
@@ -121,3 +122,16 @@ class ManagedCompanionUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     description: str | None = Field(default=None, max_length=200)
     mbti_type: MbtiType | None = None
+    persona_key: str | None = Field(default=None, max_length=32)
+
+    @field_validator("persona_key")
+    @classmethod
+    def known_persona(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        key = value.strip()
+        if not key:
+            return None
+        if key not in load_named_personas():
+            raise ValueError("未知人格")
+        return key

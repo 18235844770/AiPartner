@@ -19,6 +19,7 @@ from app.modules.identity.api.router import router as identity_router
 from app.modules.identity.api.account_router import router as account_router
 from app.modules.infrastructure.api.router import config_router, log_router, scope_router, task_router
 from app.modules.memory.api.context_router import router as memory_context_router
+from app.modules.model_bench.api.router import router as model_bench_router
 from app.modules.memory.api.router import router as memory_router
 from app.modules.persona.api.router import router as persona_router
 from app.modules.state.api.router import router as state_router
@@ -64,6 +65,8 @@ def create_app() -> FastAPI:
             dialogue_router, turn_router, config_router, log_router, task_router, scope_router, audio_router,
         ):
             app.include_router(router, prefix="/api")
+    if settings.app_env.lower() == "development":
+        app.include_router(model_bench_router, prefix="/api")
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:

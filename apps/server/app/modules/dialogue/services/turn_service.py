@@ -3,7 +3,7 @@ import logging
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
 from contextlib import aclosing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol
 
@@ -27,6 +27,13 @@ from app.modules.dialogue.api.stream_schemas import (
     failure_for,
 )
 from app.modules.dialogue.domain.context import decision_messages, final_send, realization_messages
+from app.modules.dialogue.domain.memory_evidence import (
+    bind_memory_references,
+    build_memory_evidence,
+    clear_unfounded_conflict,
+    consistency_issues,
+    fact_was_spoken,
+)
 from app.modules.dialogue.domain.expression_decoration import decorate_reply
 from app.modules.dialogue.domain.message_burst import (
     MAX_MESSAGES,
@@ -56,7 +63,7 @@ from app.modules.dialogue.repositories.models import DialogueDecision
 from app.modules.dialogue.services.dialogue_service import DialogueService
 from app.modules.identity.services.identity_service import IdentityService
 from app.modules.infrastructure.api.schemas import CreateBackgroundTaskRequest
-from app.modules.infrastructure.domain.enums import BackgroundTaskType, ModelConfigKey
+from app.modules.infrastructure.domain.enums import BackgroundTaskType, ModelConfigKey, ModelUsageTask
 from app.modules.infrastructure.services.background_task_service import BackgroundTaskService
 from app.modules.infrastructure.services.model_call_log_service import ModelCallLogService
 from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelOutputError
@@ -119,6 +126,8 @@ class TurnContext:
     relationship_detail: dict[str, object] | None = None
     consecutive_quiet_turns: int = 0
     turn_kind: str = "user"
+    memory_evidence: list[dict[str, object]] = field(default_factory=list)
+    adopted_evidence: list[dict[str, object]] = field(default_factory=list)
 
     def decision_input(self, repair: bool) -> list[ChatMessage]:
         return decision_messages(
@@ -143,6 +152,8 @@ class TurnContext:
             emotion_detail=self.emotion_detail,
             relationship_detail=self.relationship_detail,
             turn_kind=self.turn_kind,
+            memory_evidence=self.memory_evidence,
+            adopted_evidence=self.adopted_evidence,
         )
 
     def realization_input(self, suggestion: ModelDecisionSuggestion) -> list[ChatMessage]:
@@ -167,6 +178,8 @@ class TurnContext:
             emotion_detail=self.emotion_detail,
             relationship_detail=self.relationship_detail,
             turn_kind=self.turn_kind,
+            memory_evidence=self.memory_evidence,
+            adopted_evidence=self.adopted_evidence,
         )
 
 
@@ -272,7 +285,11 @@ class DialogueTurnService:
                 conversation_id=conversation_id,
                 context_versions=context.versions or {},
             )
-            suggestion, validation = await self._choose(context, scope, user_fallback)
+            suggestion, validation = await self._choose(
+                context,
+                scope.model_copy(update={"usage_task": ModelUsageTask.CONVERSATION_DECISION}),
+                user_fallback,
+            )
             if managed_decision_id is not None and validation.get("fallback"):
                 yield TurnFailed(
                     turn_id=turn_id, sequence=sequence.next(),
@@ -346,7 +363,10 @@ class DialogueTurnService:
             bubbles = self._realize_bubbles(
                 suggestion,
                 context,
-                _scope_for(scope, decision.id),
+                _scope_for(
+                    scope.model_copy(update={"usage_task": ModelUsageTask.CONVERSATION_RESPONSE}),
+                    decision.id,
+                ),
                 user_triggered=True,
                 decision_fallback=bool(validation.get("fallback")),
                 strict_model=managed_decision_id is not None,
@@ -569,6 +589,8 @@ class DialogueTurnService:
             return
 
         if not pending.strip():
+            if sent:
+                self._log_memory_consistency("".join(sent), context)
             return
         prefix = "".join(sent)
         text = pending.strip()
@@ -594,6 +616,7 @@ class DialogueTurnService:
                 again = check(prefix + second)
                 if again:
                     logger.info("speech turn kept after rewrite issues=%s", again)
+        self._log_memory_consistency(prefix + text, context)
 
         if sent:
             remaining = present_companion_message(strip_non_speech_marks(text))
@@ -602,6 +625,11 @@ class DialogueTurnService:
         else:
             for bubble in split_companion_messages(decorate(text)):
                 yield bubble
+
+    def _log_memory_consistency(self, reply: str, context: TurnContext) -> None:
+        notes = consistency_issues(reply, [*context.memory_evidence, *context.adopted_evidence])
+        if notes:
+            logger.info("memory consistency issues=%s", notes)
 
     async def _stream_realization(
         self, messages: list[ChatMessage], scope: ModelCallScope,
@@ -778,7 +806,11 @@ class DialogueTurnService:
                 conversation_id=conversation_id,
                 context_versions=context.versions or {},
             )
-            suggestion, validation = await self._choose(context, scope, proactive_fallback)
+            suggestion, validation = await self._choose(
+                context,
+                scope.model_copy(update={"usage_task": ModelUsageTask.PROACTIVE_DECISION}),
+                proactive_fallback,
+            )
             if validation.get("accepted") and not validation.get("fallback"):
                 suggestion, gate = speak_when_user_is_absent(suggestion)
                 validation = {**validation, **gate}
@@ -828,7 +860,14 @@ class DialogueTurnService:
                 settled = True
                 yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
                 return
-            bubbles = self._realize_bubbles(suggestion, context, _scope_for(scope, decision.id))
+            bubbles = self._realize_bubbles(
+                suggestion,
+                context,
+                _scope_for(
+                    scope.model_copy(update={"usage_task": ModelUsageTask.PROACTIVE_RESPONSE}),
+                    decision.id,
+                ),
+            )
             unsent_reason = "empty_realization"
             try:
                 async with aclosing(self._deliver_reply(
@@ -925,7 +964,20 @@ class DialogueTurnService:
             recent = [{"sender_type": item.sender_type, "content": item.content} for item in messages]
         current = (current_message or "").strip()
         immediate = [{"content": current, "source": "current_message"}] if current else []
-        memories = await self._retrieval.retrieve(session, user_id, companion_id, current)
+        memories = await self._retrieval.retrieve(
+            session,
+            user_id,
+            companion_id,
+            current,
+            context_texts=[item["content"] for item in recent[-6:]],
+        )
+        spoken = "\n".join(item["content"] for item in recent if item["sender_type"] == "companion")
+        pool = await self._retrieval.recallable_contexts(session, user_id, companion_id)
+        spoken_rows = [item for item in pool if fact_was_spoken(str(item["content"]), spoken)]
+        combined = build_memory_evidence([*memories, *spoken_rows])
+        current_ids = {str(item.get("memory_id") or "") for item in memories}
+        evidence = [item for item in combined if str(item["memory_id"]) in current_ids]
+        adopted = [item for item in combined if fact_was_spoken(str(item["fact"]), spoken)]
         working = None
         if conversation_id is not None:
             working = await self._contexts.working_for_turn(session, user_id, companion_id, conversation_id)
@@ -974,6 +1026,8 @@ class DialogueTurnService:
             },
             consecutive_quiet_turns=interaction.consecutive_quiet_turns,
             turn_kind=turn_kind,
+            memory_evidence=evidence,
+            adopted_evidence=adopted,
         )
 
     async def _choose(
@@ -991,6 +1045,8 @@ class DialogueTurnService:
                 return fallback(), {"accepted": False, "fallback": True, "error": exc.code}
         except ModelAdapterError as exc:
             return fallback(), {"accepted": False, "fallback": True, "error": exc.code}
+        suggestion = bind_memory_references(suggestion, context.memory_evidence)
+        suggestion = clear_unfounded_conflict(suggestion, context.memory_evidence, context.adopted_evidence)
         return suggestion, {"accepted": True, "fallback": False, "source": "model"}
 
     async def _ask(self, messages: list[ChatMessage], scope: ModelCallScope) -> ModelDecisionSuggestion:

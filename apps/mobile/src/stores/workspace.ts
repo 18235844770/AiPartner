@@ -98,7 +98,12 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     await checkCompanion();
   }
 
-  async function saveCompanion(body: { name: string; description?: string; mbti_type?: string }): Promise<void> {
+  async function saveCompanion(body: {
+    name: string;
+    description?: string;
+    mbti_type?: string;
+    persona_key?: string;
+  }): Promise<void> {
     const signal = controller.signal;
     const updated = await accountJson<ManagedCompanion>("/companion/me", { method: "PATCH", body: JSON.stringify(body) });
     if (!signal.aborted) companion.value = updated;
