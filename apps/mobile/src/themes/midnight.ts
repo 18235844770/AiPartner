@@ -30,6 +30,7 @@ import icons_add from "@midnight/icons/add@3x.png";
 import icons_back from "@midnight/icons/back@3x.png";
 import icons_more from "@midnight/icons/more@3x.png";
 import icons_send from "@midnight/icons/send@3x.png";
+import icons_voice_input from "@midnight/icons/voice-input@3x.png";
 
 // Optional art from the animation pack. An absent pack leaves the static curious pose available.
 const curiousAnimation = import.meta.glob<string>(
@@ -79,6 +80,7 @@ export const midnightAssets = {
     "back": icons_back,
     "more": icons_more,
     "send": icons_send,
+    "voice-input": icons_voice_input,
   },
   curiousMotion: curiousAssets.find(([file]) => /\/(curious\.apng|preview\.png)$/.test(file))?.[1],
   curiousStill: curiousAssets.find(([file]) => file.endsWith("/cat-00.png"))?.[1],

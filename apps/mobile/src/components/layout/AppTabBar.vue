@@ -15,6 +15,7 @@ const tabs = [
   {
     id: "voice", label: "语音", to: "/voice",
     icons: [assets.voiceDefault, assets.voiceSelected],
+    nightIcons: [midnightAssets.icons["voice-input"], midnightAssets.icons["voice-input"]],
   },
   {
     id: "more", label: "更多", to: "/settings",
@@ -49,7 +50,7 @@ function tabIcon(tab: typeof tabs[number]): string {
       :class="{ active: active === tab.id }"
       :aria-current="active === tab.id ? 'page' : undefined"
     >
-      <img :src="tabIcon(tab)" :class="{ 'voice-icon': tab.id === 'voice' }" alt="" />
+      <img :src="tabIcon(tab)" alt="" />
       <span>{{ tab.label }}</span>
     </RouterLink>
   </nav>
@@ -105,8 +106,6 @@ function tabIcon(tab: typeof tabs[number]): string {
 
 .midnight .tab { position: relative; }
 .midnight .active { color: var(--theme-accent); }
-.midnight .voice-icon { filter: grayscale(1) sepia(0.25); }
-.midnight .active .voice-icon { filter: grayscale(1) sepia(1) saturate(2) hue-rotate(290deg); }
 .midnight .active::after {
   content: "";
   position: absolute;

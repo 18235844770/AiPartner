@@ -33,7 +33,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <form class="composer" :class="{ midnight: theme.midnight }" @submit.prevent="submit">
-    <button class="tool" type="button" aria-label="图片">
+    <button v-if="!theme.midnight" class="tool" type="button" aria-label="图片">
       <img :src="assets.image" alt="" />
     </button>
     <input
