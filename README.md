@@ -55,3 +55,23 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 移动端使用用户名和密码。注册后客户端继续登录，服务端返回初始化状态。可使用 `PROACTIVE_DAILY_BUDGET` 设置每位伴侣每 24 小时的主动评估上限，默认 24。`ACCOUNT_INTEGRATION_TESTS=1` 可启用真实 PostgreSQL 和 Redis 的账号集成用例。
 
 邀请制内测使用 [HTTPS 容器部署说明](infrastructure/docker/BETA.md)。
+
+### iPhone 主屏幕安装
+
+通过 Safari 打开移动端的 HTTPS `/mobile/` 地址，轻点分享，再选择「添加到主屏幕」。从主屏幕启动后，可使用同一账号登录。断网时显示离线提示。聊天和登录仍需要连接服务端。
+
+在 `apps/mobile` 运行 `node --test tests/service-worker.test.mjs` 可检查离线回退和通知点击处理。实际 Web Push 投递需要部署订阅和 VAPID 发送服务。
+
+### Android 调试 APK
+
+在装有 Node.js 22、JDK 21 和 Android SDK API 36 的环境中，配置 `JAVA_HOME` 与 `ANDROID_HOME`，然后在 `apps/mobile` 执行 `pnpm install --frozen-lockfile` 和 `pnpm apk:debug`。构建结果位于 `android/app/build/outputs/apk/debug/app-debug.apk`。
+
+默认 APK 用于验证打包和启动。若要在调试 APK 中验证登录和聊天，构建前将 `COMPANION_ANDROID_DEBUG_ORIGIN` 设置为已部署移动端与账号 API 的同一 HTTPS 源，例如 `https://companion.example.com`。应用会打开该源的 `/mobile/`。该调试入口要求 Android 信任服务端证书，并由应用账号系统完成登录。
+
+## 对话决策模型对照
+
+本地启用 ChatAnywhere 时，在 `apps/server/.env.local` 设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_DECISION_MODEL`，然后在 `apps/server` 执行 `uv run alembic upgrade head` 和 `uv run python scripts/init_model_configs.py --activate-decision`。激活会创建一个新的默认决策版本，保留历史版本供回滚。正在运行的 API 和 Worker 要重新启动才能读取本地密钥。
+
+在 `apps/server` 运行 `uv run python scripts/decision_model_ab.py --conversation-model smoke-expression`，可以离线检查成对回放和连续对话流程。场景使用合成对话，报告里的定性标准需要人工核对。
+
+实测时传入 `--live --baseline` 和 `--candidate` 的实际模型 ID，并通过 `DECISION_EVAL_DEEPSEEK_API_KEY` 提供基线凭据。跨供应商测试还需指定 `--candidate-endpoint` 和 `DECISION_EVAL_CANDIDATE_API_KEY`。如需连续回放，用 `--conversation-model` 为两组指定同一个表达模型。

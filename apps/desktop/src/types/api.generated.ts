@@ -653,6 +653,7 @@ export interface components {
         AddModelConfigVersionRequest: {
             /** Model Name */
             model_name: string;
+            provider?: components["schemas"]["ModelProvider"] | null;
             /** Parameters */
             parameters?: {
                 [key: string]: unknown;
@@ -1012,6 +1013,7 @@ export interface components {
         CreateModelConfigRequest: {
             /** Model Name */
             model_name: string;
+            provider?: components["schemas"]["ModelProvider"] | null;
             /** Parameters */
             parameters?: {
                 [key: string]: unknown;
@@ -1636,7 +1638,7 @@ export interface components {
          * ModelProvider
          * @enum {string}
          */
-        ModelProvider: "deepseek" | "local";
+        ModelProvider: "deepseek" | "local" | "chatanywhere";
         /**
          * ModelTaskType
          * @enum {string}

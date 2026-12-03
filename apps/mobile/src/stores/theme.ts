@@ -9,6 +9,7 @@ export const themes = {
 } as const;
 
 type ThemeId = keyof typeof themes;
+const defaultTheme: ThemeId = "midnight";
 const storageKey = "ai-companion.mobile.theme";
 
 function preference(key: string): ThemeId | null {
@@ -27,11 +28,11 @@ function persist(key: string, value: ThemeId): void {
 export const useThemeStore = defineStore("theme", () => {
   const workspace = useWorkspaceStore();
   const guest = ref(preference(storageKey));
-  const id = ref<ThemeId>(guest.value ?? "cloud");
+  const id = ref<ThemeId>(guest.value ?? defaultTheme);
   const midnight = computed(() => id.value === "midnight");
 
   watch(() => workspace.user?.id, (userId) => {
-    id.value = guest.value ?? "cloud";
+    id.value = guest.value ?? defaultTheme;
     if (!userId) return;
     const key = `${storageKey}.${userId}`;
     const saved = preference(key);

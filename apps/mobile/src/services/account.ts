@@ -21,6 +21,9 @@ export interface ManagedCompanion {
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  if (import.meta.env.MODE === "android") {
+    throw new ApiError("此安装包用于验证安装和界面。登录和聊天请使用已连接账号服务的调试包。", 0, "network_error");
+  }
   const headers = new Headers(init.headers);
   if (init.method && init.method !== "GET") headers.set("X-Companion-Request", "1");
   if (init.body !== undefined) headers.set("Content-Type", "application/json");

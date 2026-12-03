@@ -30,6 +30,9 @@ async def init_beta() -> None:
     }
     service = ModelConfigService()
     try:
+        if settings.chatanywhere_decision_model.strip():
+            await activate_chatanywhere_decision()
+            del models[ModelConfigKey.DECISION]
         async with get_session_factory()() as session:
             for key, name in models.items():
                 try:
@@ -53,11 +56,35 @@ async def init_beta() -> None:
         await dispose_engine()
 
 
+async def activate_chatanywhere_decision() -> None:
+    settings = get_settings()
+    name = settings.chatanywhere_decision_model.strip()
+    if not name or not settings.chatanywhere_api_key.get_secret_value().strip():
+        raise SystemExit("CHATANYWHERE_DECISION_MODEL and CHATANYWHERE_API_KEY are required")
+    service = ModelConfigService()
+    async with get_session_factory()() as session:
+        config = await service.activate_chatanywhere_decision(session, name)
+    print(f"Active decision model: {config.provider}/{config.model_name} (version {config.version})")
+
+
+async def activate_local() -> None:
+    try:
+        await activate_chatanywhere_decision()
+    finally:
+        await dispose_engine()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--beta", action="store_true")
-    if parser.parse_args().beta:
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--beta", action="store_true")
+    modes.add_argument("--activate-decision", action="store_true")
+    args = parser.parse_args()
+    if args.beta:
         asyncio.run(init_beta())
+        return
+    if args.activate_decision:
+        asyncio.run(activate_local())
         return
     pairs = ", ".join(f"{key.value}->{task.value}" for key, task in CONFIG_TASK_TYPES.items())
     print(f"model config keys ok: {len(ModelConfigKey)} ({pairs})")

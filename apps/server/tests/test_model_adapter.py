@@ -12,7 +12,7 @@ from app.config.settings import Settings
 from app.main import create_app
 from app.modules.infrastructure.domain.enums import ModelCallStatus, ModelConfigKey, ModelProvider
 from app.modules.model_adapter.domain.embedding import EMBEDDING_DIMENSIONS
-from app.modules.model_adapter.domain.errors import ModelCapabilityError, ModelHttpError, ModelOutputError, ModelTimeoutError
+from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelCapabilityError, ModelHttpError, ModelOutputError, ModelTimeoutError
 from app.modules.model_adapter.domain.messages import ChatMessage, build_chat_payload
 from app.modules.model_adapter.services.deepseek_client import DeepSeekHttpClient, parse_sse_data_line
 from app.modules.model_adapter.services.model_adapter import ModelAdapter, ModelCallScope
@@ -113,6 +113,43 @@ def _completion(content: str) -> dict[str, object]:
         "choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
         "usage": {"prompt_tokens": 4, "completion_tokens": 2},
     }
+
+
+@pytest.mark.asyncio
+async def test_chatanywhere_decision_uses_its_own_endpoint_and_credentials(monkeypatch) -> None:
+    requests = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=_completion('{"primary_action":"respond"}'))
+
+    monkeypatch.setattr(
+        "app.modules.model_adapter.services.model_adapter.DeepSeekHttpClient",
+        lambda **kwargs: DeepSeekHttpClient(**kwargs, transport=httpx.MockTransport(respond)),
+    )
+    configs = _Configs(SimpleNamespace(**vars(_config())))
+    configs.config.provider = "chatanywhere"
+    configs.config.model_name = "gpt-6.2-sol"
+    logs = _Logs()
+    adapter = ModelAdapter(
+        settings=Settings(_env_file=None, deepseek_api_key="deepseek-test", chatanywhere_api_key="gateway-test"),
+        configs=configs, logs=logs, session_factory=_Session,  # type: ignore[arg-type]
+    )
+    messages = [ChatMessage(role="user", content="请返回 JSON")]
+    decision = await adapter.complete_structured(ModelConfigKey.DECISION, messages, _Probe, _scope())
+    assert decision.primary_action == "respond"
+    assert requests[0].url.host == "api.chatanywhere.tech"
+    assert requests[0].headers["Authorization"] == "Bearer gateway-test"
+    assert logs.records[0].provider == "chatanywhere"
+
+    with pytest.raises(ModelAdapterError):
+        await adapter.complete_text(ModelConfigKey.CONVERSATION, messages, _scope())
+    assert len(requests) == 1
+
+    configs.config.provider = "deepseek"
+    await adapter.complete_text(ModelConfigKey.CONVERSATION, messages, _scope())
+    assert requests[1].url.host == "api.deepseek.com"
+    assert requests[1].headers["Authorization"] == "Bearer deepseek-test"
 
 
 def test_payload_uses_the_configured_model_and_documented_fields() -> None:

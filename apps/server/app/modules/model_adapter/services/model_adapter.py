@@ -37,6 +37,7 @@ call_attempt_offset: ContextVar[int] = ContextVar("model_call_attempt_offset", d
 T = TypeVar("T", bound=BaseModel)
 _RETRYABLE_HTTP = {429, 500, 502, 503, 504}
 _CHAT_TASKS = {ModelConfigKey.CONVERSATION, ModelConfigKey.DECISION, ModelConfigKey.MEMORY}
+_CHATANYWHERE_URL = "https://api.chatanywhere.tech/v1"
 
 
 class ModelCallScope(BaseModel):
@@ -75,6 +76,10 @@ class ModelAdapter:
             base_url=self._settings.deepseek_base_url,
             api_key=self._settings.deepseek_api_key,
         )
+        self._chatanywhere_client = DeepSeekHttpClient(
+            base_url=_CHATANYWHERE_URL,
+            api_key=self._settings.chatanywhere_api_key.get_secret_value(),
+        )
         self._configs = configs or ModelConfigRepository()
         self._logs = logs or ModelCallLogService()
         self._session_factory = session_factory or get_session_factory()
@@ -90,7 +95,7 @@ class ModelAdapter:
     ) -> TextCompletion:
         self._require_chat_task(task)
         config = await self._load_config(task)
-        self._require_api_key()
+        client = self._chat_client(config, task)
         payload = build_chat_payload(
             config.model_name,
             messages,
@@ -98,7 +103,7 @@ class ModelAdapter:
             json_object=json_object,
             stream=False,
         )
-        body = await self._complete_with_retry(messages, payload, config, task, scope)
+        body = await self._complete_with_retry(client, messages, payload, config, task, scope)
         content, finish_reason, usage = _read_completion(body)
         return TextCompletion(
             content=content,
@@ -131,7 +136,7 @@ class ModelAdapter:
     ) -> AsyncIterator[str]:
         self._require_chat_task(task)
         config = await self._load_config(task)
-        self._require_api_key()
+        client = self._chat_client(config, task)
         payload = build_chat_payload(config.model_name, messages, config.parameters, json_object=False, stream=True)
         started = time.perf_counter()
         created_at = datetime.now(UTC)
@@ -141,7 +146,7 @@ class ModelAdapter:
         returned_model: str | None = None
         attempt = _Attempt(messages=messages, payload=payload)
         try:
-            async for chunk in self._client.stream(payload, self._settings.deepseek_timeout_seconds):
+            async for chunk in client.stream(payload, self._settings.deepseek_timeout_seconds):
                 model_name = chunk.get("model")
                 if isinstance(model_name, str) and model_name.strip():
                     returned_model = model_name.strip()
@@ -278,6 +283,7 @@ class ModelAdapter:
 
     async def _complete_with_retry(
         self,
+        client: DeepSeekHttpClient,
         messages: list[ChatMessage],
         payload: dict[str, object],
         config: object,
@@ -291,7 +297,7 @@ class ModelAdapter:
             created_at = datetime.now(UTC)
             captured = _Attempt(messages=messages, payload=payload)
             try:
-                body = await self._client.complete(payload, self._settings.deepseek_timeout_seconds)
+                body = await client.complete(payload, self._settings.deepseek_timeout_seconds)
             except (ModelTimeoutError, ModelHttpError) as exc:
                 retryable = isinstance(exc, ModelTimeoutError) or (
                     isinstance(exc, ModelHttpError) and exc.http_status in _RETRYABLE_HTTP
@@ -343,10 +349,17 @@ class ModelAdapter:
         if task not in _CHAT_TASKS:
             raise ModelCapabilityError("这个任务不使用文本生成")
 
-    def _require_api_key(self) -> None:
-        if self._settings.deepseek_api_key.strip():
-            return
-        raise ModelAdapterError("未配置 DeepSeek API Key")
+    def _chat_client(self, config: object, task: ModelConfigKey) -> DeepSeekHttpClient:
+        provider = _provider(config)
+        if provider == ModelProvider.CHATANYWHERE and task == ModelConfigKey.DECISION:
+            if not self._settings.chatanywhere_api_key.get_secret_value().strip():
+                raise ModelAdapterError("未配置 ChatAnywhere API Key")
+            return self._chatanywhere_client
+        if provider == ModelProvider.DEEPSEEK:
+            if not self._settings.deepseek_api_key.strip():
+                raise ModelAdapterError("未配置 DeepSeek API Key")
+            return self._client
+        raise ModelCapabilityError("该模型任务不支持指定的供应商")
 
     async def _load_config(self, task: ModelConfigKey) -> object:
         async with self._session_factory() as session:

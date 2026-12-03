@@ -4,6 +4,7 @@ from enum import StrEnum
 class ModelProvider(StrEnum):
     DEEPSEEK = "deepseek"
     LOCAL = "local"
+    CHATANYWHERE = "chatanywhere"
 
 
 class ModelConfigKey(StrEnum):

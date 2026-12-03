@@ -33,6 +33,10 @@ const workspace = useWorkspaceStore();
 const theme = useThemeStore();
 const router = useRouter();
 const route = useRoute();
+const showInstallHelp = import.meta.env.PROD && import.meta.env.MODE !== "android"
+  && /iPhone|iPad/.test(navigator.userAgent)
+  && !(navigator as Navigator & { standalone?: boolean }).standalone
+  && !window.matchMedia("(display-mode: standalone)").matches;
 
 async function run(action: () => Promise<void>): Promise<void> {
   if (submitting.value) return;
@@ -182,6 +186,10 @@ watch([() => workspace.companion?.initialization_status, setupAttempt], ([status
         {{ registering ? '已有账号？' : '还没有账号？' }}
         <button type="button" :disabled="submitting" @click="toggleMode">{{ registering ? '返回登录' : '注册账号' }}</button>
       </p>
+      <details v-if="showInstallHelp" class="register">
+        <summary>添加到主屏幕</summary>
+        <p>在 Safari 中轻点分享，然后选择「添加到主屏幕」。</p>
+      </details>
     </div>
   </ScreenFrame>
 </template>

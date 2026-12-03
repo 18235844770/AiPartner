@@ -6,7 +6,6 @@ import { assets } from "@/assets/slices";
 import Avatar from "@/components/avatar/Avatar.vue";
 import ChatInput from "@/components/chat/ChatInput.vue";
 import ChatMessageList from "@/components/chat/ChatMessageList.vue";
-import AppTabBar from "@/components/layout/AppTabBar.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
 import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { useDialogueStore } from "@/stores/dialogue";
@@ -115,7 +114,6 @@ async function loadOlder(): Promise<void> {
       </div>
       <p v-if="dialogue.error" class="error">{{ dialogue.error }}</p>
       <ChatInput v-model="dialogue.draft" :send="send" />
-      <AppTabBar />
     </section>
   </ScreenFrame>
 </template>
@@ -262,15 +260,7 @@ h1 {
 .midnight .thinking { filter: drop-shadow(0 0 7px var(--theme-accent)); }
 .midnight header, .midnight .transcript, .midnight .error { z-index: 10; }
 
-.chat > .tabbar {
-  position: relative;
-  inset: auto;
-  flex: none;
-  margin: 0 16px calc(14px + env(safe-area-inset-bottom));
-}
-
 @container (max-height: 480px) {
-  .chat > .tabbar { display: none; }
   .chat header { padding-bottom: 4px; }
   .chat .avatar-wrap { width: 48px; }
 }

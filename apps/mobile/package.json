@@ -6,14 +6,19 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "build": "vite build"
+    "build": "vite build",
+    "build:android": "vite build --mode android && cap sync android",
+    "apk:debug": "npm run build:android && node scripts/assemble-android-debug.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "pinia": "^2.3.1",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@vitejs/plugin-vue": "^5.2.1",
     "sass": "^1.83.0",
     "typescript": "^5.6.3",

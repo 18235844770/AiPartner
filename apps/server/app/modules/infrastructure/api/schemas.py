@@ -20,6 +20,7 @@ class ModelConfigBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     model_name: str = Field(min_length=1, max_length=128)
+    provider: ModelProvider | None = None
     parameters: dict[str, object] = Field(default_factory=dict)
     is_enabled: bool = True
     is_default: bool = True

@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 .env
 .env.beta
+/apps/server/.env.local
 node_modules/
 dist/
 dist-electron/
