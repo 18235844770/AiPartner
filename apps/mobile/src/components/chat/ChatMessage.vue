@@ -7,13 +7,19 @@ const theme = useThemeStore();
 defineProps<{
   role: MessageRole;
   text: string;
+  imageUrl?: string;
   grouped: boolean;
 }>();
 </script>
 
 <template>
   <div class="row" :class="[role, { grouped, midnight: theme.midnight }]">
-    <p class="bubble">{{ text }}</p>
+    <div class="bubble">
+      <a v-if="imageUrl" :href="imageUrl" target="_blank" rel="noopener" aria-label="查看图片">
+        <img class="chat-image" :src="imageUrl" alt="已分享的图片" loading="lazy" />
+      </a>
+      <p v-if="text">{{ text }}</p>
+    </div>
   </div>
 </template>
 
@@ -41,6 +47,9 @@ defineProps<{
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.chat-image { display: block; max-width: 100%; width: 220px; max-height: 260px; object-fit: contain; border-radius: 8px; }
+.bubble a + p { margin-top: 8px; }
 
 .user .bubble {
   background: var(--color-user-bubble);

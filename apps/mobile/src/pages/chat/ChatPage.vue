@@ -35,12 +35,14 @@ async function revealLatest(): Promise<void> {
   requestAnimationFrame(() => scrollToEnd());
 }
 
-async function send(text: string): Promise<void> {
+async function send(text: string, image?: File): Promise<boolean> {
   const originalDraft = dialogue.draft;
   scrollToEnd();
-  if (await dialogue.sendMessage(text) && dialogue.draft === originalDraft) {
+  const sent = await dialogue.sendMessage(text, image);
+  if (sent && dialogue.draft === originalDraft) {
     dialogue.draft = "";
   }
+  return sent;
 }
 
 watch(
@@ -100,7 +102,7 @@ async function loadOlder(): Promise<void> {
           <h1>{{ workspace.companion?.name ?? "遇见" }}</h1>
           <p class="presence" role="status">
             <i class="dot" />
-            {{ dialogue.sending ? "正在回复" : workspace.presence }}
+            {{ dialogue.readingImage ? "正在看你发来的图片" : dialogue.sending ? "正在回复" : workspace.presence }}
           </p>
         </div>
       </header>

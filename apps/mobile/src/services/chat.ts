@@ -2,14 +2,21 @@ import type { MessageResponse, StateResponse } from "../types/api";
 
 import { accountFetch, accountJson } from "./account";
 
-export type AccountMessage = MessageResponse & { audio_url: string | null; turn_id: string | null };
+export type AccountMessage = MessageResponse & { audio_url: string | null; image_url?: string | null; turn_id: string | null };
 export type TurnStatus = { turn_id: string; trigger_sequence: number; status: string };
 
 export function listHistory(signal: AbortSignal, before?: number): Promise<{ messages: AccountMessage[]; has_more: boolean }> {
   return accountJson(`/chat/messages${before === undefined ? "" : `?before_sequence=${before}`}`, { signal });
 }
 
-export function sendChat(content: string, clientMessageId: string): Promise<{ message: AccountMessage; turn_id: string; status: string }> {
+export function sendChat(content: string, clientMessageId: string, image?: File): Promise<{ message: AccountMessage; turn_id: string; status: string }> {
+  if (image) {
+    const body = new FormData();
+    body.set("content", content);
+    body.set("client_message_id", clientMessageId);
+    body.set("image", image);
+    return accountJson("/chat/image-messages", { method: "POST", body });
+  }
   return accountJson("/chat/messages", { method: "POST", body: JSON.stringify({ content, client_message_id: clientMessageId }) });
 }
 

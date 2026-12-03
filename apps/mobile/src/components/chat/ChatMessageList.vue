@@ -29,7 +29,7 @@ function isGrouped(index: number): boolean {
 <template>
   <div class="list">
     <template v-for="(message, index) in visible" :key="message.id">
-      <ChatMessage :role="message.role" :text="message.text" :grouped="isGrouped(index)" />
+      <ChatMessage :role="message.role" :text="message.text" :image-url="message.imageUrl" :grouped="isGrouped(index)" />
       <button v-if="message.retryTurnId" class="retry" type="button" @click="emit('retry', message.retryTurnId)">回复失败，重试</button>
     </template>
     <div v-if="typing" class="typing" aria-label="对方正在输入">

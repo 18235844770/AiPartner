@@ -4,16 +4,18 @@ import re
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from PIL import Image
 from sqlalchemy import select
 
 from app.config.settings import get_settings
 from app.main import MOBILE_DIST, create_app
 from app.modules.conversation.api.account_router import _chat_frames, audio
-from app.modules.conversation.repositories.models import ChatTurn, Conversation, Message
+from app.modules.conversation.repositories.models import ChatTurn, Conversation, Message, MessageImage
 from app.modules.conversation.services.account_chat import AccountChatService
 from app.modules.dialogue.api.stream_schemas import TurnCompleted
 from app.modules.dialogue.domain.suggestion import user_fallback
@@ -21,6 +23,7 @@ from app.modules.dialogue.services.turn_service import DecisionModel, DialogueTu
 from app.modules.memory.services.retrieval import MemoryRetrievalService
 from app.modules.model_adapter.domain.errors import ModelTimeoutError
 from app.modules.model_adapter.domain.messages import TextCompletion
+from app.modules.model_adapter.services.model_adapter import ModelAdapter
 from app.modules.identity.api.account_router import ACCESS_COOKIE, REFRESH_COOKIE
 from app.modules.identity.repositories.models import AuthSession, Companion, User
 from app.modules.identity.services.auth_service import token_hash
@@ -85,6 +88,73 @@ async def test_account_validation_does_not_return_credentials(account_client: As
     assert response.status_code == 422
     assert "first-secret" not in response.text
     assert "second-secret" not in response.text
+
+
+@pytest.mark.skipif(not os.environ.get("ACCOUNT_INTEGRATION_TESTS"), reason="requires migrated PostgreSQL and Redis")
+async def test_account_chat_image_upload_replies_and_keeps_media_private(
+    account_client: AsyncClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    picture = BytesIO()
+    Image.new("RGB", (64, 64), "red").save(picture, "PNG")
+    data = {"client_message_id": str(uuid.uuid4())}
+    files = {"image": ("sample.png", picture.getvalue(), "image/png")}
+    async with AsyncClient(transport=account_client._transport, base_url="https://test") as other:
+        for client in (account_client, other):
+            credentials = {"username": f"test_{uuid.uuid4().hex}", "password": "account-test-password"}
+            assert (await client.post("/api/auth/register", json={**credentials, "confirm_password": credentials["password"]},
+                                      headers=MUTATION_HEADERS)).status_code == 202
+            assert (await client.post("/api/auth/login", json=credentials, headers=MUTATION_HEADERS)).status_code == 204
+
+        response = await account_client.post("/api/chat/image-messages", data=data, files=files, headers=MUTATION_HEADERS)
+        assert response.status_code == 202, response.text
+        sent = response.json()
+        assert sent["message"]["content"] == ""
+        repeated = await account_client.post("/api/chat/image-messages", data=data, files=files, headers=MUTATION_HEADERS)
+        assert repeated.json() == sent
+        changed = await account_client.post("/api/chat/image-messages", data={**data, "content": "更换说明"},
+                                            files=files, headers=MUTATION_HEADERS)
+        assert changed.status_code == 409
+        url = sent["message"]["image_url"]
+        assert (await other.get(url)).status_code == 404
+        view = await account_client.get(url)
+        assert view.status_code == 200 and view.headers["content-type"] == "image/jpeg"
+        assert view.headers["cache-control"] == "private, no-store"
+        assert (await account_client.get("/api/chat/messages")).json()["messages"][0]["image_url"] == url
+
+        user_id = uuid.UUID((await account_client.get("/api/user/me")).json()["id"])
+        companion_id = uuid.UUID((await account_client.get("/api/companion/me")).json()["id"])
+        vision = AsyncMock(return_value='{"summary":"画面中是红色方块"}')
+        monkeypatch.setattr(ModelAdapter, "describe_chat_image", vision)
+        adapter = MagicMock(spec=DecisionModel)
+        adapter.complete_structured = AsyncMock(return_value=user_fallback())
+        adapter.complete_text = AsyncMock(return_value=TextCompletion(
+            content="这张照片里有个红色方块。", model_name="test", finish_reason="stop", input_tokens=None, output_tokens=None,
+        ))
+        retrieval = MagicMock(spec=MemoryRetrievalService)
+        retrieval.retrieve = AsyncMock(return_value=[])
+        retrieval.recallable_contexts = AsyncMock(return_value=[])
+        await AccountChatService(DialogueTurnService(adapter=adapter, retrieval=retrieval)).process_one(user_id, companion_id)
+        vision.assert_awaited_once()
+        assert "红色方块" in adapter.complete_structured.await_args.args[1][-1].content
+        assert "红色方块" in adapter.complete_text.await_args.args[1][-1].content
+        history = (await account_client.get("/api/chat/messages")).json()["messages"]
+        assert any("照片里有个红色方块" in item["content"] for item in history)
+        assert len(history) == 2
+        async with get_session_factory()() as session:
+            saved = await session.get(MessageImage, uuid.UUID(sent["message"]["id"]))
+            assert saved is not None and "红色方块" in saved.visual_summary
+
+        combined = await account_client.post("/api/chat/image-messages", files=files, headers=MUTATION_HEADERS,
+                                             data={"client_message_id": str(uuid.uuid4()), "content": "你看到什么？"})
+        assert combined.status_code == 202
+        assert combined.json()["message"]["content"] == "你看到什么？"
+        deleted = await account_client.request("DELETE", "/api/user/me", json={"password": "account-test-password"},
+                                               headers=MUTATION_HEADERS)
+        assert deleted.status_code == 202
+        await AccountErasureService().process(user_id)
+        async with get_session_factory()() as session:
+            assert await session.get(MessageImage, uuid.UUID(sent["message"]["id"])) is None
+            assert await session.get(MessageImage, uuid.UUID(combined.json()["message"]["id"])) is None
 
 
 @pytest.mark.skipif(not os.environ.get("ACCOUNT_INTEGRATION_TESTS"), reason="requires migrated PostgreSQL and Redis")

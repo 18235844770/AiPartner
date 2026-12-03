@@ -5,8 +5,10 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -128,6 +130,15 @@ class Message(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         server_default=func.now(),
     )
+
+
+class MessageImage(Base):
+    __tablename__ = "message_images"
+    __table_args__ = (CheckConstraint("octet_length(jpeg) BETWEEN 1 AND 1048576", name="jpeg_size"),)
+
+    message_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True)
+    jpeg: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    visual_summary: Mapped[str | None] = mapped_column(Text)
 
 
 class ChatTurn(UUIDPrimaryKeyMixin, TimestampMixin, Base):

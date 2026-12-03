@@ -9,13 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import get_settings
 from app.modules.conversation.api.schemas import CreateMessageRequest
+from app.modules.conversation.domain.chat_image import IMAGE_ONLY_TEXT
 from app.modules.conversation.domain.enums import SenderType
 from app.modules.conversation.repositories.chat_turn_repository import ChatTurnRepository
+from app.modules.conversation.repositories.message_repository import MessageRepository
 from app.modules.conversation.repositories.models import ChatTurn, Message
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.api.stream_schemas import MessageDelta, MessageStarted, TurnCompleted, encode_sse
 from app.modules.dialogue.services.turn_service import DialogueTurnService
 from app.modules.identity.services.companion_setup import CompanionSetupService
+from app.modules.model_adapter.services.model_adapter import ModelAdapter
 from app.shared.database.companion_lock import try_companion_lock
 from app.shared.database.session import get_session_factory
 from app.shared.exceptions.errors import ConflictError, NotFoundError
@@ -33,23 +36,45 @@ class AccountChatService:
         self._conversations = ConversationService()
         self._companions = CompanionSetupService()
         self._turns = ChatTurnRepository()
+        self._messages = MessageRepository()
         self._engine = engine
 
     async def send(
         self, session: AsyncSession, user_id: uuid.UUID, client_message_id: uuid.UUID, content: str,
+        *, jpeg: bytes | None = None,
     ) -> tuple[Message, ChatTurn]:
+        image_only = jpeg is not None and not content
         async with session.begin():
             companion = await self._companions.get_ready(session, user_id)
             thread = await self._conversations.get_managed_thread(session, user_id, companion.id)
             appended = await self._conversations.append_message(
                 session, user_id, companion.id, thread.id,
-                CreateMessageRequest(sender_type=SenderType.USER, client_message_id=client_message_id, content=content),
+                CreateMessageRequest(
+                    sender_type=SenderType.USER, client_message_id=client_message_id,
+                    content=IMAGE_ONLY_TEXT if image_only else content,
+                ),
             )
+            if appended.created and jpeg is not None:
+                self._messages.add_image(session, appended.message.id, jpeg)
+                appended.message.metadata_ = {**appended.message.metadata_, "has_image": True, "image_only": image_only}
+            elif not appended.created and (jpeg is not None or appended.message.metadata_.get("has_image")):
+                existing = await self._messages.get_image(session, appended.message.id)
+                if existing is None or existing.jpeg != jpeg or appended.message.metadata_.get("image_only") != image_only:
+                    raise ConflictError("消息标识已被用于不同图片")
             turn = await self._turns.get_for_message(session, thread.id, appended.message.sequence_number)
             if turn is None:
                 turn = await self._turns.add(session, thread, appended.message)
                 appended.message.metadata_ = {**appended.message.metadata_, "turn_id": str(turn.id)}
             return appended.message, turn
+
+    async def get_image(self, session: AsyncSession, user_id: uuid.UUID, message_id: uuid.UUID) -> bytes:
+        async with session.begin():
+            companion = await self._companions.get_ready(session, user_id)
+            message = await self._conversations.get_owned_message(session, user_id, companion.id, message_id)
+            image = await self._messages.get_image(session, message.id)
+            if image is None:
+                raise NotFoundError("图片不存在")
+            return image.jpeg
 
     async def retry(self, session: AsyncSession, user_id: uuid.UUID, turn_id: uuid.UUID) -> ChatTurn:
         async with session.begin():
@@ -111,9 +136,24 @@ class AccountChatService:
         self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, turn: ChatTurn, message: Message,
     ) -> str:
         engine = self._engine or DialogueTurnService()
+        visual_context = None
+        if message.metadata_.get("has_image"):
+            async with session.begin():
+                image = await self._messages.get_image(session, message.id)
+                if image is None:
+                    raise NotFoundError("图片不存在")
+                visual_context, jpeg = image.visual_summary, image.jpeg
+            if visual_context is None:
+                visual_context = await ModelAdapter().describe_chat_image(jpeg)
+                async with session.begin():
+                    image = await self._messages.get_image(session, message.id)
+                    if image is None:
+                        raise NotFoundError("图片不存在")
+                    image.visual_summary = visual_context
         stream = engine.iter_user_turn(
             session, user_id, companion_id, turn.conversation_id, message.content, message.client_message_id,
             managed_decision_id=turn.decision_id, public_turn_id=turn.id,
+            **({"visual_context": visual_context} if visual_context is not None else {}),
         )
         status = "failed"
         async with Redis.from_url(get_settings().redis_url, socket_timeout=2, socket_connect_timeout=2) as redis:

@@ -56,6 +56,10 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 邀请制内测使用 [HTTPS 容器部署说明](infrastructure/docker/BETA.md)。
 
+移动聊天可从相册选择一张 JPEG、PNG 或 WebP，附带文字或单独发送。上传上限为 8 MB。服务端会校验并压缩图片，移除原始 EXIF。图片在历史消息中可点开，访问需要同一账号登录。
+
+读图由账号聊天 Worker 调用 `DEEPSEEK_VISION_MODEL`（默认 `deepseek-flash`），分享的图片会送到现有 DeepSeek API 进行识别。识别摘要用于本轮决策和表达。启用前需要把数据库迁移至 `0027_chat_images` 或更新版本，并启动 API 和 Worker。
+
 ### iPhone 主屏幕安装
 
 通过 Safari 打开移动端的 HTTPS `/mobile/` 地址，轻点分享，再选择「添加到主屏幕」。从主屏幕启动后，可使用同一账号登录。断网时显示离线提示。聊天和登录仍需要连接服务端。

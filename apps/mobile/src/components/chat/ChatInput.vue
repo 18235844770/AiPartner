@@ -1,23 +1,46 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import { assets } from "@/assets/slices";
 import { useThemeStore } from "@/stores/theme";
 import { midnightAssets } from "@/themes/midnight";
 
-const props = defineProps<{ send: (text: string) => Promise<void> }>();
+const props = defineProps<{ send: (text: string, image?: File) => Promise<boolean> }>();
 
 const draft = defineModel<string>({ required: true });
 const theme = useThemeStore();
 const submitting = ref(false);
+const picker = ref<HTMLInputElement>();
+const image = ref<File>();
+const preview = ref<string>();
+const imageError = ref("");
 
-const canSend = computed(() => !submitting.value && draft.value.trim().length > 0);
+const canSend = computed(() => !submitting.value && Boolean(draft.value.trim() || image.value));
+
+watch(image, (file, _, onCleanup) => {
+  const url = file ? URL.createObjectURL(file) : undefined;
+  preview.value = url;
+  if (url) onCleanup(() => URL.revokeObjectURL(url));
+});
+
+function pickImage(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  imageError.value = "";
+  if (file.size > 8 * 1024 * 1024) {
+    imageError.value = "请选择一张不超过 8 MB 的图片";
+    return;
+  }
+  image.value = file;
+}
 
 async function submit(): Promise<void> {
   if (!canSend.value) return;
   submitting.value = true;
   try {
-    await props.send(draft.value.trim());
+    if (await props.send(draft.value.trim(), image.value)) image.value = undefined;
   } finally {
     submitting.value = false;
   }
@@ -32,8 +55,15 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <form class="composer" :class="{ midnight: theme.midnight }" @submit.prevent="submit">
-    <button v-if="!theme.midnight" class="tool" type="button" aria-label="图片">
+  <div class="compose-area" :class="{ midnight: theme.midnight }">
+    <div v-if="preview" class="image-preview">
+      <img :src="preview" alt="待发送图片" />
+      <button type="button" :disabled="submitting" @click="image = undefined">移除图片</button>
+    </div>
+    <p v-if="imageError" class="image-error" role="alert">{{ imageError }}</p>
+    <form class="composer" @submit.prevent="submit">
+    <input ref="picker" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="pickImage" />
+    <button class="tool" type="button" aria-label="选择图片" :disabled="submitting" @click="picker?.click()">
       <img :src="assets.image" alt="" />
     </button>
     <input
@@ -48,10 +78,16 @@ function onKeydown(event: KeyboardEvent): void {
     <button class="send" type="submit" :disabled="!canSend" :aria-busy="submitting || undefined" :aria-label="submitting ? '正在发送' : '发送'">
       <img :src="theme.midnight ? midnightAssets.icons.send : assets.send" alt="" />
     </button>
-  </form>
+    </form>
+  </div>
 </template>
 
 <style scoped>
+.compose-area { flex: none; position: relative; z-index: 10; }
+.image-preview { display: flex; align-items: center; gap: 12px; padding: 8px 14px 0; }
+.image-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.image-error { padding: 8px 14px 0; color: var(--color-danger); }
+
 .composer {
   position: relative;
   z-index: 10;
@@ -118,7 +154,7 @@ input:focus {
   transform: scale(0.96);
 }
 
-.midnight {
+.midnight .composer, .midnight .image-preview, .midnight .image-error {
   box-shadow: inset 0 1px var(--theme-border);
   background: rgba(19, 7, 13, 0.91);
 }

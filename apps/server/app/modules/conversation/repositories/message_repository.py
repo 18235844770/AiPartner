@@ -3,10 +3,16 @@ import uuid
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.conversation.repositories.models import Conversation, Message
+from app.modules.conversation.repositories.models import Conversation, Message, MessageImage
 
 
 class MessageRepository:
+    async def get_image(self, session: AsyncSession, message_id: uuid.UUID) -> MessageImage | None:
+        return await session.get(MessageImage, message_id)
+
+    def add_image(self, session: AsyncSession, message_id: uuid.UUID, jpeg: bytes) -> None:
+        session.add(MessageImage(message_id=message_id, jpeg=jpeg))
+
     async def add(self, session: AsyncSession, message: Message) -> Message:
         session.add(message)
         await session.flush()

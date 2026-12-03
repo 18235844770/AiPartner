@@ -26,7 +26,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
   const headers = new Headers(init.headers);
   if (init.method && init.method !== "GET") headers.set("X-Companion-Request", "1");
-  if (init.body !== undefined) headers.set("Content-Type", "application/json");
+  if (init.body !== undefined && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   try {
     return await fetch(`/api${path}`, { ...init, headers, cache: "no-store", credentials: "same-origin" });
   } catch (caught) {

@@ -23,7 +23,7 @@ export const useDialogueStore = defineStore("dialogue", () => {
   const loadingOlder = ref(false);
   let streamController = new AbortController();
   let cursor = 0;
-  let sendAttempt: { content: string; id: string } | undefined;
+  let sendAttempt: { content: string; image?: File; id: string } | undefined;
 
   const sortedHistory = computed(() => [...history.value.values()].sort((a, b) => a.sequence_number - b.sequence_number));
   const messages = computed<ChatMessageItem[]>(() => {
@@ -32,6 +32,7 @@ export const useDialogueStore = defineStore("dialogue", () => {
       const turn = message.turn_id ? turns.value.get(message.turn_id) : undefined;
       return [{
         id: message.id, role: message.sender_type, text: message.content, status: message.status,
+        imageUrl: message.image_url ?? undefined,
         retryTurnId: message.sender_type === "user" && turn?.status === "failed" ? turn.turn_id : undefined,
       }];
     });
@@ -39,6 +40,10 @@ export const useDialogueStore = defineStore("dialogue", () => {
   });
   const sending = computed(() => submitting.value || [...turns.value.values()].some((turn) => ["pending", "running"].includes(turn.status)));
   const typing = computed(() => sending.value && !previews.value.size);
+  const readingImage = computed(() => !previews.value.size && sortedHistory.value.some((message) => {
+    const status = message.turn_id ? turns.value.get(message.turn_id)?.status : undefined;
+    return Boolean(message.image_url && (status === "pending" || status === "running"));
+  }));
   const expression = computed(() => sending.value ? "thinking" : expressionForEmotion(emotion.value));
   const statusLine = computed(() => [...sortedHistory.value].reverse()
     .find((item) => item.sender_type === "companion" && item.status === "completed")?.content ?? "");
@@ -118,15 +123,17 @@ export const useDialogueStore = defineStore("dialogue", () => {
     }
   }
 
-  async function sendMessage(text: string): Promise<boolean> {
+  async function sendMessage(text: string, image?: File): Promise<boolean> {
     const content = text.trim();
-    if (!workspace.scope || !content || submitting.value) return false;
+    if (!workspace.scope || (!content && !image) || submitting.value) return false;
     const signal = streamController.signal;
     submitting.value = true;
     error.value = "";
-    if (sendAttempt?.content !== content) sendAttempt = { content, id: crypto.randomUUID() };
+    if (sendAttempt?.content !== content || sendAttempt.image !== image) {
+      sendAttempt = { content, image, id: crypto.randomUUID() };
+    }
     try {
-      const { message, turn_id, status } = await sendChat(content, sendAttempt.id);
+      const { message, turn_id, status } = await sendChat(content, sendAttempt.id, image);
       if (signal.aborted) return false;
       sendAttempt = undefined;
       merge(message);
@@ -163,5 +170,5 @@ export const useDialogueStore = defineStore("dialogue", () => {
     if (userId) void open(streamController.signal);
   }, { immediate: true, flush: "sync" });
 
-  return { messages, loading, error, emotion, expression, statusLine, draft, sending, typing, hasOlder, loadingOlder, loadOlder, sendMessage, retry };
+  return { messages, loading, error, emotion, expression, statusLine, draft, sending, typing, readingImage, hasOlder, loadingOlder, loadOlder, sendMessage, retry };
 });

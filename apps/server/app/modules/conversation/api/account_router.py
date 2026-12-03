@@ -3,11 +3,12 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
+from starlette.concurrency import run_in_threadpool
 
 from app.config.settings import get_settings
 from app.modules.audio.services.audio_manager import AudioManager
@@ -15,6 +16,7 @@ from app.modules.audio.domain.schemas import AudioHealthResponse, VoicePresetRes
 from app.modules.audio.services.preset_voice_service import PresetVoiceService
 from app.modules.conversation.api.router import to_message_response
 from app.modules.conversation.api.schemas import MessageResponse
+from app.modules.conversation.domain.chat_image import MAX_UPLOAD_BYTES, prepare_chat_image
 from app.modules.conversation.repositories.models import ChatTurn, Message
 from app.modules.conversation.services.account_chat import AccountChatService, chat_channel
 from app.modules.conversation.services.conversation_service import ConversationService
@@ -39,6 +41,7 @@ class AccountMessageResponse(MessageResponse):
     turn_id: uuid.UUID | None
     is_proactive: bool
     audio_url: str | None
+    image_url: str | None = None
 
 
 class HistoryPage(BaseModel):
@@ -112,9 +115,12 @@ def _message_response(message: Message) -> AccountMessageResponse:
     fields = to_message_response(message).model_dump()
     meta = message.metadata_
     asset = meta.get("audio_asset_id")
+    if meta.get("image_only"):
+        fields["content"] = ""
     return AccountMessageResponse(
         **fields, turn_id=meta.get("turn_id"), is_proactive=bool(meta.get("is_proactive")),
         audio_url=f"/api/chat/audio/{asset}" if asset else None,
+        image_url=f"/api/chat/images/{message.id}" if meta.get("has_image") else None,
     )
 
 
@@ -150,6 +156,24 @@ async def send_message(
     response.headers["Cache-Control"] = "no-store"
     message, turn = await chat.send(session, account.user_id, body.client_message_id, body.content)
     return SendMessageResponse(message=_message_response(message), turn_id=turn.id, status=turn.status)
+
+
+@router.post("/chat/image-messages", response_model=SendMessageResponse, status_code=202, dependencies=Mutation)
+async def send_image_message(
+    account: Account, session: DatabaseSession, response: Response,
+    client_message_id: Annotated[uuid.UUID, Form()], image: Annotated[UploadFile, File()],
+    content: Annotated[str, Form(max_length=8000)] = "",
+) -> SendMessageResponse:
+    response.headers["Cache-Control"] = "no-store"
+    jpeg = await run_in_threadpool(prepare_chat_image, await image.read(MAX_UPLOAD_BYTES + 1))
+    message, turn = await chat.send(session, account.user_id, client_message_id, content.strip(), jpeg=jpeg)
+    return SendMessageResponse(message=_message_response(message), turn_id=turn.id, status=turn.status)
+
+
+@router.get("/chat/images/{message_id}")
+async def get_chat_image(message_id: uuid.UUID, account: Account, session: DatabaseSession) -> Response:
+    jpeg = await chat.get_image(session, account.user_id, message_id)
+    return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/chat/turns/{turn_id}/retry", response_model=ChatTurnStatus, status_code=202, dependencies=Mutation)
