@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { assets } from "@/assets/slices";
@@ -26,10 +26,14 @@ let preservingScroll = false;
 
 function scrollToEnd(): void {
   const element = scroller.value;
-  if (!element) {
-    return;
-  }
+  if (!element || preservingScroll) return;
   element.scrollTop = element.scrollHeight;
+}
+
+async function revealLatest(): Promise<void> {
+  await nextTick();
+  scrollToEnd();
+  requestAnimationFrame(() => scrollToEnd());
 }
 
 async function send(text: string): Promise<void> {
@@ -49,6 +53,14 @@ watch(
     if (remaining < 48) void nextTick(scrollToEnd);
   },
 );
+
+onMounted(() => {
+  void revealLatest();
+});
+
+watch(() => dialogue.loading, (loading) => {
+  if (!loading) void revealLatest();
+});
 
 async function loadOlder(): Promise<void> {
   const element = scroller.value;
