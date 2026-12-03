@@ -4,6 +4,9 @@ from datetime import datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.conversation.domain.enums import MessageStatus, SenderType
+from app.modules.conversation.repositories.models import Message
+from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction
 from app.modules.dialogue.repositories.models import DialogueDecision
 
 
@@ -14,6 +17,58 @@ class DialogueRepository:
             DialogueDecision.created_at >= since,
         ))
         return count or 0
+
+    async def list_recent_proactive(
+        self,
+        session: AsyncSession,
+        companion_id: uuid.UUID,
+        *,
+        conversation_id: uuid.UUID | None = None,
+        limit: int = 12,
+    ) -> list[DialogueDecision]:
+        conditions = [
+            DialogueDecision.companion_id == companion_id,
+            DialogueDecision.trigger_type == "proactive",
+        ]
+        if conversation_id is not None:
+            conditions.append(DialogueDecision.conversation_id == conversation_id)
+        statement = (
+            select(DialogueDecision)
+            .where(*conditions)
+            .order_by(DialogueDecision.created_at.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(statement)).scalars().all())
+
+    async def list_recent_delivered_proactive(
+        self,
+        session: AsyncSession,
+        companion_id: uuid.UUID,
+        *,
+        conversation_id: uuid.UUID | None = None,
+        limit: int = 12,
+    ) -> list[DialogueDecision]:
+        """已完成且关联消息已 completed 的主动 outreach，供去重/追问判断。"""
+        conditions = [
+            DialogueDecision.companion_id == companion_id,
+            DialogueDecision.trigger_type == "proactive",
+            DialogueDecision.status == DecisionStatus.COMPLETED.value,
+            DialogueDecision.primary_action != DialogueAction.QUIET.value,
+            DialogueDecision.result_message_id.isnot(None),
+            Message.id == DialogueDecision.result_message_id,
+            Message.status == MessageStatus.COMPLETED.value,
+            Message.sender_type == SenderType.COMPANION.value,
+        ]
+        if conversation_id is not None:
+            conditions.append(DialogueDecision.conversation_id == conversation_id)
+        statement = (
+            select(DialogueDecision)
+            .join(Message, Message.id == DialogueDecision.result_message_id)
+            .where(*conditions)
+            .order_by(DialogueDecision.created_at.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(statement)).scalars().all())
 
     async def add(self, session: AsyncSession, decision: DialogueDecision) -> DialogueDecision:
         session.add(decision)

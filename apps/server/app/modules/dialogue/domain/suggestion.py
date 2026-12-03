@@ -313,6 +313,7 @@ class ModelDecisionSuggestion(BaseModel):
     relationship_motivation: RelationshipMotivation | None = None
     topic: DecisionTopic = Field(default_factory=DecisionTopic)
     fact_check: FactCheckResult = Field(default_factory=FactCheckResult)
+    proactive_topic_candidate_id: str | None = Field(default=None, max_length=32)
     confidence: Decimal = Field(ge=0, le=1)
     reasoning_summary: str = Field(min_length=1)
     memory_references: list[str] = Field(default_factory=list)
@@ -332,6 +333,14 @@ class ModelDecisionSuggestion(BaseModel):
             if text and text not in kept:
                 kept.append(text)
         return kept
+
+    @field_validator("proactive_topic_candidate_id")
+    @classmethod
+    def strip_candidate_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
     @field_validator("reasoning_summary")
     @classmethod

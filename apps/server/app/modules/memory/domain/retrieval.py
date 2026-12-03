@@ -190,8 +190,23 @@ def retrieval_context(
     source_count: int,
     valid_from: datetime | None,
     valid_until: datetime | None,
+    event_time: datetime | None = None,
+    reference_time: datetime | None = None,
+    now: datetime | None = None,
+    structured_content: dict[str, object] | None = None,
 ) -> dict[str, object]:
-    return {
+    from app.modules.temporal.services.memory_anchors import planned_lifecycle_for_retrieval
+
+    lifecycle = None
+    if now is not None:
+        lifecycle = planned_lifecycle_for_retrieval(
+            event_time=event_time,
+            event_time_end=None,
+            reference_time=reference_time,
+            structured_content=structured_content,
+            now=now,
+        )
+    payload: dict[str, object] = {
         "memory_id": str(memory_id),
         "memory_type": memory_type,
         "memory_status": memory_status,
@@ -201,7 +216,12 @@ def retrieval_context(
         "source_summary": source_summary(origin=origin, is_inference=is_inference, source_count=source_count),
         "valid_from": valid_from.isoformat() if valid_from is not None else None,
         "valid_until": valid_until.isoformat() if valid_until is not None else None,
+        "event_time": event_time.isoformat() if event_time is not None else None,
+        "reference_time": reference_time.isoformat() if reference_time is not None else None,
     }
+    if lifecycle is not None:
+        payload["planned_lifecycle"] = lifecycle
+    return payload
 
 
 def _day_start(moment: datetime) -> datetime:

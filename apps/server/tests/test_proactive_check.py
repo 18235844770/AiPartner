@@ -87,9 +87,9 @@ def test_frequency_blocks_a_burst_and_a_fresh_user_message() -> None:
     assert attachment_silence_block([], now, ProactiveAttachmentCue(closeness_desire=0.9)) is None
     assert HIGH_DESIRE_USER_SILENCE < timedelta(hours=6)
     spoken, gate = speak_when_user_is_absent(proactive_fallback())
-    assert spoken.should_send is True
-    assert spoken.primary_action == DialogueAction.SHARE
-    assert gate["proactive_gate"] == "speak_while_absent"
+    assert spoken.should_send is False
+    assert spoken.primary_action == DialogueAction.QUIET
+    assert gate["proactive_gate"] == "model_quiet"
     kept, accepted = speak_when_user_is_absent(_share())
     assert kept.primary_action == DialogueAction.SHARE
     assert accepted["proactive_gate"] == "accepted"

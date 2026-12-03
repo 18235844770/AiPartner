@@ -39,6 +39,10 @@ class CreateMemoryRequest(BaseModel):
     structured_content: dict[str, object] = Field(default_factory=dict)
     change_reason: str = Field(min_length=1)
     sources: list[MemorySourceInput] = Field(default_factory=list)
+    event_time: datetime | None = None
+    reference_time: datetime | None = None
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
 
     @field_validator("memory_category", "content", "change_reason")
     @classmethod

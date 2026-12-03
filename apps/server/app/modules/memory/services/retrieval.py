@@ -292,6 +292,8 @@ class _Prepared:
         evidence: bool,
         valid_from: datetime | None,
         valid_until: datetime | None,
+        event_time: datetime | None,
+        structured_content: dict[str, object] | None,
         confidence: Decimal,
         importance: int,
         updated_at: datetime,
@@ -315,6 +317,8 @@ class _Prepared:
         self.evidence = evidence
         self.valid_from = valid_from
         self.valid_until = valid_until
+        self.event_time = event_time
+        self.structured_content = structured_content
         self.confidence = confidence
         self.importance = importance
         self.updated_at = updated_at
@@ -342,6 +346,7 @@ def _prepare(
     similarity = vectors.get(memory.id, 0.0)
     vector = vector_matches(similarity)
     time_match = episodic_in_window(memory.memory_type, memory.valid_from or memory.created_at, window)
+    structured = version.structured_content if isinstance(version.structured_content, dict) else None
     allowed = retrieval_allowed(
         memory_type=memory.memory_type,
         status=memory.status,
@@ -373,6 +378,8 @@ def _prepare(
         evidence=evidence,
         valid_from=memory.valid_from,
         valid_until=memory.valid_until,
+        event_time=memory.event_time,
+        structured_content=structured,
         confidence=memory.confidence,
         importance=memory.importance,
         updated_at=memory.updated_at,
@@ -393,6 +400,10 @@ def _prepare(
             source_count=len(sources),
             valid_from=memory.valid_from,
             valid_until=memory.valid_until,
+            event_time=memory.event_time,
+            reference_time=memory.reference_time,
+            now=now,
+            structured_content=structured,
         ),
     )
 

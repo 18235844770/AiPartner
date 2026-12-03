@@ -30,7 +30,10 @@ from app.modules.memory.domain.placement import formal_memory_type
 from app.modules.memory.services.context_service import MemoryContextService
 from app.modules.memory.services.memory_service import MemoryService
 from app.modules.model_adapter.domain.messages import ChatMessage
+from app.modules.identity.repositories.user_repository import UserRepository
 from app.modules.model_adapter.services.model_adapter import ModelCallScope
+from app.modules.temporal.services.memory_anchors import memory_temporal_anchors, structured_planned_fields
+from app.modules.conversation.repositories.models import Message
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +102,7 @@ class MemoryExtractionService:
                 user_id,
                 companion_id,
                 conversation_id,
-                message_id,
+                message,
                 item,
                 known,
             )
@@ -198,7 +201,7 @@ class MemoryExtractionService:
         user_id: uuid.UUID,
         companion_id: uuid.UUID,
         conversation_id: uuid.UUID,
-        message_id: uuid.UUID,
+        message: Message,
         item: ExtractedMemory,
         known: set[str],
     ) -> str:
@@ -209,7 +212,7 @@ class MemoryExtractionService:
                 companion_id,
                 conversation_id,
                 item.content,
-                message_id,
+                message.id,
             )
             return "working"
         target = str(item.target_memory_id) if item.target_memory_id is not None else None
@@ -222,7 +225,7 @@ class MemoryExtractionService:
                 session,
                 user_id,
                 companion_id,
-                message_id,
+                message.id,
                 item,
                 MemoryChangeType.SUPPLEMENT,
                 MemorySourceRole.EVIDENCE,
@@ -233,13 +236,15 @@ class MemoryExtractionService:
                 session,
                 user_id,
                 companion_id,
-                message_id,
+                message.id,
                 item,
                 MemoryChangeType.CORRECT,
                 MemorySourceRole.CORRECTION,
             )
             return "corrected"
-        await self._memories.create_memory(session, user_id, companion_id, _candidate(message_id, item))
+        await self._memories.create_memory(
+            session, user_id, companion_id, await _candidate(session, user_id, message, item),
+        )
         return "created"
 
     async def _revise(
@@ -276,9 +281,23 @@ class MemoryExtractionService:
         )
 
 
-def _candidate(message_id: uuid.UUID, item: ExtractedMemory) -> CreateMemoryRequest:
+async def _candidate(session: AsyncSession, user_id: uuid.UUID, message: Message, item: ExtractedMemory) -> CreateMemoryRequest:
     memory_type = formal_memory_type(item.memory_type, item.category) or MemoryType.SEMANTIC
     explicit = item.explicit
+    user = await UserRepository().get(session, user_id)
+    timezone = user.timezone if user is not None else "UTC"
+    anchors = memory_temporal_anchors(
+        f"{item.content} {item.summary or ''}",
+        message_time=message.created_at,
+        user_timezone=timezone,
+    )
+    structured: dict[str, object] = {"category": item.category.value, "explicit": explicit}
+    event_time = None
+    reference_time = None
+    if anchors is not None:
+        reference_time = anchors.reference_time
+        event_time = anchors.event_time
+        structured.update(structured_planned_fields(anchors, now=message.created_at))
     return CreateMemoryRequest(
         memory_type=memory_type,
         memory_category=item.category.value,
@@ -287,13 +306,15 @@ def _candidate(message_id: uuid.UUID, item: ExtractedMemory) -> CreateMemoryRequ
         is_inference=not explicit,
         content=item.content,
         summary=item.summary,
-        structured_content={"category": item.category.value, "explicit": explicit},
+        structured_content=structured,
+        event_time=event_time,
+        reference_time=reference_time,
         change_reason="从用户消息提取的候选记忆",
         sources=[
             MemorySourceInput(
                 source_type=MemorySourceType.MESSAGE,
                 source_role=MemorySourceRole.EVIDENCE,
-                message_id=message_id,
+                message_id=message.id,
             )
         ],
     )

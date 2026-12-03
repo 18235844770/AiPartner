@@ -90,6 +90,10 @@ class MemoryService:
             memory_origin=data.memory_origin.value,
             is_inference=data.is_inference,
             confidence=DEFAULT_CONFIDENCE,
+            event_time=data.event_time,
+            reference_time=data.reference_time,
+            valid_from=data.valid_from,
+            valid_until=data.valid_until,
         )
         version = MemoryVersion(
             id=version_id,

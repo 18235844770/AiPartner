@@ -48,6 +48,8 @@ def speak_when_user_is_absent(
     suggestion: ModelDecisionSuggestion,
 ) -> tuple[ModelDecisionSuggestion, dict[str, object]]:
     """检查已经通过时间门时，对方不在场不是继续安静的理由。模型失败的降级不走这里。"""
+    if suggestion.primary_action == DialogueAction.QUIET and not suggestion.should_send:
+        return suggestion, {"proactive_gate": "model_quiet"}
     if suggestion.should_send and suggestion.primary_action != DialogueAction.QUIET:
         return suggestion, {"proactive_gate": "accepted"}
     note = "对方现在不在，这一轮仍然开口"
