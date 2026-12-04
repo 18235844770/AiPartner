@@ -4,6 +4,7 @@ export interface ChatMessageItem {
   id: string;
   role: MessageRole;
   text: string;
+  createdAt: string;
   imageUrl?: string;
   status: string;
   retryTurnId?: string;

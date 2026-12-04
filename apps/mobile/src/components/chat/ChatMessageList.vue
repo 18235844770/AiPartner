@@ -2,6 +2,7 @@
 import { computed } from "vue";
 
 import ChatMessage from "@/components/chat/ChatMessage.vue";
+import { messageTimeLabel } from "@/domain/message-time";
 import type { ChatMessageItem } from "@/types/chat";
 
 const props = defineProps<{
@@ -19,18 +20,22 @@ const visible = computed(() =>
   }),
 );
 
-function isGrouped(index: number): boolean {
-  const current = visible.value[index];
-  const previous = visible.value[index - 1];
-  return previous?.role === current?.role;
-}
+const rows = computed(() => {
+  const now = new Date();
+  return visible.value.map((message, index, messages) => {
+    const previous = messages[index - 1];
+    const timeLabel = messageTimeLabel(message.createdAt, previous?.createdAt, now);
+    return { message, timeLabel, grouped: !timeLabel && previous?.role === message.role };
+  });
+});
 </script>
 
 <template>
   <div class="list">
-    <template v-for="(message, index) in visible" :key="message.id">
+    <template v-for="{ message, timeLabel, grouped } in rows" :key="message.id">
+      <time v-if="timeLabel" class="message-time" :datetime="message.createdAt">{{ timeLabel }}</time>
       <ChatMessage :data-message-id="message.id" :role="message.role" :text="message.text"
-        :image-url="message.imageUrl" :grouped="isGrouped(index)" />
+        :image-url="message.imageUrl" :grouped="grouped" />
       <button v-if="message.retryTurnId" class="retry" type="button" @click="emit('retry', message.retryTurnId)">回复失败，重试</button>
     </template>
     <div v-if="typing" class="typing" aria-label="对方正在输入">
@@ -46,6 +51,13 @@ function isGrouped(index: number): boolean {
 .list {
   display: flex;
   flex-direction: column;
+}
+
+.message-time {
+  align-self: center;
+  margin-top: 16px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .retry {

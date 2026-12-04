@@ -305,6 +305,11 @@ button:disabled {
   overflow: auto;
 }
 
+.thread .message-time {
+  align-self: center;
+  font-size: 12px;
+}
+
 .bubble {
   max-width: min(640px, 100%);
   padding: 12px 14px;

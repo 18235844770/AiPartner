@@ -32,6 +32,7 @@ export const useDialogueStore = defineStore("dialogue", () => {
       const turn = message.turn_id ? turns.value.get(message.turn_id) : undefined;
       return [{
         id: message.id, role: message.sender_type, text: message.content, status: message.status,
+        createdAt: message.created_at,
         imageUrl: message.image_url ?? undefined,
         retryTurnId: message.sender_type === "user" && turn?.status === "failed" ? turn.turn_id : undefined,
       }];
@@ -64,8 +65,11 @@ export const useDialogueStore = defineStore("dialogue", () => {
     if (event === "message.delta") {
       const { message_id: id, delta } = JSON.parse(data) as { message_id: string; delta: string };
       if (!history.value.has(id)) {
-        const previous = previews.value.get(id)?.text ?? "";
-        previews.value.set(id, { id, role: "companion", text: previous + delta, status: "generating" });
+        const previous = previews.value.get(id);
+        previews.value.set(id, {
+          id, role: "companion", text: (previous?.text ?? "") + delta, status: "generating",
+          createdAt: previous?.createdAt ?? new Date().toISOString(),
+        });
       }
     }
   }

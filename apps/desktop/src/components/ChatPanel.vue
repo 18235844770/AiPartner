@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onScopeDispose, ref, watch } from "vue";
+import { computed, nextTick, onScopeDispose, ref, watch } from "vue";
 
 import { useAccountChat } from "../composables/useAccountChat";
 import { accountJson } from "../../../mobile/src/services/account";
+import { messageTimeLabel } from "../../../mobile/src/domain/message-time";
 import { useAudio } from "../composables/useAudio";
 import { useChat } from "../composables/useChat";
 import { useVoicePlayback } from "../composables/useVoicePlayback";
@@ -10,7 +11,7 @@ import { fetchVoicePreset, fetchVoicePresets, saveVoicePreset, type VoicePreset 
 import { errorText } from "../services/http";
 import VoiceInput from "./VoiceInput.vue";
 import VoicePlayer from "./VoicePlayer.vue";
-import { formatTimestamp, messageStateLabel, senderLabel } from "../domain/presentation";
+import { messageStateLabel, senderLabel } from "../domain/presentation";
 
 const props = defineProps<{
   apiBaseUrl: string;
@@ -86,6 +87,13 @@ const legacyChat = accountChat ? null : useChat(scopeOf, {
   onTurnInterrupted: () => { void voice.interrupt(); },
 });
 const chat = accountChat ?? legacyChat!;
+const messageRows = computed(() => {
+  const now = new Date();
+  return chat.messages.value.map((message, index, messages) => ({
+    message,
+    timeLabel: messageTimeLabel(message.created_at, messages[index - 1]?.created_at, now),
+  }));
+});
 onScopeDispose(() => { void voice.interrupt(); });
 const audio = useAudio(scopeOf);
 
@@ -172,33 +180,30 @@ function confirmClear(): void {
           :disabled="accountChat.loadingOlder.value" @click="accountChat.loadOlder()">加载较早消息</button>
         <p v-if="chat.loadingMessages.value" class="muted">正在读取消息</p>
         <p v-else-if="chat.selected.value && chat.messages.value.length === 0" class="muted">还没有消息。想说的时候，从这里开始。</p>
-        <article
-          v-for="message in chat.messages.value"
-          :key="message.id"
-          class="bubble"
-          :class="[message.sender_type, message.status]"
-        >
-          <p class="bubble-meta">
-            {{ senderLabel(message.sender_type) }}
-            <template v-if="messageStateLabel(message.status)"> · {{ messageStateLabel(message.status) }}</template>
-            · {{ formatTimestamp(message.created_at) }}
-            <template v-if="message.sequence_number < Number.MAX_SAFE_INTEGER"> · #{{ message.sequence_number }}</template>
-          </p>
-          <p v-if="message.content" class="bubble-content">{{ message.content }}</p>
-          <button v-if="accountChat?.retryId(message.id)" class="secondary" type="button"
-            :disabled="accountChat.sending.value" @click="accountChat.retry(message.id)">回复失败，重试</button>
-          <VoicePlayer
-            v-if="message.sender_type === 'companion' && message.status === 'completed' && message.content"
-            :message-id="message.id"
-            :active-message-id="voice.activeMessageId.value"
-            :player-state="voice.playerState.value"
-            :synthesizing="voice.synthesizingIds.value.has(message.id)"
-            @play="voice.speakMessage(message.id)"
-            @pause="voice.pause()"
-            @resume="voice.resume()"
-            @stop="voice.stop()"
-          />
-        </article>
+        <template v-for="{ message, timeLabel } in messageRows" :key="message.id">
+          <time v-if="timeLabel" class="message-time muted" :datetime="message.created_at">{{ timeLabel }}</time>
+          <article class="bubble" :class="[message.sender_type, message.status]">
+            <p class="bubble-meta">
+              {{ senderLabel(message.sender_type) }}
+              <template v-if="messageStateLabel(message.status)"> · {{ messageStateLabel(message.status) }}</template>
+              <template v-if="message.sequence_number < Number.MAX_SAFE_INTEGER"> · #{{ message.sequence_number }}</template>
+            </p>
+            <p v-if="message.content" class="bubble-content">{{ message.content }}</p>
+            <button v-if="accountChat?.retryId(message.id)" class="secondary" type="button"
+              :disabled="accountChat.sending.value" @click="accountChat.retry(message.id)">回复失败，重试</button>
+            <VoicePlayer
+              v-if="message.sender_type === 'companion' && message.status === 'completed' && message.content"
+              :message-id="message.id"
+              :active-message-id="voice.activeMessageId.value"
+              :player-state="voice.playerState.value"
+              :synthesizing="voice.synthesizingIds.value.has(message.id)"
+              @play="voice.speakMessage(message.id)"
+              @pause="voice.pause()"
+              @resume="voice.resume()"
+              @stop="voice.stop()"
+            />
+          </article>
+        </template>
       </div>
 
       <form class="composer" @submit.prevent="submitMessage">
