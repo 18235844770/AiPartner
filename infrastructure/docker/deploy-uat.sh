@@ -17,7 +17,7 @@ docker() { sudo -n docker "$@"; }
 # Keep the existing server credentials and Compose project/volumes.
 env_file=$(docker inspect "${project}-api-1" \
   --format '{{index .Config.Labels "com.docker.compose.project.environment_file"}}')
-previous_image=$(docker inspect "${project}-api-1" --format '{{.Config.Image}}')
+cache_image=${UAT_UV_CACHE_IMAGE:-$(docker inspect "${project}-api-1" --format '{{.Config.Image}}')}
 test -r "$env_file"
 
 export GIT_TERMINAL_PROMPT=0
@@ -41,7 +41,7 @@ compose() {
 }
 
 compose config --quiet
-docker build --build-arg "UV_CACHE_IMAGE=$previous_image" --tag "$image" \
+docker build --build-arg "UV_CACHE_IMAGE=$cache_image" --tag "$image" \
   --file "$release/infrastructure/docker/Beta.Dockerfile" "$release"
 
 backup=$(mktemp "$base/backups/before-$version-XXXXXXXX.dump")
