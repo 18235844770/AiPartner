@@ -17,6 +17,8 @@ docker compose --env-file .env.beta -f infrastructure/docker/compose.beta.yml ps
 
 ## 发布和恢复
 
+线上 UAT 主机使用 `bash ~/deploy/aipartner/deploy-uat.sh` 手动发布 `uat1.0`。服务器从 GitHub 获取分支最新提交，使用提交号标记镜像，确认数据库备份可读，随后运行迁移并等待 API 和 Worker 健康。首次安装时，将 `infrastructure/docker/deploy-uat.sh` 复制到上述路径。运行账户需要有现有部署所用的非交互式 Docker 权限。
+
 - 发布前保留当前 `BETA_APP_IMAGE` 的镜像标签，对 PostgreSQL 做自定义格式备份。用 `pg_dump -Fc` 生成备份，例如通过 `docker compose exec -T postgres pg_dump -U companion -Fc -f /tmp/companion.dump companion` 和 `docker compose cp postgres:/tmp/companion.dump ./companion.dump`。两条命令都需要使用上述 Compose 文件和环境参数。
 - 将备份恢复到独立的空数据库后校验 Alembic 版本和用户、会话、消息、记忆的行数。若涉及音频，另备份 `audio` 卷。发布后的向后不兼容迁移通过备份恢复并切回旧镜像处理。
 - `ps` 检查 API 与 Worker 健康状态，`logs --tail 100 api worker gateway` 排查异常。外部用户访问只分发邀请凭据和 HTTPS 地址。账号注销后还应按内测约定处理备份副本的保留周期。
