@@ -23,8 +23,9 @@ export GIT_TERMINAL_PROMPT=0
 if [[ ! -d "$source_dir/.git" ]]; then
   git clone --depth 1 --single-branch --branch "$branch" "$repository" "$source_dir"
 fi
-git -C "$source_dir" fetch --depth 1 --no-tags "$repository" "refs/heads/$branch"
-commit=$(git -C "$source_dir" rev-parse FETCH_HEAD)
+tracking_ref="refs/remotes/origin/$branch"
+git -C "$source_dir" fetch --no-tags "$repository" "refs/heads/$branch:$tracking_ref"
+commit=$(git -C "$source_dir" rev-parse "$tracking_ref")
 version=${commit:0:12}
 release="$base/releases/$commit"
 image="aipartner-beta:$version"
