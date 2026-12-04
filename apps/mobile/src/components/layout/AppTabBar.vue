@@ -2,26 +2,13 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
-import { assets } from "@/assets/slices";
 import { useThemeStore } from "@/stores/theme";
-import { midnightAssets } from "@/themes/midnight";
+import AppIcon from "./AppIcon.vue";
 
 const tabs = [
-  {
-    id: "chat", label: "聊天", to: "/home",
-    icons: [assets.chatDefault, assets.chatSelected],
-    nightIcons: [midnightAssets.icons["chat-inactive"], midnightAssets.icons["chat-active"]],
-  },
-  {
-    id: "voice", label: "语音", to: "/voice",
-    icons: [assets.voiceDefault, assets.voiceSelected],
-    nightIcons: [midnightAssets.icons["voice-input"], midnightAssets.icons["voice-input"]],
-  },
-  {
-    id: "more", label: "更多", to: "/settings",
-    icons: [assets.moreDefault, assets.moreSelected],
-    nightIcons: [midnightAssets.icons["settings-inactive"], midnightAssets.icons["settings-active"]],
-  },
+  { id: "chat", label: "聊天", to: "/home" },
+  { id: "voice", label: "语音", to: "/voice" },
+  { id: "more", label: "更多", to: "/settings" },
 ] as const;
 
 const theme = useThemeStore();
@@ -34,10 +21,6 @@ const active = computed(() => {
   return null;
 });
 
-function tabIcon(tab: typeof tabs[number]): string {
-  const icons = theme.midnight && "nightIcons" in tab ? tab.nightIcons : tab.icons;
-  return icons[active.value === tab.id ? 1 : 0];
-}
 </script>
 
 <template>
@@ -50,7 +33,7 @@ function tabIcon(tab: typeof tabs[number]): string {
       :class="{ active: active === tab.id }"
       :aria-current="active === tab.id ? 'page' : undefined"
     >
-      <img :src="tabIcon(tab)" alt="" />
+      <AppIcon :name="tab.id" class="tab-icon" />
       <span>{{ tab.label }}</span>
     </RouterLink>
   </nav>
@@ -84,10 +67,10 @@ function tabIcon(tab: typeof tabs[number]): string {
   text-decoration: none;
 }
 
-.tab img {
+.tab-icon {
   width: 32px;
   height: 32px;
-  object-fit: contain;
+  padding: 3px;
 }
 
 .tab.active {

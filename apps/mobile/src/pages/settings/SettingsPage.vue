@@ -118,7 +118,7 @@ const sections: SettingsSection[] = [
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: calc(env(safe-area-inset-top) + 22px) 20px calc(136px + env(safe-area-inset-bottom));
+  padding: calc(var(--app-safe-area-top) + 22px) 20px calc(136px + env(safe-area-inset-bottom));
 }
 
 .mint,
@@ -137,7 +137,7 @@ const sections: SettingsSection[] = [
 .rays {
   width: 46px;
   right: 28px;
-  top: calc(env(safe-area-inset-top) + 18px);
+  top: calc(var(--app-safe-area-top) + 18px);
 }
 
 h1 {

@@ -71,7 +71,7 @@ header {
   display: flex;
   align-items: center;
   min-height: 52px;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 8px 12px;
+  padding: calc(var(--app-safe-area-top) + 12px) 16px 8px 12px;
 }
 
 .back {

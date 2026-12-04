@@ -6,6 +6,7 @@ import { assets } from "@/assets/slices";
 import Avatar from "@/components/avatar/Avatar.vue";
 import CompanionCharacter from "@/components/avatar/CompanionCharacter.vue";
 import FirstMeetingDialog from "@/components/companion/FirstMeetingDialog.vue";
+import AppIcon from "@/components/layout/AppIcon.vue";
 import AppTabBar from "@/components/layout/AppTabBar.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
 import { useNow } from "@/composables/useNow";
@@ -14,7 +15,7 @@ import { useDialogueStore } from "@/stores/dialogue";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 import { useThemeStore } from "@/stores/theme";
-import { midnightAssets, midnightState, midnightStatus } from "@/themes/midnight";
+import { midnightState, midnightStatus } from "@/themes/midnight";
 
 const theme = useThemeStore();
 const router = useRouter();
@@ -69,7 +70,7 @@ function finishSetup(): void {
         <div class="date-row">
           <p class="date">{{ dateLabel }}</p>
           <button class="gear" type="button" aria-label="设置" @click="openSettings">
-            <img :src="theme.midnight ? midnightAssets.icons['settings-inactive'] : assets.settings" alt="" />
+            <AppIcon name="settings" class="gear-icon" />
           </button>
         </div>
         <p class="clock">{{ timeLabel }}</p>
@@ -78,10 +79,10 @@ function finishSetup(): void {
 
       <div class="stage">
         <template v-if="!theme.midnight">
-          <img class="heart large" :src="assets.heartLarge" alt="" />
-          <img class="heart small" :src="assets.heartSmall" alt="" />
-          <img class="rays" :src="assets.raysPurple" alt="" />
-          <img class="curve" :src="assets.curveBlue" alt="" />
+          <AppIcon name="heart" class="heart large" />
+          <AppIcon name="heart" class="heart small" />
+          <AppIcon name="rays" class="rays" />
+          <AppIcon name="curve" class="curve" />
         </template>
         <button class="companion" type="button" :aria-label="`和${workspace.companion?.name ?? '遇见'}聊天`" @click="openChat">
           <CompanionCharacter v-if="theme.midnight" :state="state" animate />
@@ -90,7 +91,7 @@ function finishSetup(): void {
       </div>
 
       <button class="mood-status" type="button" @click="openChat">
-        <img :src="theme.midnight ? midnightAssets.decorations.crescent : assets.heartSmall" alt="" />
+        <AppIcon :name="theme.midnight ? 'moon' : 'heart'" class="mood-icon" />
         <span>{{ statusLabel }}</span>
       </button>
       <AppTabBar />
@@ -108,7 +109,7 @@ function finishSetup(): void {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  padding: calc(env(safe-area-inset-top) + 18px) var(--home-gutter) calc(clamp(118px, 18dvh, 174px) + env(safe-area-inset-bottom));
+  padding: calc(var(--app-safe-area-top) + 18px) var(--home-gutter) calc(clamp(118px, 18dvh, 174px) + env(safe-area-inset-bottom));
   background: #fbfafe;
 }
 
@@ -181,10 +182,10 @@ header {
   height: 44px;
 }
 
-.gear img {
+.gear-icon {
   width: 26px;
   height: 26px;
-  object-fit: contain;
+  color: var(--color-primary);
 }
 
 .clock {
@@ -222,6 +223,8 @@ header {
 
 .companion :deep(.avatar) { max-width: 100%; }
 
+.heart { color: #ef91ae; }
+
 .heart.large {
   width: 42px;
   left: 18%;
@@ -235,12 +238,14 @@ header {
 }
 
 .rays {
+  color: #9870ee;
   width: 54px;
   right: 18%;
   top: 18%;
 }
 
 .curve {
+  color: #86a4ed;
   width: 70px;
   right: 8%;
   bottom: 18%;
@@ -262,10 +267,10 @@ header {
   line-height: 1.3;
 }
 
-.mood-status img {
+.mood-icon {
   width: 22px;
   height: 22px;
-  object-fit: contain;
+  color: #d76188;
 }
 
 .home.midnight {
@@ -273,6 +278,8 @@ header {
   background: transparent;
 }
 .midnight header { z-index: 10; }
+.midnight .gear-icon,
+.midnight .mood-icon { color: #f7dfc3; }
 .midnight .stage {
   z-index: 2;
   margin-inline: calc(-1 * var(--home-gutter));

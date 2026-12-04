@@ -31,10 +31,13 @@ function scrollToEnd(): void {
 async function revealLatest(): Promise<void> {
   await nextTick();
   const messageId = route.query.message;
-  if (typeof messageId === "string") {
-    const target = scroller.value?.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`);
+  const element = scroller.value;
+  if (element && typeof messageId === "string") {
+    const target = element.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`);
     if (target) {
-      target.scrollIntoView({ block: "center" });
+      const message = target.getBoundingClientRect();
+      const transcript = element.getBoundingClientRect();
+      element.scrollTop += message.top - transcript.top + (message.height - element.clientHeight) / 2;
       return;
     }
   }
@@ -130,24 +133,26 @@ async function loadOlder(): Promise<void> {
       <img v-if="!theme.midnight" class="wash right" :src="assets.mintBlob" alt="" />
 
       <header>
-        <button class="nav back" type="button" aria-label="返回" @click="router.push('/home')">
-          <img :src="theme.midnight ? midnightAssets.icons.back : assets.back" alt="" />
-        </button>
+        <div class="back-group">
+          <button class="nav back" type="button" aria-label="返回" @click="router.push('/home')">
+            <img :src="theme.midnight ? midnightAssets.icons.back : assets.back" alt="" />
+          </button>
+          <h1>{{ workspace.companion?.name ?? "遇见" }}</h1>
+        </div>
+        <div class="avatar-stack">
+          <div class="avatar-wrap">
+            <img v-if="!theme.midnight" class="rays" :src="assets.raysPurple" alt="" />
+            <Avatar :expression="dialogue.expression" :width="54.84375" :motion="false"
+              :midnight-state="theme.midnight ? state : undefined" :class="{ thinking: theme.midnight && dialogue.sending }" />
+          </div>
+          <p class="presence" role="status">
+            <i class="dot" />
+            <span>{{ dialogue.readingImage ? "正在看你发来的图片" : dialogue.sending ? "正在回复" : workspace.presence }}</span>
+          </p>
+        </div>
         <button class="nav more" type="button" aria-label="更多操作" @click="router.push('/settings/chat')">
           <img :src="theme.midnight ? midnightAssets.icons.more : assets.moreAction" alt="" />
         </button>
-        <div class="identity">
-          <div class="avatar-wrap">
-            <img v-if="!theme.midnight" class="rays" :src="assets.raysPurple" alt="" />
-            <Avatar :expression="dialogue.expression" :width="78" :motion="false"
-              :midnight-state="theme.midnight ? state : undefined" :class="{ thinking: theme.midnight && dialogue.sending }" />
-          </div>
-          <h1>{{ workspace.companion?.name ?? "遇见" }}</h1>
-          <p class="presence" role="status">
-            <i class="dot" />
-            {{ dialogue.readingImage ? "正在看你发来的图片" : dialogue.sending ? "正在回复" : workspace.presence }}
-          </p>
-        </div>
       </header>
 
       <div ref="scroller" class="transcript">
@@ -169,7 +174,7 @@ async function loadOlder(): Promise<void> {
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
   background: #fbfbfe;
 }
 
@@ -195,25 +200,30 @@ async function loadOlder(): Promise<void> {
 header {
   position: relative;
   z-index: 1;
-  padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: calc(var(--app-safe-area-top) + 8px) 8px 8px;
 }
 
 .nav {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 8px);
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  z-index: 2;
 }
 
-.back {
-  left: 8px;
+.back-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
+
+.back { flex: none; }
 
 .more {
-  right: 8px;
+  justify-self: end;
 }
 
 .nav img {
@@ -222,7 +232,7 @@ header {
   object-fit: contain;
 }
 
-.identity {
+.avatar-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -231,9 +241,7 @@ header {
 
 .avatar-wrap {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 78px;
+  width: fit-content;
   aspect-ratio: 1;
 }
 
@@ -241,7 +249,7 @@ header {
 
 .rays {
   position: absolute;
-  width: 36px;
+  width: 20px;
   right: -6px;
   top: -4px;
   pointer-events: none;
@@ -252,17 +260,26 @@ h1 {
   font-weight: 700;
 }
 
+h1,
+.presence span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .presence {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  max-width: min(112px, 35vw);
+  gap: 3px;
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  flex: none;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--color-online);
 }
@@ -273,6 +290,7 @@ h1 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 12px 16px 8px;
 }
 
@@ -307,6 +325,6 @@ h1 {
 
 @container (max-height: 480px) {
   .chat header { padding-bottom: 4px; }
-  .chat .avatar-wrap { width: 48px; }
+  .chat .avatar-wrap { width: 33.75px; }
 }
 </style>

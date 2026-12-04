@@ -198,7 +198,7 @@ watch([() => workspace.companion?.initialization_status, setupAttempt], ([status
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 18px) 32px calc(env(safe-area-inset-bottom) + 16px);
+  padding: calc(var(--app-safe-area-top) + 18px) 32px calc(env(safe-area-inset-bottom) + 16px);
   overflow: hidden;
   background:
     radial-gradient(120px 90px at 8% 18%, rgba(255, 214, 120, 0.35), transparent 70%),
@@ -377,7 +377,7 @@ h1 {
 .theme-toggle {
   position: absolute;
   z-index: 50;
-  top: calc(12px + env(safe-area-inset-top));
+  top: calc(12px + var(--app-safe-area-top));
   left: 24px;
   min-height: 44px;
   color: var(--color-primary-deep);

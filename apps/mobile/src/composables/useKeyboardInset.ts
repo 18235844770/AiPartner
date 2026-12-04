@@ -7,8 +7,10 @@ export function useKeyboardInset(): void {
   function update(): void {
     if (viewport && viewport.height > 0) {
       style.setProperty("--app-viewport-height", `${viewport.height}px`);
+      style.setProperty("--app-viewport-top", `${viewport.offsetTop}px`);
     } else {
       style.removeProperty("--app-viewport-height");
+      style.removeProperty("--app-viewport-top");
     }
     const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
     style.setProperty("--keyboard-inset", `${inset}px`);
@@ -26,6 +28,7 @@ export function useKeyboardInset(): void {
     viewport?.removeEventListener("resize", update);
     viewport?.removeEventListener("scroll", update);
     style.removeProperty("--app-viewport-height");
+    style.removeProperty("--app-viewport-top");
     style.removeProperty("--keyboard-inset");
   });
 }

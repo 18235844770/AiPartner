@@ -19,7 +19,7 @@ const background = computed(() => theme.midnight && props.page
 </script>
 
 <template>
-  <div class="frame" :class="{ scroll }" :style="{ backgroundImage: background }">
+  <div class="frame" :class="{ scroll, 'chat-frame': page === 'chat' }" :style="{ backgroundImage: background }">
     <AmbientStars v-if="theme.midnight && page" :page="page" />
     <slot />
   </div>
@@ -50,5 +50,12 @@ const background = computed(() => theme.midnight && props.page
   display: block;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.chat-frame {
+  /* Mobile browsers can pan the visual viewport while focusing the input. */
+  position: fixed;
+  inset: var(--app-viewport-top, 0px) 0 auto;
+  overflow: clip;
 }
 </style>
