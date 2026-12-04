@@ -28,8 +28,7 @@ const background = computed(() => theme.midnight && props.page
 <style scoped>
 .frame {
   width: min(100%, var(--page-width));
-  height: calc(100vh - var(--keyboard-inset));
-  height: calc(100dvh - var(--keyboard-inset));
+  height: var(--app-viewport-height, 100vh);
   margin: 0 auto;
   position: relative;
   display: flex;
@@ -41,6 +40,10 @@ const background = computed(() => theme.midnight && props.page
   background-size: cover;
   isolation: isolate;
   container-type: size;
+}
+
+@supports (height: 100dvh) {
+  .frame { height: var(--app-viewport-height, 100dvh); }
 }
 
 .scroll {

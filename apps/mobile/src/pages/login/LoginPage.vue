@@ -8,14 +8,12 @@ import CompanionCharacter from "@/components/avatar/CompanionCharacter.vue";
 import AppButton from "@/components/common/AppButton.vue";
 import AppInput from "@/components/common/AppInput.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
-import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { afterLogin } from "@/router";
 import { errorText } from "@/services/http";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useThemeStore } from "@/stores/theme";
 import { midnightAssets } from "@/themes/midnight";
 
-useKeyboardInset();
 
 const languageOpen = ref(false);
 const registering = ref(false);

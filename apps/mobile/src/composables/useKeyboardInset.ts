@@ -1,21 +1,31 @@
 import { onMounted, onUnmounted } from "vue";
 
 export function useKeyboardInset(): void {
+  const viewport = window.visualViewport;
+  const style = document.documentElement.style;
+
   function update(): void {
-    const viewport = window.visualViewport;
+    if (viewport && viewport.height > 0) {
+      style.setProperty("--app-viewport-height", `${viewport.height}px`);
+    } else {
+      style.removeProperty("--app-viewport-height");
+    }
     const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-    document.documentElement.style.setProperty("--keyboard-inset", `${inset}px`);
+    style.setProperty("--keyboard-inset", `${inset}px`);
   }
 
   onMounted(() => {
     update();
-    window.visualViewport?.addEventListener("resize", update);
-    window.visualViewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
   });
 
   onUnmounted(() => {
-    window.visualViewport?.removeEventListener("resize", update);
-    window.visualViewport?.removeEventListener("scroll", update);
-    document.documentElement.style.setProperty("--keyboard-inset", "0px");
+    window.removeEventListener("resize", update);
+    viewport?.removeEventListener("resize", update);
+    viewport?.removeEventListener("scroll", update);
+    style.removeProperty("--app-viewport-height");
+    style.removeProperty("--keyboard-inset");
   });
 }

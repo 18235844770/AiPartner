@@ -2,11 +2,13 @@
 import { watch } from "vue";
 import { RouterView, useRoute, useRouter } from "vue-router";
 
+import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { useThemeStore } from "@/stores/theme";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 const workspace = useWorkspaceStore();
 const theme = useThemeStore();
+useKeyboardInset();
 
 watch(() => theme.id, (id) => { document.documentElement.dataset.theme = id; }, { immediate: true, flush: "sync" });
 const route = useRoute();

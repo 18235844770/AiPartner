@@ -7,14 +7,11 @@ import Avatar from "@/components/avatar/Avatar.vue";
 import ChatInput from "@/components/chat/ChatInput.vue";
 import ChatMessageList from "@/components/chat/ChatMessageList.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
-import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { markPushOpened, notifyChatPresence } from "@/services/notifications";
 import { useDialogueStore } from "@/stores/dialogue";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useThemeStore } from "@/stores/theme";
 import { midnightAssets, midnightState } from "@/themes/midnight";
-
-useKeyboardInset();
 
 const router = useRouter();
 const route = useRoute();
@@ -66,11 +63,25 @@ watch(
 );
 
 let presenceTimer: number | undefined;
+let transcriptObserver: ResizeObserver | undefined;
 function reportPresence(): void {
   void notifyChatPresence(document.visibilityState === "visible").catch(() => {});
 }
 onMounted(() => {
   void revealLatest();
+  const element = scroller.value;
+  if (element && typeof ResizeObserver !== "undefined") {
+    let previousHeight = element.clientHeight;
+    transcriptObserver = new ResizeObserver(() => {
+      const height = element.clientHeight;
+      if (height === previousHeight) return;
+      // Keep the latest messages visible only when the reader was already near the bottom.
+      const wasNearEnd = element.scrollHeight - element.scrollTop - previousHeight < 48;
+      previousHeight = height;
+      if (wasNearEnd) scrollToEnd();
+    });
+    transcriptObserver.observe(element);
+  }
   reportPresence();
   document.addEventListener("visibilitychange", reportPresence);
   presenceTimer = window.setInterval(() => {
@@ -78,6 +89,7 @@ onMounted(() => {
   }, 20_000);
 });
 onUnmounted(() => {
+  transcriptObserver?.disconnect();
   window.clearInterval(presenceTimer);
   document.removeEventListener("visibilitychange", reportPresence);
   void notifyChatPresence(false).catch(() => {});

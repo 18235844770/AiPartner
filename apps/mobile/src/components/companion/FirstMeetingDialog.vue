@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 
-import { useKeyboardInset } from "@/composables/useKeyboardInset";
 import { errorText } from "@/services/http";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { namedPersonalityChoices } from "@/domain/persona-view";
@@ -9,7 +8,6 @@ import { midnightAssets } from "@/themes/midnight";
 
 const emit = defineEmits<{ finish: [] }>();
 const workspace = useWorkspaceStore();
-useKeyboardInset();
 
 const namedChoices = namedPersonalityChoices;
 const mbtiChoices = [
@@ -160,7 +158,7 @@ async function save(): Promise<void> {
   inset: 0 0 var(--keyboard-inset, 0px);
   margin: auto;
   width: min(85%, 420px, calc(var(--page-width) - 40px));
-  max-height: calc(100dvh - var(--keyboard-inset, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  max-height: calc(var(--app-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: clamp(14px, 4vw, 22px) clamp(14px, 5vw, 28px) 10px;
