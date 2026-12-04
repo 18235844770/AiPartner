@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://127.0.0.1:6379/0"
     account_mode: bool = False
     proactive_daily_budget: int = Field(default=24, ge=0)
+    web_push_public_key: str = ""
+    web_push_private_key: SecretStr = SecretStr("")
+    web_push_subject: str = ""
+    fcm_project_id: str = ""
+    fcm_service_account_json: SecretStr = SecretStr("")
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_timeout_seconds: float = Field(default=60, gt=0)

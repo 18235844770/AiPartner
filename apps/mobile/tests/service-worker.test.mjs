@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8")
 function loadWorker({ fetch, caches, clients, showNotification } = {}) {
   const handlers = new Map();
   runInNewContext(source, {
-    URL, Request, Response, fetch, caches,
+    URL, URLSearchParams, Request, Response, fetch, caches,
     self: {
       registration: { scope, showNotification },
       clients,
@@ -85,4 +85,25 @@ test("a notification reuses an open mobile app window", async () => {
   onClick({ waitUntil: (promise) => { task = promise; }, notification: { close() {} } });
   await task;
   assert.equal(focused, true);
+});
+
+test("push click preserves validated IDs and ignores links supplied in the payload", async () => {
+  let task;
+  let shown;
+  let destination;
+  const notificationId = "7a574f42-b92e-451c-b892-49fadb1785c7";
+  const handlers = loadWorker({
+    showNotification: async (_title, options) => { shown = options; },
+    clients: { matchAll: async () => [], openWindow: async (url) => { destination = url; } },
+  });
+  const waitUntil = (promise) => { task = promise; };
+  handlers.get("push")({ waitUntil, data: { json: () => ({
+    kind: "test", notification_id: notificationId, message_id: "../secret", deep_link: "https://outside.test/",
+  }) } });
+  await task;
+  assert.equal(shown.body, "这是一条测试通知。");
+  assert.equal(shown.tag, notificationId);
+  handlers.get("notificationclick")({ waitUntil, notification: { close() {}, data: shown.data } });
+  await task;
+  assert.equal(destination, `${scope}#/chat?notification=${notificationId}`);
 });

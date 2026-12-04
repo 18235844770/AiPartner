@@ -64,7 +64,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 通过 Safari 打开移动端的 HTTPS `/mobile/` 地址，轻点分享，再选择「添加到主屏幕」。从主屏幕启动后，可使用同一账号登录。断网时显示离线提示。聊天和登录仍需要连接服务端。
 
-在 `apps/mobile` 运行 `node --test tests/service-worker.test.mjs` 可检查离线回退和通知点击处理。实际 Web Push 投递需要部署订阅和 VAPID 发送服务。
+在 `apps/mobile` 运行 `node --test tests/service-worker.test.mjs` 可检查离线回退和通知点击处理。启用 Web Push 时，为 API 和 Worker 配置同一组 `WEB_PUSH_PUBLIC_KEY`、`WEB_PUSH_PRIVATE_KEY` 和 `WEB_PUSH_SUBJECT`（如 `mailto:admin@example.com`）。使用 P-256 VAPID 密钥，公钥为 Base64URL 编码的未压缩公钥，私钥放在服务端秘密配置中。使用受信任的 HTTPS 打开应用，在「通知设置」开启设备通知并发送测试通知。iPhone 和 iPad 需要先把应用添加到主屏幕。
 
 通知管理 API 需要数据库迁移 `0028_notifications`。账号模式的 OpenAPI 提供设备注册与订阅管理、通知列表和已读状态，以及通知偏好。设备订阅和账号推送开关分别设置，账号开关默认关闭。客户端切换账号前应在旧账号注销当前设备的订阅，再为新账号注册和绑定。
 
@@ -73,6 +73,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 在装有 Node.js 22、JDK 21 和 Android SDK API 36 的环境中，配置 `JAVA_HOME` 与 `ANDROID_HOME`，然后在 `apps/mobile` 执行 `pnpm install --frozen-lockfile` 和 `pnpm apk:debug`。构建结果位于 `android/app/build/outputs/apk/debug/app-debug.apk`。
 
 默认 APK 用于验证打包和启动。若要在调试 APK 中验证登录和聊天，构建前将 `COMPANION_ANDROID_DEBUG_ORIGIN` 设置为已部署移动端与账号 API 的同一 HTTPS 源，例如 `https://companion.example.com`。应用会打开该源的 `/mobile/`。该调试入口要求 Android 信任服务端证书，并由应用账号系统完成登录。
+
+启用 Android 推送时，在 Firebase 中注册 Android 应用 `com.ailove.companion`，把该应用的 `google-services.json` 放在 `apps/mobile/android/app/` 后重新打包。后端配置同一项目的 `FCM_PROJECT_ID`，凭据通过 Application Default Credentials 或私有环境变量 `FCM_SERVICE_ACCOUNT_JSON` 提供。使用带 Google Play 服务的 Android 设备，在应用内授权并发送测试通知。
 
 ## 对话决策模型对照
 

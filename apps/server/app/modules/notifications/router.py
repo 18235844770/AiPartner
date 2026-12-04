@@ -1,9 +1,14 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import BaseModel
 
-from app.modules.identity.api.account_router import Account, DatabaseSession, Mutation, auth
+from app.config.settings import get_settings
+from app.modules.identity.api.account_router import Account, DatabaseSession, Mutation, auth, limit_authentication
+from app.modules.notifications.delivery import queue_notification
+from app.modules.notifications.presence import update_presence
+from app.modules.notifications.providers import enabled_providers
 from app.modules.notifications.schemas import (
     DeviceId, DevicePatch, DeviceRegistration, DeviceResponse, NotificationPage, NotificationResponse,
     PreferencePatch, PreferenceResponse, PushSubscription, ReadAllResult, UnreadCount,
@@ -17,6 +22,44 @@ def private_response(response: Response) -> None:
 
 router = APIRouter(tags=["notifications"], dependencies=[Depends(private_response)])
 service = NotificationService()
+
+class PushConfiguration(BaseModel):
+    web_push_public_key: str | None
+    fcm_enabled: bool
+
+
+class TestNotificationRequest(BaseModel):
+    device_id: DeviceId
+
+
+class ChatPresence(BaseModel):
+    active: bool
+
+
+@router.put("/devices/{device_id}/chat-presence", status_code=204, dependencies=Mutation)
+async def chat_presence(
+    device_id: DeviceId, body: ChatPresence, account: Account, session: DatabaseSession,
+) -> None:
+    await service.require_registered_device(session, account.user_id, device_id)
+    await update_presence(account.user_id, device_id, body.active)
+
+
+@router.get("/notifications/push-config")
+async def push_config(account: Account) -> PushConfiguration:
+    settings = get_settings()
+    providers = enabled_providers(settings)
+    return PushConfiguration(
+        web_push_public_key=settings.web_push_public_key if "web_push" in providers else None,
+        fcm_enabled="fcm" in providers,
+    )
+
+
+@router.post("/notifications/test", status_code=202, dependencies=Mutation)
+async def test_notification(
+    body: TestNotificationRequest, request: Request, account: Account, session: DatabaseSession,
+) -> None:
+    await limit_authentication(request, f"push-test:{account.user_id}", 3)
+    await queue_notification(session, account.user_id, test_device_id=body.device_id)
 
 
 @router.post("/devices/register", dependencies=Mutation)

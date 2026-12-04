@@ -22,6 +22,7 @@ from app.modules.memory.services.relation import MemoryRelationService
 from app.modules.memory.services.summary import MemorySummaryService
 from app.modules.state.services.maintenance import StateMaintenanceService
 from app.modules.dialogue.services.proactive import ProactiveCheckService
+from app.modules.notifications.delivery import deliver_waiting
 from app.shared.database.companion_lock import try_companion_lock
 from app.shared.redis.proactive_lock import try_proactive_lock
 from app.shared.database.session import get_session_factory
@@ -239,6 +240,11 @@ async def erase_accounts(ctx: dict[Any, Any]) -> None:
     await AccountErasureService().process_waiting()
 
 
+async def deliver_notifications(ctx: dict[Any, Any]) -> None:
+    del ctx
+    await deliver_waiting()
+
+
 class WorkerSettings:
     functions = [func(execute_background_task, name=JOB_NAME, max_tries=5)]
     cron_jobs = [
@@ -249,6 +255,7 @@ class WorkerSettings:
     if get_settings().multi_user_enabled:
         cron_jobs.append(cron(process_account_chat, second=set(range(60)), max_tries=1, timeout=300))
         cron_jobs.append(cron(erase_accounts, second={0, 30}, run_at_startup=True, max_tries=1))
+        cron_jobs.append(cron(deliver_notifications, second={5, 20, 35, 50}, max_tries=1))
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_jobs = 10
     job_timeout = 300

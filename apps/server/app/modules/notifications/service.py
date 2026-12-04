@@ -60,6 +60,10 @@ async def require_notification(
 
 
 class NotificationService:
+    async def require_registered_device(self, session: AsyncSession, user_id: UUID, device_id: str) -> None:
+        async with session.begin():
+            await require_device(session, user_id, device_id)
+
     async def register_device(self, session: AsyncSession, user_id: UUID, body: DeviceRegistration) -> UserDevice:
         async with session.begin():
             device = await repository.register_device(

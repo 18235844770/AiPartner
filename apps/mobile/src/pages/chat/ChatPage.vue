@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import { assets } from "@/assets/slices";
 import Avatar from "@/components/avatar/Avatar.vue";
@@ -8,6 +8,7 @@ import ChatInput from "@/components/chat/ChatInput.vue";
 import ChatMessageList from "@/components/chat/ChatMessageList.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
 import { useKeyboardInset } from "@/composables/useKeyboardInset";
+import { markPushOpened, notifyChatPresence } from "@/services/notifications";
 import { useDialogueStore } from "@/stores/dialogue";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useThemeStore } from "@/stores/theme";
@@ -16,6 +17,7 @@ import { midnightAssets, midnightState } from "@/themes/midnight";
 useKeyboardInset();
 
 const router = useRouter();
+const route = useRoute();
 const workspace = useWorkspaceStore();
 const dialogue = useDialogueStore();
 const theme = useThemeStore();
@@ -31,6 +33,14 @@ function scrollToEnd(): void {
 
 async function revealLatest(): Promise<void> {
   await nextTick();
+  const messageId = route.query.message;
+  if (typeof messageId === "string") {
+    const target = scroller.value?.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`);
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      return;
+    }
+  }
   scrollToEnd();
   requestAnimationFrame(() => scrollToEnd());
 }
@@ -55,9 +65,30 @@ watch(
   },
 );
 
+let presenceTimer: number | undefined;
+function reportPresence(): void {
+  void notifyChatPresence(document.visibilityState === "visible").catch(() => {});
+}
 onMounted(() => {
   void revealLatest();
+  reportPresence();
+  document.addEventListener("visibilitychange", reportPresence);
+  presenceTimer = window.setInterval(() => {
+    if (document.visibilityState === "visible") reportPresence();
+  }, 20_000);
 });
+onUnmounted(() => {
+  window.clearInterval(presenceTimer);
+  document.removeEventListener("visibilitychange", reportPresence);
+  void notifyChatPresence(false).catch(() => {});
+});
+
+watch(() => route.query.notification, (id) => {
+  if (typeof id === "string") {
+    void markPushOpened(id).catch(() => {});
+    void revealLatest();
+  }
+}, { immediate: true });
 
 watch(() => dialogue.loading, (loading) => {
   if (!loading) void revealLatest();

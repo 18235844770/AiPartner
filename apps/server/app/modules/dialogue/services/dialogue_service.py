@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config.settings import get_settings
 from app.modules.conversation.api.schemas import CreateMessageRequest, MessageMetadata
 from app.modules.conversation.domain.enums import MessageStatus, SenderType
 from app.modules.conversation.services.conversation_service import ConversationService
@@ -14,6 +15,7 @@ from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, Tr
 from app.modules.dialogue.repositories.dialogue_repository import DialogueRepository
 from app.modules.dialogue.repositories.models import DialogueDecision
 from app.modules.identity.services.identity_service import IdentityService
+from app.modules.notifications.delivery import queue_notification
 from app.modules.state.domain.enums import InteractionMode
 from app.modules.state.domain.snapshots import InteractionState
 from app.modules.state.services.state_service import StateService
@@ -227,6 +229,12 @@ class DialogueService:
             )
             if decision.result_message_id is None:
                 decision.result_message_id = message.id
+                if decision.trigger_type == TriggerType.PROACTIVE.value and get_settings().multi_user_enabled:
+                    await session.flush()
+                    try:
+                        await queue_notification(session, user_id, companion_id=companion_id, message_id=message.id)
+                    except Exception:
+                        logger.exception("proactive notification enqueue failed for message %s", message.id)
 
     async def finish_sent_turn(
         self,

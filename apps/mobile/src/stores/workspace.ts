@@ -6,6 +6,7 @@ import {
   type AccountProfile, type Credentials, type ManagedCompanion,
 } from "@/services/account";
 import { ApiError, errorText } from "@/services/http";
+import { revokePushBeforeLogout, syncRegisteredPush } from "@/services/notifications";
 
 export const useWorkspaceStore = defineStore("workspace", () => {
   const phase = ref<"loading" | "signed-out" | "setup" | "ready" | "unavailable">("loading");
@@ -50,6 +51,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       if (registered) sessionStorage.setItem("companion.registration-setup", profile.id);
       customizeAfterRegistration.value = sessionStorage.getItem("companion.registration-setup") === profile.id;
       await checkCompanion();
+      if (!signal.aborted) void syncRegisteredPush(profile.id).catch(() => {
+        console.warn("无法同步设备推送订阅");
+      });
     } catch (caught) {
       if (signal.aborted) return;
       if (caught instanceof ApiError && caught.status === 401) reset();
@@ -89,6 +93,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
 
   async function signOut(): Promise<void> {
+    await revokePushBeforeLogout(user.value?.id);
     await accountFetch("/auth/logout", { method: "POST" });
     reset();
   }
