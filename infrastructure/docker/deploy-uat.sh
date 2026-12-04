@@ -17,6 +17,7 @@ docker() { sudo -n docker "$@"; }
 # Keep the existing server credentials and Compose project/volumes.
 env_file=$(docker inspect "${project}-api-1" \
   --format '{{index .Config.Labels "com.docker.compose.project.environment_file"}}')
+previous_image=$(docker inspect "${project}-api-1" --format '{{.Config.Image}}')
 test -r "$env_file"
 
 export GIT_TERMINAL_PROMPT=0
@@ -32,7 +33,7 @@ image="aipartner-beta:$version"
 
 echo "Deploying $branch at $commit"
 mkdir -p "$release"
-git -C "$source_dir" archive "$commit" | tar -xf - -C "$release"
+git -C "$source_dir" archive "$commit" | tar --same-permissions -xf - -C "$release"
 
 compose() {
   sudo -n env "BETA_APP_IMAGE=$image" docker compose --project-name "$project" \
@@ -40,7 +41,8 @@ compose() {
 }
 
 compose config --quiet
-docker build --tag "$image" --file "$release/infrastructure/docker/Beta.Dockerfile" "$release"
+docker build --build-arg "UV_CACHE_IMAGE=$previous_image" --tag "$image" \
+  --file "$release/infrastructure/docker/Beta.Dockerfile" "$release"
 
 backup=$(mktemp "$base/backups/before-$version-XXXXXXXX.dump")
 compose exec -T postgres pg_dump -U companion -Fc companion > "$backup"

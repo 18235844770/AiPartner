@@ -1,3 +1,9 @@
+ARG UV_CACHE_IMAGE=empty-uv-cache
+FROM python:3.13-slim-bookworm AS empty-uv-cache
+RUN mkdir -p /root/.cache/uv
+
+FROM ${UV_CACHE_IMAGE} AS uv-cache
+
 FROM node:22-bookworm-slim AS frontend
 WORKDIR /project/apps/mobile
 RUN npm install --global pnpm@10.10.0
@@ -19,6 +25,7 @@ FROM python:3.13-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:0.8.22 /uv /usr/local/bin/uv
 WORKDIR /project/apps/server
 COPY apps/server/pyproject.toml apps/server/uv.lock ./
+COPY --from=uv-cache /root/.cache/uv/ /root/.cache/uv/
 RUN uv sync --locked --no-dev && useradd --system --uid 10001 --create-home app \
     && mkdir -p /data/audio /data/embedding && chown -R app:app /data
 COPY apps/server/app/ ./app/
