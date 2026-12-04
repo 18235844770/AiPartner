@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { assets } from "@/assets/slices";
 import Avatar from "@/components/avatar/Avatar.vue";
 import AppButton from "@/components/common/AppButton.vue";
+import AppIcon from "@/components/layout/AppIcon.vue";
 import AppTabBar from "@/components/layout/AppTabBar.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
 import { useDialogueStore } from "@/stores/dialogue";
@@ -16,7 +17,7 @@ import { errorText } from "@/services/http";
 interface SettingsItem {
   id: string;
   label: string;
-  icon: string;
+  icon: InstanceType<typeof AppIcon>["$props"]["name"];
   to: string;
 }
 
@@ -42,14 +43,14 @@ async function signOut(): Promise<void> {
 }
 
 const settings = {
-  profile: { id: "profile", label: "角色资料", icon: assets.profile, to: "/settings/profile" },
-  appearance: { id: "appearance", label: "外观偏好", icon: assets.palette, to: "/settings/appearance" },
-  chat: { id: "chat-settings", label: "聊天设置", icon: assets.chatSettings, to: "/settings/chat" },
-  notifications: { id: "notifications", label: "通知设置", icon: assets.bell, to: "/settings/notifications" },
-  theme: { id: "theme", label: "外观设置", icon: assets.moon, to: "/settings/theme" },
-  privacy: { id: "privacy", label: "数据与隐私", icon: assets.privacy, to: "/settings/privacy" },
-  about: { id: "about", label: "关于我们", icon: assets.info, to: "/settings/about" },
-  support: { id: "support", label: "帮助与支持", icon: assets.support, to: "/settings/support" },
+  profile: { id: "profile", label: "角色资料", icon: "profile", to: "/settings/profile" },
+  appearance: { id: "appearance", label: "外观偏好", icon: "palette", to: "/settings/appearance" },
+  chat: { id: "chat-settings", label: "聊天设置", icon: "chat-settings", to: "/settings/chat" },
+  notifications: { id: "notifications", label: "通知设置", icon: "bell", to: "/settings/notifications" },
+  theme: { id: "theme", label: "外观设置", icon: "moon", to: "/settings/theme" },
+  privacy: { id: "privacy", label: "数据与隐私", icon: "shield", to: "/settings/privacy" },
+  about: { id: "about", label: "关于我们", icon: "info", to: "/settings/about" },
+  support: { id: "support", label: "帮助与支持", icon: "headset", to: "/settings/support" },
 } satisfies Record<string, SettingsItem>;
 
 const sections: SettingsSection[] = [
@@ -78,7 +79,7 @@ const sections: SettingsSection[] = [
           <span class="profile-copy">
             <span class="name">
               {{ workspace.companion?.name ?? "遇见" }}
-              <img class="chevron" :src="assets.chevron" alt="" />
+              <AppIcon name="chevron" class="chevron" />
             </span>
             <span v-if="workspace.companion?.description" class="line">
               {{ workspace.companion.description }}
@@ -90,9 +91,9 @@ const sections: SettingsSection[] = [
           <h2>{{ section.title }}</h2>
           <div class="card">
             <button v-for="item in section.items" :key="item.id" class="row" type="button" @click="router.push(item.to)">
-              <img class="row-icon" :src="item.icon" alt="" />
+              <AppIcon :name="item.icon" class="row-icon" />
               <span>{{ item.label }}</span>
-              <img class="chevron" :src="assets.chevron" alt="" />
+              <AppIcon name="chevron" class="chevron" />
             </button>
           </div>
         </section>
@@ -246,13 +247,17 @@ h2 {
 .row-icon {
   width: 32px;
   height: 32px;
-  object-fit: contain;
+  flex: none;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-deep);
 }
 
 .chevron {
   width: 16px;
   height: 16px;
-  object-fit: contain;
+  color: var(--color-text-secondary);
   flex: none;
 }
 
@@ -274,8 +279,4 @@ h2 {
   background: var(--theme-surface-raised);
 }
 
-.midnight .chevron,
-.midnight .card .row-icon {
-  filter: grayscale(1) sepia(0.25);
-}
 </style>

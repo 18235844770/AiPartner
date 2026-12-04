@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 
 import { assets } from "@/assets/slices";
+import AppIcon from "@/components/layout/AppIcon.vue";
 import { useThemeStore } from "@/stores/theme";
 import { midnightAssets } from "@/themes/midnight";
 
@@ -64,7 +65,7 @@ function onKeydown(event: KeyboardEvent): void {
     <form class="composer" @submit.prevent="submit">
     <input ref="picker" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="pickImage" />
     <button class="tool" type="button" aria-label="选择图片" :disabled="submitting" @click="picker?.click()">
-      <img :src="assets.image" alt="" />
+      <AppIcon name="image" class="image-icon" />
     </button>
     <input
       v-model="draft"
@@ -107,10 +108,10 @@ function onKeydown(event: KeyboardEvent): void {
   flex: none;
 }
 
-.tool img {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
+.image-icon {
+  width: 26px;
+  height: 26px;
+  color: var(--color-primary-deep);
 }
 
 input {
@@ -161,5 +162,4 @@ input:focus {
 .midnight input { background: var(--theme-surface-raised); border: 1px solid var(--theme-border); }
 .midnight .send { display: grid; place-items: center; background: var(--theme-surface-raised); }
 .midnight .send img { width: 27px; height: 27px; }
-.midnight .tool img { filter: grayscale(1) sepia(0.25); }
 </style>
