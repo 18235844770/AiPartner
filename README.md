@@ -48,7 +48,7 @@ $env:ACCOUNT_MODE = "true"
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-另开一个终端，在同一目录设置 `ACCOUNT_MODE=true` 并运行 `uv run arq app.modules.infrastructure.worker.WorkerSettings`。使用浏览器打开 `http://127.0.0.1:8000/mobile/`。对外部署由 HTTPS 反向代理在同一域名转发 `/mobile/` 和 `/api/`，并为 SSE 关闭响应缓冲。API 与 Worker 应连接同一 PostgreSQL、Redis 和音频存储。多用户模式只注册账号及聊天 API。本地 Electron 使用默认模式和独立开发数据库。
+另开一个终端，在同一目录设置 `ACCOUNT_MODE=true` 并运行 `uv run arq app.modules.infrastructure.worker.WorkerSettings`。使用浏览器打开 `http://127.0.0.1:8000/mobile/`。对外部署由 HTTPS 反向代理在同一域名转发 `/mobile/` 和 `/api/`，并为 SSE 关闭响应缓冲。API 与 Worker 应连接同一 PostgreSQL、Redis 和音频存储。多用户模式提供账号、聊天和通知管理 API。本地 Electron 使用默认模式和独立开发数据库。
 
 开发移动页面时，可在 `apps/mobile` 执行 `pnpm dev` 并打开 `http://127.0.0.1:5174/mobile/`。Vite 会将 API 请求代理到已启动的账号服务。
 
@@ -65,6 +65,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 通过 Safari 打开移动端的 HTTPS `/mobile/` 地址，轻点分享，再选择「添加到主屏幕」。从主屏幕启动后，可使用同一账号登录。断网时显示离线提示。聊天和登录仍需要连接服务端。
 
 在 `apps/mobile` 运行 `node --test tests/service-worker.test.mjs` 可检查离线回退和通知点击处理。实际 Web Push 投递需要部署订阅和 VAPID 发送服务。
+
+通知管理 API 需要数据库迁移 `0028_notifications`。账号模式的 OpenAPI 提供设备注册与订阅管理、通知列表和已读状态，以及通知偏好。设备订阅和账号推送开关分别设置，账号开关默认关闭。客户端切换账号前应在旧账号注销当前设备的订阅，再为新账号注册和绑定。
 
 ### Android 调试 APK
 
