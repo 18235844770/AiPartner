@@ -4,6 +4,10 @@
 @use "./panels";
 @use "./midnight";
 
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   background: #e4ddf6;
   color: var(--color-text-primary);

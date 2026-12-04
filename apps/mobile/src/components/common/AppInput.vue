@@ -132,7 +132,7 @@ input {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--color-text-primary);
 }
 

@@ -167,6 +167,7 @@ textarea {
   border-radius: 14px;
   background: var(--color-input);
   font: inherit;
+  font-size: 16px;
   resize: none;
 }
 

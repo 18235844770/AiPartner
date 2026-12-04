@@ -122,7 +122,7 @@ input {
   border-radius: var(--radius-round);
   outline: none;
   background: #f1eef6;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 input::placeholder {
