@@ -3,12 +3,50 @@ import struct
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
+from audio_worker.backends import cloud_preset
 from audio_worker.backends.cloud_preset import (
     _fish_request, _pcm_to_wav, _synthesize_segments, fish_text, repair_wav, wav_duration_ms,
 )
 from audio_worker.config import WorkerSettings
 from audio_worker.schemas import SpeechSegment, TtsRequest
+
+
+def test_fish_proxy_is_validated_and_redacted() -> None:
+    config = WorkerSettings(_env_file=None, fish_proxy_url="http://fixture:secret@127.0.0.1:7890")
+    assert "secret" not in repr(config)
+    assert config.fish_proxy_url.get_secret_value().endswith(":7890")
+    with pytest.raises(ValidationError):
+        WorkerSettings(_env_file=None, fish_proxy_url="socks5://127.0.0.1:7890")
+
+
+@pytest.mark.asyncio
+async def test_only_fish_uses_its_dedicated_proxy(monkeypatch, tmp_path) -> None:
+    proxies = []
+    audio = _pcm_to_wav(b"\x01\x00" * 240, 24000)
+
+    def client_factory(**kwargs):
+        proxies.append(kwargs["proxy"])
+        return httpx_client(transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+
+    async def fish(*args):
+        return audio, "s3-pro-free"
+
+    async def other_provider(*args):
+        return audio
+
+    httpx_client = httpx.AsyncClient
+    monkeypatch.setattr(cloud_preset.httpx, "AsyncClient", client_factory)
+    monkeypatch.setattr(cloud_preset, "_fish", fish)
+    monkeypatch.setattr(cloud_preset, "_volcengine", other_provider)
+    monkeypatch.setattr(cloud_preset, "_dashscope", other_provider)
+    settings = WorkerSettings(_env_file=None, fish_proxy_url="http://127.0.0.1:7890", output_dir=tmp_path)
+    for provider in ("fish", "volcengine", "dashscope"):
+        await cloud_preset.synthesize_cloud(settings, TtsRequest(
+            text="你好。", provider=provider, provider_model="model", provider_voice_id="voice",
+        ))
+    assert proxies == ["http://127.0.0.1:7890", None, None]
 
 
 def test_fish_text_puts_instruction_in_brackets() -> None:

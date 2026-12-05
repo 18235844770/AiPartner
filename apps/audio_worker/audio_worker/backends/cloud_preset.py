@@ -69,7 +69,8 @@ async def synthesize_cloud(settings: WorkerSettings, request: TtsRequest) -> Tts
         raise CloudTtsError("云端音色参数不完整")
     if request.segments and "".join(segment.text for segment in request.segments) != request.text:
         raise CloudTtsError("语音分段与原文不一致")
-    async with httpx.AsyncClient(timeout=90.0) as client:
+    proxy = settings.fish_proxy_url.get_secret_value() if provider == "fish" else ""
+    async with httpx.AsyncClient(timeout=90.0, proxy=proxy or None) as client:
         if provider == "fish":
             audio, model = await _fish(client, settings, request, voice_id, model)
         else:

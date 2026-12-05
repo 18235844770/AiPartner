@@ -29,6 +29,8 @@ docker compose --env-file .env.beta -f infrastructure/docker/compose.beta.yml ps
 
 云端语音合成由 Compose 的 `audio-worker` 在内部网络提供。部署前将所需厂商凭据写入 `~/deploy/aipartner/.env.audio`，权限设为 `0600`。可用 `AUDIO_WORKER_ENV_FILE` 指定其他位置。该文件支持 `FISH_API_KEY`、`VOLCENGINE_API_KEY`、`DASHSCOPE_API_KEY` 和 `DASHSCOPE_WORKSPACE_ID`，仅加载到 Audio Worker。发布脚本验证 API 容器能访问 Worker；随后可用测试账号为一条短回复生成语音并播放。
 
+如果服务器需要通过已授权的 HTTP 或 HTTPS 出站代理访问 Fish Audio，在同一文件设置 `FISH_PROXY_URL` 后重新创建 Audio Worker。代理地址必须能从容器内访问。该设置只用于 Fish Audio，HTTPS 证书验证保持开启。
+
 ## Android APK 版本检查（开发中）
 
 版本记录迁移为 `0029_app_releases`。`APK_STORAGE_DIR=/data/apk` 使用独立 `apk` 持久卷，API 只读挂载；文件命名为 `android-<version_code>.apk`。只有 PostgreSQL 中 `android/stable` 已发布的版本才可访问。现有 Caddy Basic Auth 保持不变。

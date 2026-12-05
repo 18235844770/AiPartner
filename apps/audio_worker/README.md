@@ -45,6 +45,8 @@ ASR_MODEL_NAME=iic/SenseVoiceSmall
 
 本地权重不再加载。请求带 `provider` 时走云端音色（如百炼 CosyVoice、Fish、火山）；否则返回 stub 静音。`/v1/tts/stream` 仍是整段合成后再分块。
 
+需要代理访问 Fish Audio 时，可在不入库的 `apps/audio_worker/.env.local` 中设置 `FISH_PROXY_URL`，然后重启 Worker。只有 Fish Audio 请求会使用这个专用代理。
+
 ## 接口
 
 | 方法 | 路径 | 说明 |
