@@ -155,6 +155,7 @@ async def _fish_request(
     return await client.post(
         "https://api.fish.audio/v1/tts",
         headers={"Authorization": f"Bearer {key}", "model": model},
+        timeout=httpx.Timeout(45.0, connect=8.0),
         json={
             "text": text,
             "reference_id": voice_id,

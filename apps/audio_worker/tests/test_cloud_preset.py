@@ -21,6 +21,7 @@ async def test_fish_uses_normal_speed_even_when_persona_requests_faster_speech()
     def capture(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
         assert request.headers["model"] == "s3-pro-free"
+        assert request.extensions["timeout"]["connect"] == 8.0
         assert payload["text"] == "[cheerful, with a smile] 你好。"
         assert payload["prosody"] == {"speed": 1.0}
         return httpx.Response(200)
