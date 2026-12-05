@@ -3,6 +3,7 @@ set -euo pipefail
 umask 077
 
 base=${UAT_DEPLOY_DIR:-"$HOME/deploy/aipartner"}
+audio_env_file=${AUDIO_WORKER_ENV_FILE:-"$base/.env.audio"}
 source_dir="$base/source"
 repository=${UAT_REPOSITORY:-https://github.com/18235844770/AiPartner.git}
 branch=uat1.0
@@ -36,7 +37,7 @@ mkdir -p "$release"
 git -C "$source_dir" archive "$commit" | tar --same-permissions -xf - -C "$release"
 
 compose() {
-  sudo -n env "BETA_APP_IMAGE=$image" docker compose --project-name "$project" \
+  sudo -n env "BETA_APP_IMAGE=$image" "AUDIO_WORKER_ENV_FILE=$audio_env_file" docker compose --project-name "$project" \
     --env-file "$env_file" --file "$release/infrastructure/docker/compose.beta.yml" "$@"
 }
 
@@ -50,8 +51,11 @@ compose exec -T postgres pg_restore --list < "$backup" > /dev/null
 echo "Database backup verified at $backup"
 
 compose run --rm --no-deps init
+compose up -d --no-deps --wait --wait-timeout 180 audio-worker
 compose up -d --no-deps --wait --wait-timeout 180 api worker
-compose ps api worker
+compose ps api worker audio-worker
 compose exec -T api python -c \
   'import json, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=5))["status"] == "ok"'
+compose exec -T api python -c \
+  'import json, urllib.request; assert json.load(urllib.request.urlopen("http://audio-worker:8100/health", timeout=5))["status"] == "ok"'
 echo "UAT deployment completed at $commit"

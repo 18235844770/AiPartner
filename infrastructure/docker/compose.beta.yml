@@ -23,6 +23,7 @@ x-app: &app
     FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
     FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
     AUDIO_STORAGE_DIR: /data/audio
+    AUDIO_WORKER_URL: http://audio-worker:8100
     APK_STORAGE_DIR: /data/apk
     FASTEMBED_CACHE_PATH: /data/embedding
   volumes:
@@ -91,6 +92,25 @@ services:
       interval: 15s
       timeout: 5s
       retries: 6
+  audio-worker:
+    image: ${BETA_APP_IMAGE:-aipartner-beta:local}
+    restart: unless-stopped
+    working_dir: /project/apps/audio_worker
+    command: [uvicorn, 'audio_worker.main:app', --host, 0.0.0.0, --port, '8100']
+    env_file:
+      - path: ${AUDIO_WORKER_ENV_FILE:-.env.audio}
+        required: false
+        format: raw
+    environment:
+      OUTPUT_DIR: /data/audio/worker
+      MODEL_DIR: /tmp/audio-models
+    volumes:
+      - audio:/data/audio
+    healthcheck:
+      test: [CMD, python, -c, 'import json,urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:8100/health",timeout=4))["status"] == "ok"']
+      interval: 10s
+      timeout: 6s
+      retries: 12
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped

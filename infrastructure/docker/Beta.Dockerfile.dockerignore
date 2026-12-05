@@ -20,6 +20,9 @@
 !apps/server/alembic.ini
 !apps/server/scripts
 !apps/server/scripts/init_model_configs.py
+!apps/audio_worker
+!apps/audio_worker/audio_worker
+!apps/audio_worker/audio_worker/**
 !static
 !static/slices
 !static/slices/**

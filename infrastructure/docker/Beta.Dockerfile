@@ -32,6 +32,7 @@ COPY apps/server/app/ ./app/
 COPY apps/server/alembic/ ./alembic/
 COPY apps/server/alembic.ini ./
 COPY apps/server/scripts/init_model_configs.py ./scripts/
+COPY apps/audio_worker/audio_worker/ /project/apps/audio_worker/audio_worker/
 COPY --from=frontend /project/apps/mobile/dist /project/apps/mobile/dist
 COPY --from=frontend /project/apps/desktop/dist /project/apps/desktop/dist
 ENV PATH="/project/apps/server/.venv/bin:$PATH" PYTHONUNBUFFERED=1

@@ -25,7 +25,9 @@ docker compose --env-file .env.beta -f infrastructure/docker/compose.beta.yml ps
 
 ## 内测验收
 
-使用两个测试账号及独立浏览器会话。验证邀请入口、注册与伴侣配置、实际模型回复、同账号换设备恢复和跨账号隔离。停止 Worker 后提交消息并确认返回已接受，再启动 Worker 验证同一回合得到处理。发送一个明确的测试事实，确认记忆提取、摘要和召回，最后注销测试账户并检查其会话撤销及后台清理。正式环境启用语音时，需单独部署 Audio Worker 并验证 TTS。
+使用两个测试账号及独立浏览器会话。验证邀请入口、注册与伴侣配置、实际模型回复、同账号换设备恢复和跨账号隔离。停止 Worker 后提交消息并确认返回已接受，再启动 Worker 验证同一回合得到处理。发送一个明确的测试事实，确认记忆提取、摘要和召回，最后注销测试账户并检查其会话撤销及后台清理。
+
+云端语音合成由 Compose 的 `audio-worker` 在内部网络提供。部署前将所需厂商凭据写入 `~/deploy/aipartner/.env.audio`，权限设为 `0600`。可用 `AUDIO_WORKER_ENV_FILE` 指定其他位置。该文件支持 `FISH_API_KEY`、`VOLCENGINE_API_KEY`、`DASHSCOPE_API_KEY` 和 `DASHSCOPE_WORKSPACE_ID`，仅加载到 Audio Worker。发布脚本验证 API 容器能访问 Worker；随后可用测试账号为一条短回复生成语音并播放。
 
 ## Android APK 版本检查（开发中）
 
