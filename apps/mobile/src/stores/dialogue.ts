@@ -2,7 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
 import { expressionForEmotion } from "@/domain/expression";
-import { getChatState, listHistory, readChatStream, retryChat, sendChat, type AccountMessage, type TurnStatus } from "@/services/chat";
+import {
+  getChatState, listHistory, readChatStream, retryChat, sendChat, synthesizeChatAudio,
+  type AccountMessage, type MessageAudio, type TurnStatus,
+} from "@/services/chat";
 import { errorText } from "@/services/http";
 import type { StateResponse } from "@/types/api";
 import type { ChatMessageItem } from "@/types/chat";
@@ -22,6 +25,9 @@ export const useDialogueStore = defineStore("dialogue", () => {
   const hasOlder = ref(false);
   const loadingOlder = ref(false);
   let streamController = new AbortController();
+  let audioQueue = Promise.resolve();
+  const queuedAudio = new Map<string, Promise<string | null>>();
+  const replyListeners = new Set<(messageId: string) => void>();
   let cursor = 0;
   let sendAttempt: { content: string; image?: File; id: string } | undefined;
 
@@ -34,6 +40,7 @@ export const useDialogueStore = defineStore("dialogue", () => {
         id: message.id, role: message.sender_type, text: message.content, status: message.status,
         createdAt: message.created_at,
         imageUrl: message.image_url ?? undefined,
+        audioUrl: message.audio_url ?? undefined,
         retryTurnId: message.sender_type === "user" && turn?.status === "failed" ? turn.turn_id : undefined,
       }];
     });
@@ -50,13 +57,59 @@ export const useDialogueStore = defineStore("dialogue", () => {
     .find((item) => item.sender_type === "companion" && item.status === "completed")?.content ?? "");
 
   function merge(message: AccountMessage, advance = false): void {
-    history.value.set(message.id, message);
+    const audioUrl = message.audio_url ?? history.value.get(message.id)?.audio_url ?? null;
+    history.value.set(message.id, { ...message, audio_url: audioUrl });
     previews.value.delete(message.id);
     if (advance) cursor = Math.max(cursor, message.sequence_number);
   }
 
+  function updateAudio({ message_id, audio_url }: MessageAudio): void {
+    const message = history.value.get(message_id);
+    if (message) history.value.set(message_id, { ...message, audio_url });
+  }
+
+  async function getMessageAudio(messageId: string): Promise<string | null> {
+    const message = history.value.get(messageId);
+    if (!workspace.voiceEnabled || message?.sender_type !== "companion" || message.status !== "completed" || !message.content.trim()) return null;
+    if (message.audio_url) return message.audio_url;
+    const queued = queuedAudio.get(messageId);
+    if (queued) return queued;
+
+    const signal = streamController.signal;
+    // The account API allows one synthesis request per companion at a time.
+    const request = audioQueue.then(async () => {
+      try {
+        if (signal.aborted || !workspace.voiceEnabled) return null;
+        const existingUrl = history.value.get(messageId)?.audio_url;
+        if (existingUrl) return existingUrl;
+        const result = await synthesizeChatAudio(messageId, signal);
+        if (signal.aborted) return null;
+        updateAudio(result);
+        return result.audio_url;
+      } finally {
+        if (!signal.aborted) queuedAudio.delete(messageId);
+      }
+    });
+    queuedAudio.set(messageId, request);
+    audioQueue = request.then(() => undefined, () => undefined);
+    return request;
+  }
+
   function applyEvent(event: string, data: string): void {
-    if (event === "message.persisted") merge(JSON.parse(data), true);
+    if (event === "message.persisted") {
+      const message = JSON.parse(data) as AccountMessage;
+      const newReply = message.sender_type === "companion" && message.status === "completed"
+        && message.content.trim() && history.value.get(message.id)?.status !== "completed";
+      merge(message, true);
+      if (newReply && workspace.voiceEnabled) {
+        const signal = streamController.signal;
+        void getMessageAudio(message.id).catch(() => {
+          if (!signal.aborted) console.warn("聊天语音合成失败");
+        });
+        replyListeners.forEach((notify) => notify(message.id));
+      }
+    }
+    if (event === "media.ready") updateAudio(JSON.parse(data) as MessageAudio);
     if (event === "state.updated") emotion.value = (JSON.parse(data) as StateResponse).emotion.primary;
     if (event === "turn.status") {
       const turn = JSON.parse(data) as TurnStatus;
@@ -72,6 +125,11 @@ export const useDialogueStore = defineStore("dialogue", () => {
         });
       }
     }
+  }
+
+  function subscribeToReplies(notify: (messageId: string) => void): () => void {
+    replyListeners.add(notify);
+    return () => { replyListeners.delete(notify); };
   }
 
   async function follow(signal: AbortSignal): Promise<void> {
@@ -164,6 +222,8 @@ export const useDialogueStore = defineStore("dialogue", () => {
   watch(() => workspace.scope?.userId, (userId) => {
     streamController.abort();
     streamController = new AbortController();
+    audioQueue = Promise.resolve();
+    queuedAudio.clear();
     cursor = 0;
     sendAttempt = undefined;
     history.value.clear();
@@ -174,5 +234,5 @@ export const useDialogueStore = defineStore("dialogue", () => {
     if (userId) void open(streamController.signal);
   }, { immediate: true, flush: "sync" });
 
-  return { messages, loading, error, emotion, expression, statusLine, draft, sending, typing, readingImage, hasOlder, loadingOlder, loadOlder, sendMessage, retry };
+  return { messages, loading, error, emotion, expression, statusLine, draft, sending, typing, readingImage, hasOlder, loadingOlder, loadOlder, sendMessage, retry, getMessageAudio, subscribeToReplies };
 });

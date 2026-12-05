@@ -6,6 +6,7 @@ export interface ChatMessageItem {
   text: string;
   createdAt: string;
   imageUrl?: string;
+  audioUrl?: string;
   status: string;
   retryTurnId?: string;
 }

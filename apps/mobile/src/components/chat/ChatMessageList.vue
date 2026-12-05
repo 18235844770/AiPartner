@@ -8,8 +8,11 @@ import type { ChatMessageItem } from "@/types/chat";
 const props = defineProps<{
   messages: ChatMessageItem[];
   typing: boolean;
+  voiceEnabled: boolean;
+  activeAudioId?: string;
+  failedAudioId?: string;
 }>();
-const emit = defineEmits<{ retry: [turnId: string] }>();
+const emit = defineEmits<{ retry: [turnId: string]; replay: [messageId: string] }>();
 
 const visible = computed(() =>
   props.messages.filter((message) => {
@@ -35,7 +38,14 @@ const rows = computed(() => {
     <template v-for="{ message, timeLabel, grouped } in rows" :key="message.id">
       <time v-if="timeLabel" class="message-time" :datetime="message.createdAt">{{ timeLabel }}</time>
       <ChatMessage :data-message-id="message.id" :role="message.role" :text="message.text"
-        :image-url="message.imageUrl" :grouped="grouped" />
+        :image-url="message.imageUrl" :grouped="grouped">
+        <template v-if="voiceEnabled && message.role === 'companion' && message.status === 'completed'" #action>
+          <button class="replay" type="button" @click="emit('replay', message.id)">
+            {{ activeAudioId === message.id ? "停止" : "重听" }}
+          </button>
+        </template>
+      </ChatMessage>
+      <small v-if="voiceEnabled && failedAudioId === message.id" class="audio-error" role="status">语音播放失败，可重试</small>
       <button v-if="message.retryTurnId" class="retry" type="button" @click="emit('retry', message.retryTurnId)">回复失败，重试</button>
     </template>
     <div v-if="typing" class="typing" aria-label="对方正在输入">
@@ -63,6 +73,17 @@ const rows = computed(() => {
 .retry {
   align-self: flex-end;
   min-height: var(--chat-retry-height, 36px);
+  color: var(--color-primary-deep);
+  font-size: var(--font-size-sm);
+}
+
+.audio-error {
+  color: var(--color-text-secondary);
+}
+
+.replay {
+  min-width: 44px;
+  min-height: 44px;
   color: var(--color-primary-deep);
   font-size: var(--font-size-sm);
 }

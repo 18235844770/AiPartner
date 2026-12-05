@@ -6,6 +6,8 @@ import logging
 
 import httpx
 
+from app.modules.audio.domain.preset_voices import SpeechSegment
+
 from app.modules.audio.domain.schemas import WorkerAsrResult, WorkerHealth, WorkerTtsResult
 from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelHttpError, ModelTimeoutError
 
@@ -48,8 +50,10 @@ class AudioWorkerClient:
         *,
         text: str,
         speed: float = 1.0,
+        pitch: float = 1.0,
         volume: float = 1.0,
         instruction: str | None = None,
+        segments: list[SpeechSegment] | None = None,
         reference_audio_path: str | None = None,
         reference_text: str | None = None,
         sample_rate: int = 24000,
@@ -60,6 +64,7 @@ class AudioWorkerClient:
         payload = {
             "text": text,
             "speed": speed,
+            "pitch": pitch,
             "volume": volume,
             "instruction": instruction,
             "reference_audio_path": reference_audio_path,
@@ -69,6 +74,8 @@ class AudioWorkerClient:
             "provider_model": provider_model,
             "provider_voice_id": provider_voice_id,
         }
+        if segments:
+            payload["segments"] = segments
         body = await self._post_json("/v1/tts", payload)
         return WorkerTtsResult.model_validate(body)
 

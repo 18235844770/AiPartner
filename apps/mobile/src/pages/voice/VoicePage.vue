@@ -76,6 +76,22 @@ async function choose(preset: VoicePreset): Promise<void> {
 
 <template>
   <SettingsDetail title="语音" :show-back="false" tab>
+    <div v-if="workspace.scope" class="panel voice-toggle">
+      <button
+        type="button"
+        class="row"
+        role="switch"
+        :aria-checked="workspace.voiceEnabled"
+        aria-labelledby="voice-toggle-label"
+        @click="workspace.setVoiceEnabled(!workspace.voiceEnabled)"
+      >
+        <span>
+          <strong id="voice-toggle-label">聊天语音</strong>
+          <small>{{ workspace.voiceEnabled ? "已开启 · 为新回复生成语音" : "已关闭" }}</small>
+        </span>
+        <span class="switch-track" aria-hidden="true"></span>
+      </button>
+    </div>
     <p v-if="loading" class="hint">正在读取音色</p>
     <div v-else class="stack">
       <p v-if="healthLabel" class="hint">{{ healthLabel }}</p>
@@ -104,6 +120,37 @@ async function choose(preset: VoicePreset): Promise<void> {
 </template>
 
 <style scoped>
+.voice-toggle {
+  margin-bottom: 12px;
+}
+
+.row .switch-track {
+  display: block;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-text-secondary);
+}
+
+.switch-track::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+}
+
+[aria-checked="true"] .switch-track {
+  background: var(--color-primary);
+}
+
+[aria-checked="true"] .switch-track::before {
+  transform: translateX(18px);
+}
+
 .row {
   display: flex;
   align-items: center;

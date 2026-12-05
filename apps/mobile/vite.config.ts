@@ -51,6 +51,15 @@ export default defineConfig(({ mode }) => {
         "/api": {
           target: "http://127.0.0.1:8000",
           changeOrigin: true,
+          configure(proxy) {
+            proxy.on("proxyRes", (upstream, _request, downstream) => {
+              if (!upstream.headers["content-type"]?.startsWith("text/event-stream")) return;
+              upstream.once("close", () => {
+                // An API restart can cut the stream without ending the response to the browser.
+                if (!upstream.complete) downstream.destroy();
+              });
+            });
+          },
         },
         "/health": {
           target: "http://127.0.0.1:8000",

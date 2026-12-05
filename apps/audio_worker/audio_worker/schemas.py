@@ -31,6 +31,12 @@ class AsrResult(BaseModel):
     backend: str
 
 
+class SpeechSegment(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    instruction: str = Field(min_length=1, max_length=500)
+    pitch: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
 class TtsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -38,8 +44,10 @@ class TtsRequest(BaseModel):
     reference_audio_path: str | None = None
     reference_text: str | None = None
     speed: float = Field(default=1.0, gt=0.5, le=2.0)
+    pitch: float = Field(default=1.0, ge=0.5, le=2.0)
     volume: float = Field(default=1.0, gt=0.1, le=2.0)
     instruction: str | None = Field(default=None, max_length=500)
+    segments: list[SpeechSegment] = Field(default_factory=list, max_length=3)
     sample_rate: int = Field(default=24000, ge=8000, le=48000)
     provider: str | None = Field(default=None, max_length=32)
     provider_model: str | None = Field(default=None, max_length=128)

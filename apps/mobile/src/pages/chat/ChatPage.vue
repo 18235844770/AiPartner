@@ -7,6 +7,7 @@ import Avatar from "@/components/avatar/Avatar.vue";
 import ChatInput from "@/components/chat/ChatInput.vue";
 import ChatMessageList from "@/components/chat/ChatMessageList.vue";
 import ScreenFrame from "@/components/layout/ScreenFrame.vue";
+import { useChatPlayback } from "@/composables/useChatPlayback";
 import { markPushOpened, notifyChatPresence } from "@/services/notifications";
 import { useDialogueStore } from "@/stores/dialogue";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -17,6 +18,14 @@ const router = useRouter();
 const route = useRoute();
 const workspace = useWorkspaceStore();
 const dialogue = useDialogueStore();
+const { activeMessageId, failedMessageId, enqueue, replay, stop, unlock } = useChatPlayback(dialogue.getMessageAudio);
+const unsubscribeFromReplies = dialogue.subscribeToReplies(enqueue);
+onUnmounted(unsubscribeFromReplies);
+function unlockVoice(): void {
+  if (workspace.voiceEnabled) unlock();
+}
+watch(() => workspace.voiceEnabled, (enabled) => { if (!enabled) stop(); }, { flush: "sync" });
+watch(() => workspace.scope?.userId, stop, { flush: "sync" });
 const theme = useThemeStore();
 const state = computed(() => dialogue.sending ? "curious" : midnightState(dialogue.emotion));
 const scroller = ref<HTMLElement | null>(null);
@@ -128,7 +137,7 @@ async function loadOlder(): Promise<void> {
 
 <template>
   <ScreenFrame page="chat">
-    <section class="chat" :class="{ midnight: theme.midnight }">
+    <section class="chat" :class="{ midnight: theme.midnight }" @click.capture="unlockVoice" @keydown.capture="unlockVoice">
       <img v-if="!theme.midnight" class="wash left" :src="assets.lavenderBlob" alt="" />
       <img v-if="!theme.midnight" class="wash right" :src="assets.mintBlob" alt="" />
 
@@ -159,7 +168,8 @@ async function loadOlder(): Promise<void> {
         <p v-if="dialogue.loading" class="state">正在读取对话</p>
         <template v-else>
           <button v-if="dialogue.hasOlder" class="state older" type="button" :disabled="dialogue.loadingOlder" @click="loadOlder">加载较早消息</button>
-          <ChatMessageList :messages="dialogue.messages" :typing="dialogue.typing" @retry="dialogue.retry" />
+          <ChatMessageList :messages="dialogue.messages" :typing="dialogue.typing" :voice-enabled="workspace.voiceEnabled"
+            :active-audio-id="activeMessageId" :failed-audio-id="failedMessageId" @retry="dialogue.retry" @replay="replay" />
         </template>
       </div>
       <p v-if="dialogue.error" class="error">{{ dialogue.error }}</p>
@@ -285,6 +295,8 @@ h1,
 }
 
 .transcript {
+  --transcript-scroll-thumb: #7b55f580;
+  --transcript-scroll-active: var(--color-primary);
   position: relative;
   z-index: 1;
   flex: 1;
@@ -292,6 +304,30 @@ h1,
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 12px 16px 8px;
+}
+
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    .transcript::-webkit-scrollbar { width: 8px; }
+    .transcript::-webkit-scrollbar-track { background: transparent; }
+    .transcript::-webkit-scrollbar-button { display: none; }
+    .transcript::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: var(--transcript-scroll-thumb) padding-box;
+    }
+    .transcript::-webkit-scrollbar-thumb:hover,
+    .transcript::-webkit-scrollbar-thumb:active {
+      background-color: var(--transcript-scroll-active);
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .transcript {
+      scrollbar-width: thin;
+      scrollbar-color: var(--transcript-scroll-thumb) transparent;
+    }
+  }
 }
 
 .state,
@@ -322,6 +358,10 @@ h1,
 .midnight h1 { font-family: var(--theme-heading-font); }
 .midnight .thinking { filter: drop-shadow(0 0 7px var(--theme-accent)); }
 .midnight header, .midnight .transcript, .midnight .error { z-index: 10; }
+.midnight .transcript {
+  --transcript-scroll-thumb: #f04a7c80;
+  --transcript-scroll-active: var(--theme-accent);
+}
 
 @container (max-height: 480px) {
   .chat header { padding-bottom: 4px; }

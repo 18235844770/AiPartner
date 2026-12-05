@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import {
   accountFetch, accountJson, authAction, bindAccount, restoreAccount,
@@ -9,18 +9,36 @@ import { ApiError, errorText } from "@/services/http";
 import { revokePushBeforeLogout, syncRegisteredPush } from "@/services/notifications";
 import { reportInstalledVersion } from "@/services/updates";
 
+const voicePreferenceKey = "ai-companion.mobile.voice-enabled";
+
 export const useWorkspaceStore = defineStore("workspace", () => {
   const phase = ref<"loading" | "signed-out" | "setup" | "ready" | "unavailable">("loading");
   const user = ref<AccountProfile | null>(null);
   const companion = ref<ManagedCompanion | null>(null);
   const error = ref("");
   const customizeAfterRegistration = ref(false);
+  const voiceEnabled = ref(true);
   let controller = new AbortController();
   let restoreTask: Promise<void> | undefined;
 
   const scope = computed(() => phase.value === "ready" && user.value && companion.value
     ? { userId: user.value.id, companionId: companion.value.id } : null);
   const presence = computed(() => phase.value === "ready" ? "在线" : "连接中");
+
+  watch(() => user.value?.id, (userId) => {
+    voiceEnabled.value = true;
+    if (!userId) return;
+    try { voiceEnabled.value = localStorage.getItem(`${voicePreferenceKey}.${userId}`) !== "false"; }
+    catch { /* The default applies when storage is unavailable. */ }
+  }, { flush: "sync" });
+
+  function setVoiceEnabled(enabled: boolean): void {
+    const userId = user.value?.id;
+    if (!userId) return;
+    voiceEnabled.value = enabled;
+    try { localStorage.setItem(`${voicePreferenceKey}.${userId}`, String(enabled)); }
+    catch { /* Keep the preference for the current session. */ }
+  }
 
   function reset(): void {
     controller.abort();
@@ -123,7 +141,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
 
   return {
     phase, user, companion, error, presence, scope, ensure, signIn, signOut, checkCompanion,
-    customizeAfterRegistration, finishRegistrationSetup,
+    customizeAfterRegistration, finishRegistrationSetup, voiceEnabled, setVoiceEnabled,
     retryConnection, retrySetup, saveCompanion, deleteAccount,
   };
 });

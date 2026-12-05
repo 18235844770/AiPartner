@@ -19,7 +19,7 @@ from app.config.settings import Settings, get_settings
 from app.modules.audio.adapters.worker_client import AudioWorkerClient
 from app.modules.audio.domain.enums import AudioTaskStatus, AudioTaskType
 from app.modules.audio.domain.expression import TTS_CONTRACT_VERSION, prepare_speak_text
-from app.modules.audio.domain.preset_voices import cache_matches, render_preset_instruction
+from app.modules.audio.domain.preset_voices import cache_matches, plan_speech_segments, render_preset_instruction
 from app.modules.audio.domain.schemas import (
     AsrRecognizeResponse,
     AudioHealthResponse,
@@ -215,12 +215,14 @@ class AudioManager:
                 profile = chosen
         preset = await self._presets.selected_preset(session, user_id, companion_id)
         preset_key = preset.cache_key if preset is not None else None
+        fixed_speed = preset.fixed_speed if preset is not None else None
+        expected_model = preset.model if preset is not None and preset.provider == "fish" else None
 
         async with session.begin():
             await self._identity.get_owned_companion(session, user_id, companion_id)
             existing = await self._tasks.get_completed_tts_for_message(session, companion_id, message_id)
-            if existing is not None and _tts_cache_reusable(existing.expression_json) and cache_matches(
-                existing.model_name, preset_key
+            if existing is not None and _tts_cache_reusable(existing.expression_json, fixed_speed) and cache_matches(
+                existing.model_name, preset_key, expected_model=expected_model,
             ):
                 asset = await self._assets.get_by_task(session, existing.id, companion_id)
                 if asset is not None:
@@ -241,6 +243,17 @@ class AudioManager:
             raise AppError("消息内容为空或无可朗读正文")
 
         expression = await self._build_expression(session, user_id, companion_id)
+        segments = plan_speech_segments(text, preset, expression) if preset is not None else []
+        if preset is not None:
+            expression = expression.model_copy(update={"tts_instruction": render_preset_instruction(preset, expression)})
+        if len(segments) == 1:
+            expression = expression.model_copy(update={
+                "tts_instruction": segments[0]["instruction"],
+                "pitch": segments[0]["pitch"],
+            })
+        speed = min(2.0, max(0.51, round(profile.default_speed * expression.speed, 3)))
+        if preset is not None:
+            speed = preset.resolve_speed(speed)
         now = datetime.now(UTC)
         task = AudioTask(
             companion_id=companion_id,
@@ -251,7 +264,7 @@ class AudioManager:
             task_status=AudioTaskStatus.RUNNING.value,
             source_text=text,
             speak_text=text,
-            expression_json=expression.model_dump(),
+            expression_json={**expression.model_dump(), "requested_speed": speed, "segments": segments},
             created_at=now,
             completed_at=None,
         )
@@ -275,14 +288,13 @@ class AudioManager:
             elif ref_path and "reference_stub" in Path(ref_path).name.lower():
                 ref_path = None
                 ref_text = None
-            instruction = expression.tts_instruction
-            if preset is not None:
-                instruction = render_preset_instruction(preset, expression.primary_emotion, instruction)
             result = await self._worker.synthesize(
                 text=text,
-                speed=round(profile.default_speed * expression.speed, 3),
+                speed=speed,
+                pitch=expression.pitch,
                 volume=expression.volume,
-                instruction=instruction,
+                instruction=expression.tts_instruction,
+                segments=segments if len(segments) > 1 else None,
                 reference_audio_path=None if preset is not None else ref_path,
                 reference_text=None if preset is not None else ref_text,
                 provider=None if preset is None else preset.provider,
@@ -594,12 +606,12 @@ class AudioManager:
             logger.exception("failed to record audio model call log")
 
 
-def _tts_cache_reusable(expression_json: object) -> bool:
+def _tts_cache_reusable(expression_json: object, fixed_speed: float | None = None) -> bool:
     """旧契约（中文 instruct / 决策摘要）缓存一律作废，避免继续念出决策内容。"""
     if not isinstance(expression_json, dict):
         return False
     version = expression_json.get("contract_version")
-    return version == TTS_CONTRACT_VERSION
+    return version == TTS_CONTRACT_VERSION and (fixed_speed is None or expression_json.get("requested_speed") == fixed_speed)
 
 
 def _latency(started: float) -> int:

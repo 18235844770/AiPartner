@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import logging
 import struct
 import uuid
 import wave
+from collections.abc import Awaitable, Callable
 from io import BytesIO
 
 import httpx
@@ -14,7 +17,8 @@ import httpx
 from audio_worker.config import WorkerSettings
 from audio_worker.schemas import TtsRequest, TtsResult
 
-_FISH_FREE = "s2.1-pro-free"
+_FISH_FREE = "s3-pro-free"
+logger = logging.getLogger(__name__)
 
 
 class CloudTtsError(Exception):
@@ -25,7 +29,7 @@ def fish_text(text: str, instruction: str | None) -> str:
     cleaned = (instruction or "").strip()
     if not cleaned:
         return text
-    return f"[{cleaned}]\n{text}"
+    return f"[{cleaned}] {text}"
 
 
 def repair_wav(payload: bytes, sample_rate: int) -> bytes:
@@ -63,16 +67,24 @@ async def synthesize_cloud(settings: WorkerSettings, request: TtsRequest) -> Tts
     model = (request.provider_model or "").strip()
     if provider not in {"fish", "volcengine", "dashscope"} or not voice_id or not model:
         raise CloudTtsError("云端音色参数不完整")
+    if request.segments and "".join(segment.text for segment in request.segments) != request.text:
+        raise CloudTtsError("语音分段与原文不一致")
     async with httpx.AsyncClient(timeout=90.0) as client:
         if provider == "fish":
             audio, model = await _fish(client, settings, request, voice_id, model)
-            sample_rate = 24000
-        elif provider == "volcengine":
-            audio = await _volcengine(client, settings, request, voice_id, model)
-            sample_rate = 24000
         else:
-            audio = await _dashscope(client, settings, request, voice_id, model)
-            sample_rate = 24000
+            synthesize = _volcengine if provider == "volcengine" else _dashscope
+            if request.segments:
+                try:
+                    async with asyncio.timeout(50):
+                        audio = await _synthesize_segments(synthesize, client, settings, request, voice_id, model)
+                except (TimeoutError, httpx.HTTPError, CloudTtsError, wave.Error):
+                    logger.warning("%s segmented TTS failed; retrying with the original delivery", provider)
+                    async with asyncio.timeout(60):
+                        audio = await synthesize(client, settings, request, voice_id, model)
+            else:
+                audio = await synthesize(client, settings, request, voice_id, model)
+    sample_rate = 24000
     audio = repair_wav(audio, sample_rate)
     path = settings.output_dir / f"{uuid.uuid4().hex}.wav"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -85,6 +97,28 @@ async def synthesize_cloud(settings: WorkerSettings, request: TtsRequest) -> Tts
         model_name=f"{provider}:{voice_id}:{model}",
         backend=provider,
     )
+
+
+async def _synthesize_segments(
+    synthesize: Callable[[httpx.AsyncClient, WorkerSettings, TtsRequest, str, str], Awaitable[bytes]],
+    client: httpx.AsyncClient,
+    settings: WorkerSettings,
+    request: TtsRequest,
+    voice_id: str,
+    model: str,
+) -> bytes:
+    frames = bytearray()
+    for segment in request.segments:
+        part = request.model_copy(update={
+            "text": segment.text,
+            "instruction": segment.instruction,
+            "pitch": segment.pitch,
+            "segments": [],
+        })
+        audio = await synthesize(client, settings, part, voice_id, model)
+        with wave.open(BytesIO(repair_wav(audio, 24000)), "rb") as wav:
+            frames.extend(wav.readframes(wav.getnframes()))
+    return _pcm_to_wav(bytes(frames), 24000)
 
 
 async def _fish(
@@ -115,15 +149,19 @@ async def _fish_request(
     request: TtsRequest,
     model: str,
 ) -> httpx.Response:
+    text = fish_text(request.text, request.instruction)
+    if request.segments:
+        text = " ".join(fish_text(segment.text, segment.instruction) for segment in request.segments)
     return await client.post(
         "https://api.fish.audio/v1/tts",
         headers={"Authorization": f"Bearer {key}", "model": model},
         json={
-            "text": fish_text(request.text, request.instruction),
+            "text": text,
             "reference_id": voice_id,
             "format": "wav",
             "sample_rate": 24000,
             "language": "zh",
+            "prosody": {"speed": 1.0},
         },
     )
 
@@ -192,7 +230,8 @@ async def _dashscope(
                 "format": "wav",
                 "sample_rate": 24000,
                 "volume": 50,
-                "pitch": 1.0,
+                "rate": request.speed,
+                "pitch": request.pitch,
                 "seed": 0,
                 "language_hints": ["zh"],
                 "instruction": request.instruction or "你正在进行闲聊对话，你说话的情感是neutral。",

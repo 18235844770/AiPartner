@@ -14,11 +14,16 @@ defineProps<{
 
 <template>
   <div class="row" :class="[role, { grouped, midnight: theme.midnight }]">
-    <div class="bubble">
-      <a v-if="imageUrl" :href="imageUrl" target="_blank" rel="noopener" aria-label="查看图片">
-        <img class="chat-image" :src="imageUrl" alt="已分享的图片" loading="lazy" />
-      </a>
-      <p v-if="text">{{ text }}</p>
+    <div class="bubble" :class="{ 'with-action': $slots.action }">
+      <div class="bubble-content">
+        <a v-if="imageUrl" :href="imageUrl" target="_blank" rel="noopener" aria-label="查看图片">
+          <img class="chat-image" :src="imageUrl" alt="已分享的图片" loading="lazy" />
+        </a>
+        <p v-if="text">{{ text }}</p>
+      </div>
+      <div v-if="$slots.action" class="bubble-action">
+        <slot name="action" />
+      </div>
     </div>
   </div>
 </template>
@@ -46,6 +51,21 @@ defineProps<{
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.bubble.with-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+  padding: 2px 6px 2px 16px;
+}
+
+.with-action .bubble-content {
+  padding-block: 10px;
+}
+
+.bubble-action {
+  align-self: end;
 }
 
 .chat-image { display: block; max-width: 100%; width: 220px; max-height: 260px; object-fit: contain; border-radius: 8px; }

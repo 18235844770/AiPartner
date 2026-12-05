@@ -13,8 +13,8 @@ from app.modules.state.domain.emotion import EMOTION_KEYS, EMOTION_LABELS
 from app.shared.speech_marks import strip_non_speech_marks
 
 # 变更 instruct 契约时递增，用于使旧 TTS 缓存失效。
-# v5：合成对齐 A_raw（官方 text_frontend + 正确限幅），旧缓存不可复用。
-TTS_CONTRACT_VERSION = 5
+# v10：常见闲聊措辞也能触发俏皮、调皮和搞怪语气。
+TTS_CONTRACT_VERSION = 10
 
 _LABEL_TO_KEY = {label: key for key, label in EMOTION_LABELS.items() if key in EMOTION_KEYS}
 _LABEL_TO_KEY["平静"] = "calm"
@@ -42,10 +42,23 @@ _SPEED: dict[str, float] = {
     "excitement": 1.12,
     "sadness": 0.9,
     "anxiety": 0.95,
-    "jealousy": 1.0,
+    "jealousy": 0.96,
     "anger": 1.08,
     "hurt": 0.92,
     "calm": 1.0,
+}
+
+_PITCH_SHIFT = {
+    "joy": 0.06,
+    "affection": -0.025,
+    "longing": -0.035,
+    "comfort": -0.035,
+    "excitement": 0.10,
+    "sadness": -0.09,
+    "anxiety": 0.04,
+    "jealousy": -0.045,
+    "anger": -0.035,
+    "hurt": -0.07,
 }
 
 __all__ = [
@@ -100,6 +113,7 @@ class AudioExpression(BaseModel):
     intensity_source_level: float = Field(ge=0, le=100)
     expression_style: str
     speed: float = Field(gt=0.5, le=2.0)
+    pitch: float = Field(default=1.0, ge=0.5, le=2.0)
     volume: float = Field(gt=0.1, le=2.0)
     pause_style: str
     tts_instruction: str = Field(min_length=1, max_length=500)
@@ -151,15 +165,23 @@ def build_audio_expression(data: AudioExpressionInput) -> AudioExpression:
     intensity = round(level / 100.0, 3)
     band = _band(level)
     persona = data.voice_expression
-    base_speed = _SPEED.get(primary_key, 1.0)
-    speed = round(base_speed * persona.speaking_pace, 3)
-    speed = min(1.5, max(0.75, speed))
     if band == "none":
         intensity = 0.0
     effective = round(intensity * persona.emotional_expressiveness, 3)
+    speed_shift = _SPEED.get(primary_key, 1.0) - 1.0
+    speed = round(persona.speaking_pace * (1.0 + speed_shift * effective), 3)
+    speed = min(1.5, max(0.75, speed))
+    pitch_shift = _PITCH_SHIFT.get(primary_key, 0.0)
+    if secondary_keys:
+        pitch_shift = 0.8 * pitch_shift + 0.2 * _PITCH_SHIFT.get(secondary_keys[0], 0.0)
+    pitch = round(1.0 + pitch_shift * effective, 3)
     style = _style(primary_key, secondary_keys, band, persona)
     instruction = _instruction(primary_key, secondary_keys, band, effective, persona)
     pause = "short" if persona.pause_preference < 0.35 else "long" if persona.pause_preference > 0.65 else "natural"
+    if pause == "short":
+        instruction += " Use brief pauses."
+    elif pause == "long":
+        instruction += " Leave a little space between phrases."
     # 合成默认偏小；过高增益再硬裁切会碎音。1.25 足够听清且少失真。
     volume = 1.25
     return AudioExpression(
@@ -169,6 +191,7 @@ def build_audio_expression(data: AudioExpressionInput) -> AudioExpression:
         intensity_source_level=level,
         expression_style=style,
         speed=speed,
+        pitch=pitch,
         volume=volume,
         pause_style=pause,
         tts_instruction=instruction,

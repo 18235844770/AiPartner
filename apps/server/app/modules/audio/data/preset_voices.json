@@ -17,25 +17,17 @@
           "excitement": "happy",
           "sadness": "sad",
           "hurt": "sad",
-          "anger": "angry"
+          "anger": "angry",
+          "anxiety": "fearful"
         }
       }
-    },
-    {
-      "id": "fish-yutong",
-      "name": "语彤",
-      "provider": "fish",
-      "provider_label": "Fish Audio",
-      "model": "s2.1-pro",
-      "voice_id": "74c6aba5cbf94a15bbdc547ffce5cb38",
-      "language": "zh"
     },
     {
       "id": "fish-xue-zhiqian",
       "name": "薛之谦",
       "provider": "fish",
       "provider_label": "Fish Audio",
-      "model": "s2.1-pro",
+      "model": "s3-pro-free",
       "voice_id": "61b33c9a45324f69a22dbb5f91a526d0",
       "language": "zh"
     },
@@ -44,7 +36,7 @@
       "name": "邓紫棋",
       "provider": "fish",
       "provider_label": "Fish Audio",
-      "model": "s2.1-pro",
+      "model": "s3-pro-free",
       "voice_id": "885171cb0820413caf62d515c286ce1d",
       "language": "zh"
     },
@@ -53,7 +45,7 @@
       "name": "汪苏泷",
       "provider": "fish",
       "provider_label": "Fish Audio",
-      "model": "s2.1-pro",
+      "model": "s3-pro-free",
       "voice_id": "092d735394c64eefba2f966432c7526e",
       "language": "zh"
     },
@@ -64,7 +56,8 @@
       "provider_label": "豆包",
       "model": "doubao-seed-tts-3.0",
       "voice_id": "multi_female_xiaohe_taiwan_v3_uranus_bigtts",
-      "language": "zh"
+      "language": "zh",
+      "fixed_speed": 1.0
     }
   ]
 }

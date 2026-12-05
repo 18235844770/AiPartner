@@ -4,6 +4,7 @@ import { accountFetch, accountJson } from "./account";
 
 export type AccountMessage = MessageResponse & { audio_url: string | null; image_url?: string | null; turn_id: string | null };
 export type TurnStatus = { turn_id: string; trigger_sequence: number; status: string };
+export type MessageAudio = { message_id: string; audio_url: string };
 
 export function listHistory(signal: AbortSignal, before?: number): Promise<{ messages: AccountMessage[]; has_more: boolean }> {
   return accountJson(`/chat/messages${before === undefined ? "" : `?before_sequence=${before}`}`, { signal });
@@ -22,6 +23,16 @@ export function sendChat(content: string, clientMessageId: string, image?: File)
 
 export function retryChat(turnId: string): Promise<TurnStatus> {
   return accountJson(`/chat/turns/${turnId}/retry`, { method: "POST" });
+}
+
+export function synthesizeChatAudio(messageId: string, signal: AbortSignal): Promise<MessageAudio> {
+  return accountJson(`/chat/messages/${encodeURIComponent(messageId)}/audio`, { method: "POST", signal });
+}
+
+export async function fetchChatAudio(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
+  if (!url.startsWith("/api/chat/audio/")) throw new Error("语音地址无效");
+  const response = await accountFetch(url.slice("/api".length), { signal });
+  return response.arrayBuffer();
 }
 
 export function getChatState(signal: AbortSignal): Promise<StateResponse> {
