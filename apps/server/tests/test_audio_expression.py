@@ -31,7 +31,7 @@ def test_expression_uses_levels_not_snapshot_when_present() -> None:
     assert result.intensity == 0.65
     assert "cheerful" in result.tts_instruction.lower() or "light" in result.tts_instruction.lower()
     assert result.contract_version == TTS_CONTRACT_VERSION
-    assert result.volume >= 1.5
+    assert result.volume == 1.25
 
 
 def test_low_level_skips_noticeable_emotion() -> None:

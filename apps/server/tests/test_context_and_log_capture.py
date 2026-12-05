@@ -105,10 +105,13 @@ def test_realization_receives_identity_and_only_related_material() -> None:
         working_memory={"summary": "还在谈长期方向", "current_topic": "长期方向", "open_threads": [{"title": "很长"}]},
         archive=archive,
         versions={"persona_version_id": "persona-2"},
+        temporal_context={"activity_tendency": 0.25, "current_routine_segment": "evening"},
     )
     body = json.loads(messages[1].content)
     assert body["identity"]["definition"]
     assert body["core_persona"]["values"]
+    assert body["state"]["routine_activity_tendency"] == 0.25
+    assert body["state"]["routine_segment"] == "evening"
     assert body["state"]["relationship_summary"] == "状态初始化"
     assert body["decision"]["self_motivation"]["desire_to_express"] == "先说明自己的判断"
     assert body["working_memory"] == {"summary": "还在谈长期方向", "current_topic": "长期方向"}

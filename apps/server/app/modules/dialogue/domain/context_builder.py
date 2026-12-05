@@ -338,6 +338,7 @@ def realization_messages(
             interaction_energy,
             emotion_detail=emotion_detail,
             relationship_detail=relationship_detail,
+            temporal_context=temporal_context,
         )
         interests = _matching(profile.interests, query)
         viewpoints = _matching(profile.viewpoints, query)
