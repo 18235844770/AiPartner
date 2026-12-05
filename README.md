@@ -74,6 +74,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 默认 APK 用于验证打包和启动。若要在调试 APK 中验证登录和聊天，构建前将 `COMPANION_ANDROID_DEBUG_ORIGIN` 设置为已部署移动端与账号 API 的同一 HTTPS 源，例如 `https://companion.example.com`。应用会打开该源的 `/mobile/`。该调试入口要求 Android 信任服务端证书，并由应用账号系统完成登录。
 
+正式 APK 在执行 `pnpm build:android` 前将 `COMPANION_ANDROID_RELEASE_ORIGIN` 设置为同一 HTTPS 源，随后使用 Release 构建及已确认的正式签名。该配置会将 `/mobile/` 作为启动页面，禁止明文通信。
+
 启用 Android 推送时，在 Firebase 中注册 Android 应用 `com.ailove.companion`，把该应用的 `google-services.json` 放在 `apps/mobile/android/app/` 后重新打包。后端配置同一项目的 `FCM_PROJECT_ID`，凭据通过 Application Default Credentials 或私有环境变量 `FCM_SERVICE_ACCOUNT_JSON` 提供。使用带 Google Play 服务的 Android 设备，在应用内授权并发送测试通知。
 
 ### Android APK 版本管理
