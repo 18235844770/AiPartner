@@ -7,6 +7,7 @@ import {
 } from "@/services/account";
 import { ApiError, errorText } from "@/services/http";
 import { revokePushBeforeLogout, syncRegisteredPush } from "@/services/notifications";
+import { reportInstalledVersion } from "@/services/updates";
 
 export const useWorkspaceStore = defineStore("workspace", () => {
   const phase = ref<"loading" | "signed-out" | "setup" | "ready" | "unavailable">("loading");
@@ -51,6 +52,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       if (registered) sessionStorage.setItem("companion.registration-setup", profile.id);
       customizeAfterRegistration.value = sessionStorage.getItem("companion.registration-setup") === profile.id;
       await checkCompanion();
+      if (!signal.aborted) void reportInstalledVersion().catch(() => console.warn("无法同步设备版本"));
       if (!signal.aborted) void syncRegisteredPush(profile.id).catch(() => {
         console.warn("无法同步设备推送订阅");
       });

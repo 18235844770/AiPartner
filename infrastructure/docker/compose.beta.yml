@@ -23,9 +23,11 @@ x-app: &app
     FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
     FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
     AUDIO_STORAGE_DIR: /data/audio
+    APK_STORAGE_DIR: /data/apk
     FASTEMBED_CACHE_PATH: /data/embedding
   volumes:
     - audio:/data/audio
+    - apk:/data/apk:ro
     - embedding:/data/embedding
 
 services:
@@ -111,6 +113,7 @@ volumes:
   postgres:
   redis:
   audio:
+  apk:
   embedding:
   caddy:
   caddy_config:

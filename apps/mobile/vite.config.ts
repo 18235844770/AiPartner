@@ -1,4 +1,7 @@
 import { fileURLToPath, URL } from "node:url";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
@@ -22,6 +25,12 @@ export default defineConfig(({ mode }) => {
           { tag: "link", attrs: { rel: "manifest", href: "/mobile/manifest.webmanifest" } },
           { tag: "link", attrs: { rel: "apple-touch-icon", href: "/mobile/icons/apple-touch-icon.png" } },
         ];
+      },
+      writeBundle(options, bundle) {
+        if (android || !options.dir) return;
+        const revision = createHash("sha256").update(Object.keys(bundle).sort().join("\n")).digest("hex");
+        const worker = join(options.dir, "sw.js");
+        writeFileSync(worker, `${readFileSync(worker, "utf8")}\n// Build revision: ${revision}\n`);
       },
     }],
     resolve: {

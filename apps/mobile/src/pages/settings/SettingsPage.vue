@@ -13,6 +13,7 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useThemeStore } from "@/stores/theme";
 import { midnightState } from "@/themes/midnight";
 import { errorText } from "@/services/http";
+import { checkUpdate, isAndroidUpdate } from "@/services/updates";
 
 interface SettingsItem {
   id: string;
@@ -98,6 +99,7 @@ const sections: SettingsSection[] = [
           </div>
         </section>
         <section class="group">
+          <AppButton v-if="isAndroidUpdate" variant="secondary" @click="checkUpdate(true)">检查版本更新</AppButton>
           <p v-if="logoutError" class="page-error" role="alert">{{ logoutError }}</p>
           <AppButton variant="secondary" :loading="signingOut" @click="signOut">退出登录</AppButton>
         </section>

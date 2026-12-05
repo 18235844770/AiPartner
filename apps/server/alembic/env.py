@@ -15,6 +15,7 @@ import app.modules.identity.repositories.models  # noqa: F401
 import app.modules.infrastructure.repositories.models  # noqa: F401
 import app.modules.memory.repositories.models  # noqa: F401
 import app.modules.notifications.models  # noqa: F401
+import app.modules.updates.models  # noqa: F401
 import app.modules.persona.repositories.models  # noqa: F401
 import app.modules.state.repositories.models  # noqa: F401
 import app.modules.temporal.repositories.models  # noqa: F401

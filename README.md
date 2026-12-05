@@ -76,6 +76,10 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 启用 Android 推送时，在 Firebase 中注册 Android 应用 `com.ailove.companion`，把该应用的 `google-services.json` 放在 `apps/mobile/android/app/` 后重新打包。后端配置同一项目的 `FCM_PROJECT_ID`，凭据通过 Application Default Credentials 或私有环境变量 `FCM_SERVICE_ACCOUNT_JSON` 提供。使用带 Google Play 服务的 Android 设备，在应用内授权并发送测试通知。
 
+### Android APK 版本管理
+
+账号服务迁移至 `0029_app_releases` 后，可检查已发布 Android 版本。连接同源账号服务的 Android 容器支持自动检查、设置页手动检查、历史记录、强制更新、下载进度和安装前校验。未包含 `AppUpdate` 原生插件的旧 APK 需要先通过原有签名发布方式进行一次覆盖安装。APK 更新不会注销账号或删除聊天记录；必须保持相同应用 ID、签名及 WebView 服务源。正式签名、发布工具使用与存储配置见 [HTTPS 容器部署说明](infrastructure/docker/BETA.md)。PWA 的更新提示独立于 APK。
+
 ## 对话决策模型对照
 
 本地启用 ChatAnywhere 时，在 `apps/server/.env.local` 设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_DECISION_MODEL`，然后在 `apps/server` 执行 `uv run alembic upgrade head` 和 `uv run python scripts/init_model_configs.py --activate-decision`。激活会创建一个新的默认决策版本，保留历史版本供回滚。正在运行的 API 和 Worker 要重新启动才能读取本地密钥。

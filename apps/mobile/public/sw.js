@@ -11,6 +11,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(activate());
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "ACTIVATE_UPDATE") event.waitUntil(self.skipWaiting());
+});
+
 async function activate() {
   const names = await caches.keys();
   const oldCaches = names.filter((name) => name.startsWith(cachePrefix) && name !== cacheName);

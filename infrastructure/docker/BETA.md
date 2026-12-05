@@ -26,3 +26,13 @@ docker compose --env-file .env.beta -f infrastructure/docker/compose.beta.yml ps
 ## 内测验收
 
 使用两个测试账号及独立浏览器会话。验证邀请入口、注册与伴侣配置、实际模型回复、同账号换设备恢复和跨账号隔离。停止 Worker 后提交消息并确认返回已接受，再启动 Worker 验证同一回合得到处理。发送一个明确的测试事实，确认记忆提取、摘要和召回，最后注销测试账户并检查其会话撤销及后台清理。正式环境启用语音时，需单独部署 Audio Worker 并验证 TTS。
+
+## Android APK 版本检查（开发中）
+
+版本记录迁移为 `0029_app_releases`。`APK_STORAGE_DIR=/data/apk` 使用独立 `apk` 持久卷，API 只读挂载；文件命名为 `android-<version_code>.apk`。只有 PostgreSQL 中 `android/stable` 已发布的版本才可访问。现有 Caddy Basic Auth 保持不变。
+
+接口：`GET /api/updates/android/check?version_code=1`，返回 `status` (`none`、`optional`、`required`)、`latest` 和 `download_url`。APK 下载为 `GET /api/updates/android/<version_code>/apk`；历史记录为 `GET /api/updates/android/history`。Android 使用已认证的同源 WebView 请求流式下载，原生插件写入私有缓存并验证长度、SHA-256、包名、版本及签名。不要公开下载路由或转移内测凭据。
+
+运维发布工具：在 `apps/server` 执行 `uv run python -m scripts.publish_android_release --help`。指定现有已签名 APK、Android SDK 的 aapt/apksigner 路径及经确认的现有生产证书 SHA-256 指纹；默认只检查并输出元数据，只有显式指定 `--publish` 才写入配置的存储和数据库。API 挂载为只读，运维需使用单独获授权的可写环境。统计：`uv run python -m scripts.android_version_stats`（仅输出聚合，不提供公开管理 API）。
+
+Android 版本由 Gradle 属性 `companionVersionCode` 和 `companionVersionName` 指定，默认仍为现有 1 / 0.1.0。正式升级必须使用相同应用 ID、签名及 WebView 服务源，且 versionCode 严格递增；签名密钥不在本仓库生成或保存。

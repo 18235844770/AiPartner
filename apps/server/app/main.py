@@ -22,6 +22,7 @@ from app.modules.memory.api.context_router import router as memory_context_route
 from app.modules.model_bench.api.router import router as model_bench_router
 from app.modules.memory.api.router import router as memory_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.updates.router import router as updates_router
 from app.modules.persona.api.router import router as persona_router
 from app.modules.state.api.router import router as state_router
 from app.shared.database.session import dispose_engine
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
         app.include_router(account_router, prefix="/api")
         app.include_router(account_chat_router, prefix="/api")
         app.include_router(notifications_router, prefix="/api")
+        app.include_router(updates_router, prefix="/api")
         if (DESKTOP_DIST / "index.html").is_file():
             app.mount("/desktop", StaticFiles(directory=DESKTOP_DIST, html=True), name="desktop")
         if (MOBILE_DIST / "index.html").is_file():

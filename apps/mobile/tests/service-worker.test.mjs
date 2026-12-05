@@ -6,18 +6,30 @@ import { runInNewContext } from "node:vm";
 const scope = "https://ailove.test/mobile/";
 const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 
-function loadWorker({ fetch, caches, clients, showNotification } = {}) {
+function loadWorker({ fetch, caches, clients, showNotification, skipWaiting } = {}) {
   const handlers = new Map();
   runInNewContext(source, {
     URL, URLSearchParams, Request, Response, fetch, caches,
     self: {
       registration: { scope, showNotification },
       clients,
+      skipWaiting,
       addEventListener: (name, handler) => handlers.set(name, handler),
     },
   });
   return handlers;
 }
+
+test("worker activates only on explicit update request", async () => {
+  let activated = 0;
+  const onMessage = loadWorker({ skipWaiting: async () => { activated++; } }).get("message");
+  let task;
+  onMessage({ data: { type: "unknown" }, waitUntil: promise => { task = promise; } });
+  assert.equal(activated, 0);
+  onMessage({ data: { type: "ACTIVATE_UPDATE" }, waitUntil: promise => { task = promise; } });
+  await task;
+  assert.equal(activated, 1);
+});
 
 test("the offline fallback handles only GET navigation to the application shell", async () => {
   const fallback = new Response("offline");

@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     asr_model_name: str = Field(default="FunAudioLLM/SenseVoiceSmall", min_length=1, max_length=128)
     tts_model_name: str = Field(default="Fun-CosyVoice3-0.5B-2512", min_length=1, max_length=128)
     audio_storage_dir: Path = Field(default=SERVER_ROOT / "data" / "audio")
+    apk_storage_dir: Path = Field(default=SERVER_ROOT / "data" / "apk")
     model_log_detail: str = ""
     model_log_sample_rate: float | None = Field(default=None, ge=0, le=1)
     model_log_retention_days: int = Field(default=14, ge=1)

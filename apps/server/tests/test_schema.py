@@ -25,6 +25,7 @@ def test_core_tables_are_registered() -> None:
         "message_images",
         "chat_turns",
         "user_devices",
+        "app_releases",
         "notifications",
         "notification_deliveries",
         "notification_preferences",
