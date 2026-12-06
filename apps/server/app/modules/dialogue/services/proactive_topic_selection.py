@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
-from app.modules.dialogue.domain.proactive import ProactiveMessage
+from app.modules.dialogue.domain.proactive import PROACTIVE_QUIET_END_HOUR, ProactiveMessage
 from app.modules.dialogue.domain.proactive_topics import (
     ExpressionIntent,
     ProactiveContextMode,
@@ -22,7 +22,7 @@ from app.modules.dialogue.domain.persona_topic_affinity import (
     preferred_greeting_action,
     resolve_persona_interests,
 )
-from app.modules.dialogue.domain.speech_turn import current_user_text, is_user_closing
+from app.modules.dialogue.domain.speech_turn import current_user_text, is_user_closing, proactive_question_count
 from app.modules.memory.domain.retrieval import topic_related
 
 _STALE_EPISODE = timedelta(hours=6)
@@ -30,6 +30,7 @@ _RECENT_USER = timedelta(hours=3)
 _REPEAT_LOOKBACK = timedelta(hours=48)
 _TENDER_EMOTIONS = frozenset({"tender", "warm", "soft", "missing", "lonely", "依恋", "想念"})
 
+_CLOSING_PHRASES = ("就聊到这", "这个话题到此为止", "不聊这个了", "先不聊了", "下次再聊")
 _CLOSING_TOPIC_MARKERS = frozenset({"道别", "晚安", "收束", "结束对话"})
 
 
@@ -40,14 +41,21 @@ def generate_topic_candidates(inp: ProactiveTopicSelectionInput) -> list[Proacti
     followup_blocked = proactive_followup_block(inp) is not None
     rows: list[ProactiveTopicCandidate] = []
 
-    rows.extend(_previous_context_candidates(inp, now, closed, stale))
+    if not closed:
+        rows.extend(_previous_context_candidates(inp, now))
     rows.extend(_memory_recall_candidates(inp, now))
     rows.extend(_attention_candidates(inp, now))
     rows.extend(_persona_interest_candidates(inp, now, interests))
     rows.extend(_spontaneous_candidates(inp, now, interests, closed, stale))
     rows.extend(_social_ping_candidates(inp, now, interests, followup_blocked))
 
-    interests = _resolve_interests(inp)
+    if closed:
+        rows = [
+            item.model_copy(update={"suggested_primary_action": DialogueAction.SHARE})
+            for item in rows
+            if _can_open_after_close(item, inp)
+        ]
+
     stamped: list[ProactiveTopicCandidate] = []
     for index, item in enumerate(rows, start=1):
         stamped.append(
@@ -76,8 +84,7 @@ def select_proactive_topic(
 ) -> ProactiveTopicSelectionResult:
     del rng
     now = _aware(inp.now)
-    closed, stale = _closing_state(inp, now)
-    previous_rejected = closed and stale
+    previous_rejected, _ = _closing_state(inp, now)
     followup_blocked = proactive_followup_block(inp) is not None
     usable = [item for item in candidates if _candidate_allowed(item, inp, followup_blocked, previous_rejected)]
     if not usable:
@@ -86,8 +93,6 @@ def select_proactive_topic(
     scored = sorted(usable, key=lambda item: (_score(item, inp), item.source.value, item.topic or ""), reverse=True)
     pick = scored[0]
     transition = pick.topic_transition
-    if pick.source == ProactiveTopicSource.PREVIOUS_CONTEXT and closed and not stale:
-        transition = TopicTransition.NEW_TOPIC
     if previous_rejected and transition in {TopicTransition.CONTINUE, TopicTransition.CLOSE}:
         transition = TopicTransition.NEW_TOPIC
 
@@ -116,8 +121,8 @@ def select_proactive_topic(
 
 def build_proactive_context_mode(inp: ProactiveTopicSelectionInput) -> ProactiveContextMode:
     now = _aware(inp.now)
-    closed, stale = _closing_state(inp, now)
-    if closed and stale:
+    closed, _ = _closing_state(inp, now)
+    if closed:
         return ProactiveContextMode.INDEPENDENT
     wm = inp.working_memory or {}
     threads = wm.get("open_threads")
@@ -130,8 +135,6 @@ def build_proactive_context_mode(inp: ProactiveTopicSelectionInput) -> Proactive
         topic = wm.get("current_topic")
         if isinstance(topic, str) and topic.strip():
             return ProactiveContextMode.CONTINUATION
-    if closed:
-        return ProactiveContextMode.INDEPENDENT
     return ProactiveContextMode.INDEPENDENT
 
 
@@ -162,19 +165,22 @@ def proactive_repeat_block(
 
 
 def proactive_followup_block(inp: ProactiveTopicSelectionInput) -> str | None:
-    if not inp.recent_proactive_outreach:
-        return None
-    history = inp.proactive_message_history
-    if not _trailing_companion_without_user(history):
-        return None
-    for raw in reversed(inp.recent_proactive_outreach):
-        log = _coerce_outreach(raw)
-        if log.expression_intent == ExpressionIntent.CASUAL_CHECKIN.value:
+    for item in reversed(inp.recent_messages):
+        if item.get("sender_type") == "user":
+            break
+        content = item.get("content")
+        if item.get("sender_type") == "companion" and isinstance(content, str) and proactive_question_count(content):
             return "unanswered_checkin"
-        if log.primary_action == DialogueAction.ASK.value and log.expression_intent in {
-            ExpressionIntent.CASUAL_CHECKIN.value,
-            ExpressionIntent.CASUAL_GREETING.value,
-        }:
+
+    history = inp.proactive_message_history
+    if not inp.recent_proactive_outreach or not _trailing_companion_without_user(history):
+        return None
+    last_user = next((_aware(item.created_at) for item in reversed(history) if item.sender_type == "user"), None)
+    for raw in inp.recent_proactive_outreach:
+        log = _coerce_outreach(raw)
+        if last_user is not None and (log.created_at is None or _aware(log.created_at) <= last_user):
+            continue
+        if log.primary_action == DialogueAction.ASK.value or log.expression_intent == ExpressionIntent.CASUAL_CHECKIN.value:
             return "unanswered_checkin"
     return None
 
@@ -211,8 +217,6 @@ def map_selection_to_decision_hints(result: ProactiveTopicSelectionResult) -> di
 def _previous_context_candidates(
     inp: ProactiveTopicSelectionInput,
     now: datetime,
-    closed: bool,
-    stale: bool,
 ) -> list[ProactiveTopicCandidate]:
     wm = inp.working_memory
     if wm is None:
@@ -225,29 +229,21 @@ def _previous_context_candidates(
     summary_text = summary if isinstance(summary, str) else ""
     last_age = _last_user_age(inp, now)
     freshness = _freshness_from_age(last_age)
-    relevance = 0.45 if closed else 0.72
-    if closed:
-        relevance = 0.25 if stale else 0.4
     penalty = _topic_repeat_penalty(inp, label, ProactiveTopicSource.PREVIOUS_CONTEXT)
-    if closed and stale:
-        penalty = max(penalty, 0.85)
-    intent = ExpressionIntent.NEW_TOPIC if closed else ExpressionIntent.TOPIC_CONTINUATION
-    transition = TopicTransition.NEW_TOPIC if closed else TopicTransition.CONTINUE
-    conv = 0.35 if closed else 0.65
     return [
         ProactiveTopicCandidate(
             source=ProactiveTopicSource.PREVIOUS_CONTEXT,
             topic=label,
-            relevance=relevance,
+            relevance=0.72,
             freshness=freshness,
             personality_fit=0.55,
             emotional_fit=0.5,
-            conversational_value=conv,
+            conversational_value=0.65,
             repetition_penalty=penalty,
             created_at=now,
-            expression_intent=intent,
-            suggested_primary_action=DialogueAction.SHARE if not closed else DialogueAction.ASK,
-            topic_transition=transition,
+            expression_intent=ExpressionIntent.TOPIC_CONTINUATION,
+            suggested_primary_action=DialogueAction.SHARE,
+            topic_transition=TopicTransition.CONTINUE,
             selection_notes=f"工作记忆里仍留着「{label}」" + (f"：{summary_text[:40]}" if summary_text else ""),
         )
     ]
@@ -489,6 +485,19 @@ def _social_ping_candidates(
     return rows
 
 
+def _can_open_after_close(item: ProactiveTopicCandidate, inp: ProactiveTopicSelectionInput) -> bool:
+    if item.expression_intent == ExpressionIntent.CASUAL_GREETING:
+        return True
+    if item.topic_transition != TopicTransition.NEW_TOPIC or item.expression_intent not in {
+        ExpressionIntent.NEW_TOPIC, ExpressionIntent.SPONTANEOUS_SHARING,
+    }:
+        return False
+    old_topic = (inp.working_memory or {}).get("current_topic")
+    if not isinstance(old_topic, str) or not item.topic:
+        return True
+    return not (topic_related(old_topic, item.topic) or topic_related(item.topic, old_topic))
+
+
 def _candidate_allowed(
     item: ProactiveTopicCandidate,
     inp: ProactiveTopicSelectionInput,
@@ -549,13 +558,12 @@ def _score(item: ProactiveTopicCandidate, inp: ProactiveTopicSelectionInput) -> 
 
 
 def _closing_state(inp: ProactiveTopicSelectionInput, now: datetime) -> tuple[bool, bool]:
-    text = _last_user_content(inp)
     wm = inp.working_memory or {}
     topic = wm.get("current_topic")
     topic_closed = isinstance(topic, str) and (
         topic.strip() in _CLOSING_TOPIC_MARKERS or "晚安" in topic or "道别" in topic
     )
-    closed = bool(text and is_user_closing(text)) or topic_closed
+    closed = _last_user_closing(inp) or topic_closed
     if not closed:
         return False, False
     age = _last_user_age(inp, now)
@@ -589,7 +597,7 @@ def _last_user_age(inp: ProactiveTopicSelectionInput, now: datetime) -> timedelt
 
 def _last_user_closing(inp: ProactiveTopicSelectionInput) -> bool:
     text = _last_user_content(inp)
-    return bool(text and is_user_closing(text))
+    return bool(text and (is_user_closing(text) or any(phrase in text for phrase in _CLOSING_PHRASES)))
 
 
 def _freshness_from_age(age: timedelta | None) -> float:
@@ -657,7 +665,7 @@ def _memory_label(raw: dict[str, Any]) -> str:
 
 def _greeting_label(now: datetime) -> str:
     hour = _aware(now).hour
-    if 5 <= hour < 11:
+    if PROACTIVE_QUIET_END_HOUR <= hour < 11:
         return "早上好"
     if 11 <= hour < 17:
         return "你好"

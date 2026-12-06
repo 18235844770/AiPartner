@@ -44,8 +44,11 @@ class IdentityService:
         return user
 
     async def get_user(self, session: AsyncSession, user_id: uuid.UUID) -> User:
-        async with session.begin():
+        if session.in_transaction():
             user = await self._users.get(session, user_id)
+        else:
+            async with session.begin():
+                user = await self._users.get(session, user_id)
         if user is None:
             raise NotFoundError("用户不存在")
         return user

@@ -9,6 +9,8 @@ from app.modules.conversation.domain.enums import SenderType
 from app.modules.dialogue.domain.enums import DialogueAction, SelfMotivationKind
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion
 from app.modules.state.domain.enums import InteractionEnergy
+from app.modules.temporal.domain.clock import to_local
+from app.modules.temporal.domain.timezone_util import resolve_timezone
 
 MIN_PROACTIVE_GAP = timedelta(minutes=20)
 LOW_ENERGY_PROACTIVE_GAP = timedelta(minutes=40)
@@ -20,6 +22,7 @@ USER_TURN_GRACE = timedelta(minutes=5)
 MAX_UNANSWERED_COMPANION_MESSAGES = 4
 OUTREACH_BURST = timedelta(minutes=2)
 SCHEDULE_SLOT = timedelta(minutes=5)
+PROACTIVE_QUIET_END_HOUR = 8
 
 
 @dataclass(frozen=True)
@@ -74,6 +77,13 @@ def speak_when_user_is_absent(
         }
     )
     return updated, {"proactive_gate": "speak_while_absent", "should_send": True}
+
+
+def proactive_time_block(now: datetime, timezone: str | None, emotion_primary: str) -> str | None:
+    local_hour = to_local(now, resolve_timezone(timezone)).hour
+    if local_hour < PROACTIVE_QUIET_END_HOUR and emotion_primary.strip().lower() != "sadness":
+        return "late_night"
+    return None
 
 
 def frequency_block(
