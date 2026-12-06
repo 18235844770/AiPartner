@@ -30,6 +30,16 @@ class UtteranceTone(StrEnum):
     FIRM = "firm"
     SUBDUED = "subdued"
 
+    @classmethod
+    def from_metadata(cls, value: object) -> UtteranceTone | None:
+        if not isinstance(value, str):
+            return None
+        try:
+            return cls(value)
+        except ValueError:
+            return None
+
+
 _UTTERANCE_EMOTION = {
     UtteranceTone.NEUTRAL: "calm",
     UtteranceTone.WARM: "affection",

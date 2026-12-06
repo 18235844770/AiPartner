@@ -104,3 +104,11 @@ def test_prepare_speak_text_strips_decision_lines() -> None:
     assert "决策" not in cleaned
     assert "你好" in cleaned
     assert "我在这儿" in cleaned
+
+def test_stored_utterance_tone_accepts_json_strings_and_ignores_unknown_values() -> None:
+    from app.modules.audio.domain.expression import UtteranceTone
+
+    assert UtteranceTone.from_metadata("curious") is UtteranceTone.CURIOUS
+    assert UtteranceTone.from_metadata("obsolete-tone") is None
+    assert UtteranceTone.from_metadata(None) is None
+    assert UtteranceTone.from_metadata({"tone": "curious"}) is None

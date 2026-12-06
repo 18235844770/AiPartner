@@ -242,8 +242,7 @@ class AudioManager:
         if not text:
             raise AppError("消息内容为空或无可朗读正文")
 
-        raw_tone = (message.metadata_ or {}).get("utterance_tone")
-        tone = UtteranceTone(raw_tone) if isinstance(raw_tone, str) and raw_tone in UtteranceTone else None
+        tone = UtteranceTone.from_metadata((message.metadata_ or {}).get("utterance_tone"))
         expression = await self._build_expression(session, user_id, companion_id, utterance_tone=tone)
         segments = plan_speech_segments(text, preset, expression) if preset is not None else []
         if preset is not None:
