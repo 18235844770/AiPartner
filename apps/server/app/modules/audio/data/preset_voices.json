@@ -50,6 +50,15 @@
       "language": "zh"
     },
     {
+      "id": "fish-xu",
+      "name": "徐",
+      "provider": "fish",
+      "provider_label": "Fish Audio",
+      "model": "s3-pro-free",
+      "voice_id": "e0198f639f844b41a4aef688db892e83",
+      "language": "zh"
+    },
+    {
       "id": "volc-xiaohe-3",
       "name": "小何 3.0",
       "provider": "volcengine",

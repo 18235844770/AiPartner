@@ -18,6 +18,7 @@ def test_catalog_keeps_fish_volcengine_and_longanhuan() -> None:
         "fish-xue-zhiqian",
         "fish-deng-ziqi",
         "fish-wang-sulong",
+        "fish-xu",
         "volc-xiaohe-3",
         "longanhuan-3",
     }
@@ -31,6 +32,9 @@ def test_catalog_keeps_fish_volcengine_and_longanhuan() -> None:
     local = resolve_stored_preset(LOCAL_PRESET_ID)
     assert local is not None and local.id == "longanhuan-3"
     assert by_id["fish-wang-sulong"].voice_id == "092d735394c64eefba2f966432c7526e"
+    assert by_id["fish-xu"].name == "徐"
+    assert by_id["fish-xu"].provider == "fish"
+    assert by_id["fish-xu"].voice_id == "e0198f639f844b41a4aef688db892e83"
     assert {item.model for item in catalog.voices if item.provider == "fish"} == {"s3-pro-free"}
     assert by_id["volc-xiaohe-3"].model == "doubao-seed-tts-3.0"
     assert by_id["longanhuan-3"].model == "cosyvoice-v3-plus"
