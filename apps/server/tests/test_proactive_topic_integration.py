@@ -39,7 +39,7 @@ async def database_ready() -> None:
         await dispose_engine()
 
 
-def _playful_social_candidate_id(messages: list[object]) -> str | None:
+def _greeting_candidate_id(messages: list[object]) -> str | None:
     for message in reversed(messages):
         content = getattr(message, "content", None)
         if not isinstance(content, str):
@@ -54,7 +54,7 @@ def _playful_social_candidate_id(messages: list[object]) -> str | None:
         for row in rows:
             if not isinstance(row, dict):
                 continue
-            if row.get("source") == "social_ping" and row.get("expression_intent") == "playful_interaction":
+            if row.get("source") == "social_ping" and row.get("expression_intent") == "casual_greeting":
                 candidate_id = row.get("candidate_id")
                 if isinstance(candidate_id, str) and candidate_id:
                     return candidate_id
@@ -67,11 +67,11 @@ class _Adapter:
         decisions: list[object],
         text: str = "嗯。",
         *,
-        inject_playful_social_id: bool = False,
+        inject_greeting_id: bool = False,
     ) -> None:
         self._decisions = list(decisions)
         self._text = text
-        self._inject_playful_social_id = inject_playful_social_id
+        self._inject_greeting_id = inject_greeting_id
         self.calls: list[str] = []
 
     async def complete_structured(self, task: object, messages: list[object], result_type: object, scope: object) -> object:
@@ -80,8 +80,8 @@ class _Adapter:
         item = self._decisions.pop(0)
         if isinstance(item, Exception):
             raise item
-        if self._inject_playful_social_id and isinstance(item, ModelDecisionSuggestion):
-            candidate_id = _playful_social_candidate_id(messages)
+        if self._inject_greeting_id and isinstance(item, ModelDecisionSuggestion):
+            candidate_id = _greeting_candidate_id(messages)
             if candidate_id:
                 item = item.model_copy(update={"proactive_topic_candidate_id": candidate_id})
         return item
@@ -386,7 +386,7 @@ async def test_bare_proactive_can_emit_react_with_audit(database_ready: None) ->
 async def test_proactive_explicit_social_candidate_id_overrides_rule(database_ready: None) -> None:
     scope = await _prepare("显式社交候选")
     await _seed_goodnight(scope, hours_ago=30)
-    adapter = _Adapter([_share()], text="嗨。", inject_playful_social_id=True)
+    adapter = _Adapter([_share()], text="嗨。", inject_greeting_id=True)
     turn_id = uuid.uuid4()
     from app.shared.database.session import get_session_factory
 
@@ -407,7 +407,7 @@ async def test_proactive_explicit_social_candidate_id_overrides_rule(database_re
     assert audit.get("model_candidate_id")
     assert audit.get("model_selected") is True
     assert audit.get("selected_source") == "social_ping"
-    assert audit.get("expression_intent") == "playful_interaction"
+    assert audit.get("expression_intent") == "casual_greeting"
     assert audit.get("rule_recommended_source") != "social_ping"
 
 
@@ -630,3 +630,64 @@ async def test_proactive_fallback_still_writes_topic_audit(database_ready: None)
     validation = await _decision_validation(turn_id)
     assert validation.get("fallback") is True
     assert "proactive_topic_audit" in validation
+
+@pytest.mark.parametrize("emotion, expected", [("calm", "quiet"), ("sadness", "replied")])
+async def test_proactive_turn_applies_late_night_gate(database_ready: None, emotion: str, expected: str) -> None:
+    from app.modules.dialogue.api.stream_schemas import TurnCompleted
+    from app.shared.database.session import get_session_factory
+
+    scope = await _prepare("深夜规则")
+    turn_id = uuid.uuid4()
+    async with get_engine().begin() as connection:
+        await connection.execute(
+            text("UPDATE users SET timezone = 'Asia/Singapore' WHERE id = :id"),
+            {"id": scope["user_id"]},
+        )
+        await connection.execute(
+            text("UPDATE companion_states SET emotion = jsonb_set(emotion, '{primary}', to_jsonb(CAST(:emotion AS text))) "
+                 "WHERE companion_id = :id"),
+            {"id": scope["companion_id"], "emotion": emotion},
+        )
+    adapter = _Adapter([_share()], text="我刚想起一件小事。")
+    async with get_session_factory()() as session:
+        events = [
+            event async for event in DialogueTurnService(adapter=adapter).iter_proactive_turn(
+                session,
+                uuid.UUID(scope["user_id"]),
+                uuid.UUID(scope["companion_id"]),
+                uuid.UUID(scope["conversation_id"]),
+                managed_decision_id=turn_id,
+                now=datetime(2026, 12, 1, 17, tzinfo=UTC),
+            )
+        ]
+    assert isinstance(events[-1], TurnCompleted)
+    assert events[-1].outcome == expected
+    if expected == "quiet":
+        assert adapter.calls == []
+        assert (await _decision_validation(turn_id))["blocked"] == "late_night"
+    else:
+        assert adapter.calls == ["structured", "text"]
+
+
+async def test_closed_topic_never_delivers_repeated_question(database_ready: None) -> None:
+    from app.modules.dialogue.api.stream_schemas import MessageStarted, TurnCompleted
+    from app.shared.database.session import get_session_factory
+
+    scope = await _prepare("结束话题后的问句")
+    await _seed_goodnight(scope, hours_ago=2)
+    suggestion = _share().model_copy(update={"primary_action": DialogueAction.ASK})
+    adapter = _Adapter([suggestion], text="后来那件事处理得怎么样")
+    async with get_session_factory()() as session:
+        events = [
+            event async for event in DialogueTurnService(adapter=adapter).iter_proactive_turn(
+                session,
+                uuid.UUID(scope["user_id"]),
+                uuid.UUID(scope["companion_id"]),
+                uuid.UUID(scope["conversation_id"]),
+                now=datetime(2026, 12, 1, 9, tzinfo=UTC),
+            )
+        ]
+    assert not any(isinstance(event, MessageStarted) for event in events)
+    assert isinstance(events[-1], TurnCompleted)
+    assert events[-1].outcome == "quiet"
+    assert adapter.calls == ["structured", "text", "text"]

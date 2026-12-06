@@ -74,7 +74,7 @@ class ProactiveCheckService:
             async with session.begin():
                 result = await self._check(session, user_id=user_id, companion_id=companion_id, now=now or datetime.now(UTC))
         if isinstance(result, uuid.UUID):
-            return await self._run_proactive_turn(user_id, companion_id, result, task_id=task_id)
+            return await self._run_proactive_turn(user_id, companion_id, result, task_id=task_id, now=now)
         return result
 
     async def schedule_due(self, *, now: datetime | None = None, limit: int = _SCHEDULE_LIMIT) -> int:
@@ -169,17 +169,18 @@ class ProactiveCheckService:
         conversation_id: uuid.UUID,
         *,
         task_id: uuid.UUID | None = None,
+        now: datetime | None = None,
     ) -> dict[str, object]:
         outcome = "quiet"
         sent = False
         async with self._session_factory() as turn_session:
-            options = {"managed_decision_id": task_id} if task_id is not None else {}
             async for event in self._turns.iter_proactive_turn(
                 turn_session,
                 user_id,
                 companion_id,
                 conversation_id,
-                **options,
+                managed_decision_id=task_id,
+                now=now,
             ):
                 if isinstance(event, MessageCompleted):
                     sent = True

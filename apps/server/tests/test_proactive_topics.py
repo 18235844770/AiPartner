@@ -97,7 +97,7 @@ def test_stale_goodnight_allows_fresh_topic_not_close_continuation() -> None:
 
 
 # 2. 两小时前的晚安，不强制延续旧话题
-def test_recent_goodnight_does_not_force_previous_context() -> None:
+def test_recent_goodnight_only_allows_new_shares_or_greetings() -> None:
     inp = _base_input(
         recent_messages=[
             _msg("user", 2, "先睡了，晚安。"),
@@ -111,11 +111,14 @@ def test_recent_goodnight_does_not_force_previous_context() -> None:
     )
     candidates = generate_topic_candidates(inp)
     sources = {item.source for item in candidates}
-    assert ProactiveTopicSource.PREVIOUS_CONTEXT in sources
+    assert ProactiveTopicSource.PREVIOUS_CONTEXT not in sources
     assert ProactiveTopicSource.SPONTANEOUS in sources or ProactiveTopicSource.SOCIAL_PING in sources
 
     result = select_proactive_topic(inp, candidates, rng=None)
-    assert result.selected_source != ProactiveTopicSource.PREVIOUS_CONTEXT or result.topic_transition == TopicTransition.NEW_TOPIC
+    assert result.previous_topic_rejected
+    assert result.selected_source != ProactiveTopicSource.PREVIOUS_CONTEXT
+    assert result.recommended_primary_action == DialogueAction.SHARE
+    assert result.expression_intent != ExpressionIntent.CASUAL_CHECKIN
 
 
 # 3. 存在未完成的重要事件，可自然回顾
@@ -254,6 +257,7 @@ def test_emotional_expression_without_question() -> None:
         emotion_primary="tender",
         relationship_closeness_desire=0.82,
         recent_messages=[_msg("user", 30, "这周都在加班。")],
+        working_memory=None,
     )
     candidates = generate_topic_candidates(inp)
     result = select_proactive_topic(inp, candidates, rng=None)
@@ -485,3 +489,56 @@ def test_selection_result_carries_audit_fields_for_dialogue_decisions() -> None:
         "previous_topic_rejected",
     ):
         assert key in payload
+
+def test_unanswered_question_in_actual_message_blocks_another_question() -> None:
+    inp = _base_input(
+        recent_messages=[
+            _msg("user", 3, "这本小说才刚看到一半。"),
+            _msg("companion", 2, "你喜欢里面哪个角色？"),
+            _msg("companion", 1, "我刚泡了杯茶。"),
+        ],
+        recent_proactive_outreach=[],
+        working_memory=None,
+    )
+    assert proactive_followup_block(inp) == "unanswered_checkin"
+    assert proactive_followup_block(
+        inp.model_copy(update={"recent_messages": [*inp.recent_messages, _msg("user", 0, "喜欢主角。")]})
+    ) is None
+
+
+def test_proactive_quiet_hours_end_at_eight_in_the_users_timezone() -> None:
+    from app.modules.dialogue.domain.proactive import proactive_time_block
+
+    before_midnight = datetime(2026, 12, 1, 15, 59, tzinfo=UTC)
+    midnight = before_midnight + timedelta(minutes=1)
+    zone = "Asia/Singapore"
+    assert proactive_time_block(before_midnight, zone, "calm") is None
+    assert proactive_time_block(midnight, zone, "calm") == "late_night"
+    assert proactive_time_block(midnight, zone, "hurt") == "late_night"
+    assert proactive_time_block(midnight, zone, "sadness") is None
+    assert proactive_time_block(midnight + timedelta(hours=7, minutes=59), zone, "calm") == "late_night"
+    assert proactive_time_block(midnight + timedelta(hours=7, minutes=59), zone, "sadness") is None
+    assert proactive_time_block(midnight + timedelta(hours=8), zone, "calm") is None
+
+
+def test_explicit_topic_end_excludes_matching_new_share() -> None:
+    inp = _base_input(
+        recent_messages=[_msg("user", 1, "面试的事就聊到这。")],
+        working_memory={"current_topic": "面试", "open_threads": []},
+        attention_topics=[{"title": "面试准备"}],
+    )
+    candidates = generate_topic_candidates(inp)
+    result = select_proactive_topic(inp, candidates)
+    assert result.previous_topic_rejected
+    assert all("面试" not in (item.topic or "") for item in candidates)
+    assert result.recommended_primary_action == DialogueAction.SHARE
+
+
+def test_proactive_good_morning_greeting_starts_at_eight() -> None:
+    from zoneinfo import ZoneInfo
+
+    morning = datetime(2026, 12, 1, 8, tzinfo=ZoneInfo("Asia/Singapore"))
+    for now, expected in ((morning - timedelta(minutes=1), "你好"), (morning, "早上好")):
+        candidates = generate_topic_candidates(_base_input(now=now))
+        greeting = next(item for item in candidates if item.expression_intent == ExpressionIntent.CASUAL_GREETING)
+        assert greeting.topic == expected

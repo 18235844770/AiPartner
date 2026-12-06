@@ -6,7 +6,7 @@ from copy import deepcopy
 from typing import Any
 
 from app.modules.dialogue.domain.decision import DecisionTopic
-from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
+from app.modules.dialogue.domain.enums import DialogueAction, SelfMotivationKind, TopicTransition
 from app.modules.dialogue.domain.proactive_topics import (
     ExpressionIntent,
     ProactiveTopicCandidate,
@@ -14,7 +14,6 @@ from app.modules.dialogue.domain.proactive_topics import (
     ProactiveTopicSelectionResult,
     ProactiveTopicSource,
 )
-from app.modules.dialogue.domain.speech_turn import is_user_closing
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion
 from app.modules.dialogue.repositories.models import DialogueDecision
 from app.modules.dialogue.services.proactive_topic_selection import (
@@ -100,9 +99,9 @@ def _filter_working_memory(
     mode_value: str,
     previous_topic_rejected: bool,
 ) -> dict[str, object] | None:
-    if working_memory is None:
+    if working_memory is None or previous_topic_rejected:
         return None
-    if mode_value != "independent" and not previous_topic_rejected:
+    if mode_value != "independent":
         return working_memory
     reduced = dict(working_memory)
     topic = reduced.get("current_topic")
@@ -209,25 +208,38 @@ def reconcile_proactive_decision(
         return suggestion, resolved, patches
 
     updated = deepcopy(suggestion)
-    followup_blocked = proactive_followup_block(inp) is not None
+    followup_blocked = resolved.previous_topic_rejected or proactive_followup_block(inp) is not None
 
     if resolved.previous_topic_rejected:
         if updated.primary_action == DialogueAction.CLOSE:
             patches["blocked_stale_close"] = True
-            if resolved.recommended_primary_action is not None:
-                updated = updated.model_copy(update={"primary_action": resolved.recommended_primary_action})
-        if updated.topic.transition in {TopicTransition.CLOSE, TopicTransition.CONTINUE}:
-            patches["topic_transition_adjusted"] = True
-            topic = DecisionTopic(
-                topic_id=resolved.selected_topic_id or updated.topic.topic_id,
-                transition=resolved.topic_transition or TopicTransition.NEW_TOPIC,
-            )
-            updated = updated.model_copy(update={"topic": topic})
+        greeting = resolved.expression_intent == ExpressionIntent.CASUAL_GREETING
+        motivation = updated.self_motivation.model_copy(
+            update={
+                "kind": SelfMotivationKind.SEEK_CONNECTION if greeting else SelfMotivationKind.SHARE_THOUGHT,
+                "interest": resolved.topic or "新话题",
+                "viewpoint": "没有",
+                "desire_to_express": "打个招呼" if greeting else "分享这件事",
+            }
+        )
+        updated = updated.model_copy(
+            update={
+                "primary_action": DialogueAction.SHARE,
+                "secondary_actions": [],
+                "self_motivation": motivation,
+                "topic": DecisionTopic(
+                    topic_id=resolved.selected_topic_id,
+                    transition=resolved.topic_transition,
+                ),
+            },
+        )
 
     if followup_blocked:
         if updated.primary_action == DialogueAction.ASK:
             patches["blocked_unanswered_checkin"] = True
-            replacement = resolved.recommended_primary_action or DialogueAction.SHARE
+            replacement = resolved.recommended_primary_action
+            if replacement in (None, DialogueAction.ASK):
+                replacement = DialogueAction.SHARE
             updated = updated.model_copy(update={"primary_action": replacement})
         if DialogueAction.ASK in updated.secondary_actions:
             updated = updated.model_copy(
@@ -244,7 +256,7 @@ def reconcile_proactive_decision(
         )
         patches["dropped_emotional_followup_question"] = True
 
-    if resolved.topic_transition is not None:
+    if resolved.topic_transition is not None and not resolved.previous_topic_rejected:
         updated = updated.model_copy(
             update={
                 "topic": DecisionTopic(
@@ -253,13 +265,6 @@ def reconcile_proactive_decision(
                 )
             },
         )
-
-    last_user = _last_user_text(inp)
-    if resolved.previous_topic_rejected and last_user and is_user_closing(last_user):
-        if updated.primary_action == DialogueAction.CLOSE:
-            patches["corrected_historical_close"] = True
-            if resolved.recommended_primary_action is not None:
-                updated = updated.model_copy(update={"primary_action": resolved.recommended_primary_action})
 
     return updated, resolved, patches
 
@@ -381,15 +386,6 @@ def _open_thread_rows(value: object) -> list[dict[str, object]]:
         if isinstance(item, dict):
             rows.append(item)
     return rows
-
-
-def _last_user_text(inp: ProactiveTopicSelectionInput) -> str:
-    for item in reversed(inp.recent_messages):
-        if str(item.get("sender_type")) == "user":
-            content = item.get("content")
-            if isinstance(content, str):
-                return content.strip()
-    return ""
 
 
 def _infer_candidate_from_model_output(

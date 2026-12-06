@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.conversation.api.schemas import CreateMessageRequest
-from app.modules.conversation.domain.enums import SenderType
+from app.modules.conversation.domain.enums import MessageStatus, SenderType
 from app.modules.conversation.repositories.models import Message
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.api.stream_schemas import (
@@ -46,11 +46,12 @@ from app.modules.dialogue.domain.speech_turn import (
     build_turn_shape,
     current_user_text,
     is_user_closing,
+    proactive_question_count,
     speech_issues,
     speech_repair_message,
 )
-from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TriggerType
-from app.modules.dialogue.domain.proactive import ProactiveMessage, speak_when_user_is_absent
+from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TopicTransition, TriggerType
+from app.modules.dialogue.domain.proactive import ProactiveMessage, proactive_time_block, speak_when_user_is_absent
 from app.modules.dialogue.domain.proactive_topics import (
     ProactiveTopicCandidate,
     ProactiveTopicSelectionInput,
@@ -176,7 +177,7 @@ class TurnContext:
         ]
 
     def decision_input(self, repair: bool) -> list[ChatMessage]:
-        working = self.decision_working_memory if self.decision_working_memory is not None else self.working_memory
+        working = self.decision_working_memory if self.turn_kind == "proactive" else self.working_memory
         return self._with_visual(decision_messages(
             mbti_type=self.mbti_type,
             core_traits=self.core_traits,
@@ -209,7 +210,7 @@ class TurnContext:
         ))
 
     def realization_input(self, suggestion: ModelDecisionSuggestion) -> list[ChatMessage]:
-        working = self.expression_working_memory if self.expression_working_memory is not None else self.working_memory
+        working = self.expression_working_memory if self.turn_kind == "proactive" else self.working_memory
         return self._with_visual(realization_messages(
             suggestion,
             self.recent_messages,
@@ -601,7 +602,8 @@ class DialogueTurnService:
             yield present_companion_message(FALLBACK_USER_TEXT)
             return
         messages = context.realization_input(suggestion)
-        user_text = current_user_text(context.immediate_facts, context.recent_messages)
+        proactive = context.turn_kind == "proactive"
+        user_text = "" if proactive else current_user_text(context.immediate_facts, context.recent_messages)
         action = suggestion.primary_action.value
         shape = build_turn_shape(action, user_text)
         ownership = (
@@ -610,6 +612,8 @@ class DialogueTurnService:
 
         def check(text: str) -> list[str]:
             issues = speech_issues(text, shape, user_text, emotion_ownership=ownership)
+            if proactive and proactive_question_count(text) > shape.max_questions:
+                issues.append("遵守主动消息的问句上限，省略问号的问句也计入")
             if context.temporal is not None:
                 issues.extend(temporal_expression_conflicts(text, context.temporal))
             return issues
@@ -631,6 +635,7 @@ class DialogueTurnService:
         early_message_limit = min(MAX_MESSAGES - 1, shape.max_sentences - 1)
         can_split = (
             getattr(self._adapter, "stream_text", None) is not None
+            and not proactive
             and not is_user_closing(user_text)
         )
         try:
@@ -688,6 +693,8 @@ class DialogueTurnService:
                 again = check(prefix + second)
                 if again:
                     logger.info("speech turn kept after rewrite issues=%s", again)
+        if proactive and proactive_question_count(text) > shape.max_questions:
+            return
         self._log_memory_consistency(prefix + text, context)
 
         if sent:
@@ -802,6 +809,7 @@ class DialogueTurnService:
         conversation_id: uuid.UUID | None,
         *,
         managed_decision_id: uuid.UUID | None = None,
+        now: datetime | None = None,
     ) -> AsyncGenerator[TurnStreamEvent, None]:
         turn_id = managed_decision_id or uuid.uuid4()
         trace_id = uuid.uuid4()
@@ -838,11 +846,18 @@ class DialogueTurnService:
             state = await self._states.get_current(session, user_id, companion_id)
             interaction = InteractionState.model_validate(state.interaction)
             yield TurnStarted(turn_id=turn_id, conversation_id=conversation_id, sequence=sequence.next())
+            blocked = None
             if (
                 not interaction.proactive_allowed
                 or interaction.mode not in _PROACTIVE_MODES
                 or interaction.energy == InteractionEnergy.QUIET
             ):
+                blocked = "proactive_not_allowed"
+            else:
+                user = await IdentityService().get_user(session, user_id)
+                emotion = EmotionState.model_validate(state.emotion)
+                blocked = proactive_time_block(now or datetime.now(UTC), user.timezone, emotion.primary)
+            if blocked is not None:
                 suggestion = blocked_proactive()
                 decision = await self._save(
                     session,
@@ -854,7 +869,7 @@ class DialogueTurnService:
                     suggestion,
                     DialogueAction.QUIET,
                     False,
-                    {"accepted": True, "blocked": "proactive_not_allowed"},
+                    {"accepted": True, "blocked": blocked},
                     proposal={},
                     decision_id=turn_id,
                 )
@@ -870,6 +885,7 @@ class DialogueTurnService:
                 conversation_id,
                 turn_kind="proactive",
                 with_timeline=True,
+                now=now,
                 **context_options,
             )
             proactive_bundle = await self._prepare_proactive_topics(
@@ -987,6 +1003,13 @@ class DialogueTurnService:
             ):
                 transition = resolved_selection.topic_transition or suggestion.topic.transition
                 topic_id = resolved_selection.selected_topic_id or suggestion.topic.topic_id
+                if (
+                    topic_id is None
+                    and resolved_selection.topic
+                    and resolved_selection.previous_topic_rejected
+                    and transition == TopicTransition.NEW_TOPIC
+                ):
+                    topic_id = resolved_selection.topic[:64]
                 await self._contexts.record_topic_transition(
                     session,
                     user_id,
@@ -1053,6 +1076,7 @@ class DialogueTurnService:
         through_user_sequence: int | None = None,
         *,
         with_timeline: bool = False,
+        now: datetime | None = None,
     ) -> TurnContext | tuple[TurnContext, list[Message]]:
         _profile, version = await self._personas.get_current(session, user_id, companion_id)
         core_traits = dict(version.core_traits)
@@ -1072,6 +1096,11 @@ class DialogueTurnService:
                 timeline_messages = await self._conversations.list_turn_context(
                     session, user_id, companion_id, conversation_id, through_user_sequence,
                 )
+            if turn_kind == "proactive":
+                timeline_messages = [
+                    item for item in timeline_messages
+                    if item.status in {MessageStatus.RECORDED.value, MessageStatus.COMPLETED.value}
+                ]
             recent = [
                 {
                     "sender_type": item.sender_type,
@@ -1110,6 +1139,7 @@ class DialogueTurnService:
             core_traits=core_traits,
             communication_preferences=dict(version.communication_preferences),
             behavior_traits=dict(version.behavior_traits),
+            now=now,
         )
         local_time = temporal.now.astimezone(ZoneInfo(temporal.timezone)).isoformat(timespec="minutes")
         built = TurnContext(
@@ -1174,7 +1204,7 @@ class DialogueTurnService:
     ) -> _ProactiveTopicBundle:
         now = datetime.now(UTC)
         if context.temporal is not None:
-            now = context.temporal.now
+            now = context.temporal.now.astimezone(ZoneInfo(context.temporal.timezone))
         recent_proactive = []
         if conversation_id is not None:
             rows = await self._dialogue.list_recent_proactive_for_turn(

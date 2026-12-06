@@ -263,6 +263,15 @@ def current_user_text(
     return ""
 
 
+def proactive_question_count(text: str) -> int:
+    """主动消息的问句检查，包括省略问号的常见句末疑问词。"""
+    spoken = strip_non_speech_marks(text)
+    return sum(
+        sentence.endswith(("?", "？")) or sentence.rstrip("。！! \t").endswith(("吗", "么", "干嘛", "怎么样", "好不好", "行不行"))
+        for sentence in re.findall(r"[^。！？!?\n]+[。！？!?]?", spoken)
+    )
+
+
 def _is_question(text: str) -> bool:
     return "？" in text or "?" in text
 
