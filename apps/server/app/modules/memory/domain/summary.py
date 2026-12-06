@@ -12,6 +12,7 @@ class SummaryThread(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=128)
+    semantic_key: str | None = Field(default=None, max_length=80)
     status: OpenThreadStatus
 
     @field_validator("title")
@@ -43,7 +44,7 @@ _SYSTEM = (
     "summary 用一两句话概括这段对话里还没结束的上下文。"
     "不要把它写成可以长期保存的用户事实，也不要把推断说成用户明确说过的话。"
     "open_threads 只列出仍未完成或这一轮刚刚结束的事项。"
-    "title 是事项名称，status 只能是 open 或 closed。"
+    "title 是事项名称，status 只能是 open 或 closed。可用 semantic_key 标识事项；同一事项换说法时复用已有的 key 或 title。用户明确取消时用 closed。"
     "current_topic 只是给你参考，不要输出它，调用方不会用你的结果改话题。"
     "不要评价关系远近。没有把握时，summary 只复述已经出现的内容，open_threads 可以为空。"
 )

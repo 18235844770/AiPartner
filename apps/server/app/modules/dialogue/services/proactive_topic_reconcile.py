@@ -67,9 +67,6 @@ def candidates_for_prompt(candidates: list[ProactiveTopicCandidate]) -> list[dic
                 item.suggested_primary_action.value if item.suggested_primary_action is not None else None
             ),
             "topic_transition": item.topic_transition.value if item.topic_transition is not None else None,
-            "relevance": round(item.relevance, 3),
-            "personality_fit": round(item.personality_fit, 3),
-            "conversational_value": round(item.conversational_value, 3),
         }
         for item in candidates
     ]
@@ -174,6 +171,7 @@ def reconcile_proactive_decision(
         and model_id in by_id
         and _model_candidate_allowed(by_id[model_id], inp, rule_selection.previous_topic_rejected)
     )
+    patches["model_candidate_accepted"] = model_valid
     if not model_valid:
         inferred_pick = _infer_candidate_from_model_output(
             suggestion,

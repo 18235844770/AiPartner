@@ -135,7 +135,7 @@ def _prompt_context(current: WorkingMemory | None, messages: list[dict[str, str]
         "current_topic": None if current is None else current.current_topic,
         "summary": None if current is None else current.summary,
         "open_threads": [
-            {"title": item.get("title"), "status": item.get("status")}
+            {"title": item.get("title"), "status": item.get("status"), "semantic_key": item.get("semantic_key")}
             for item in threads
             if isinstance(item, dict) and isinstance(item.get("title"), str)
         ],
@@ -144,7 +144,7 @@ def _prompt_context(current: WorkingMemory | None, messages: list[dict[str, str]
 
 
 def _thread_input(item: SummaryThread) -> OpenThreadInput:
-    return OpenThreadInput(title=item.title, status=item.status)
+    return OpenThreadInput(title=item.title, status=item.status, semantic_key=item.semantic_key)
 
 
 def _default_adapter() -> SummaryModel:

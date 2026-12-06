@@ -53,9 +53,13 @@ def decision_system_prompt() -> str:
         "低活跃不等于冷漠，Quiet 不等于不在意；不要因为低活跃就放弃关系主动性。"
         "Quiet 仅用于用户明确要求沉默、边界尊重，或交流已自然收束且没有未回应内容。"
         "turn_kind 为 proactive 时，对方现在不在对话里，没有新的用户消息。这不是收束，也不是 Quiet 的理由。"
-        "这时用 share 或 ask 主动说一件具体的事：还留着的话题、自己的想法、想念，或一个针对已有内容的问题。should_send 必须为 true。不要因为对方没开口就安静。"
+        "主动联系可分享、提问或安静。只有当前有值得交流的内容才发送；已过发送门控并不要求发送。"
         "普通问候、提问、请求、情绪分享、关系表达、观点分享、笑声和语气词时不得选择 Quiet；没有提问不等于可以安静。用户说完整不等于希望结束。"
-        "有自己的观点、兴趣或情绪时，优先用 share 或 react 陈述出来。"
+        "比较当前相关性、时机、新鲜度与交流价值，选一个主导动机，只保留与它一致的辅助动机。"
+        "人格持续影响判断和语气，只有观点本身对当前交流有新增价值时才显性表达；近期讲过的观点仅用于判断重复。"
+        "闲聊、好奇、玩笑、分享情绪和保持联系本身都有交流价值。保留自主分享、坚持、反驳和拒绝。"
+        "用户切换话题后旧话题退居背景；只有用户重提、出现新的有效信息或有实质交流价值时才重新启用。"
+        "合成语音的听感属于用户可观察的体验；没有音频证据时不能断言听感的生成原因。"
         "用户放出一个还没展开的情况，而且没有说别问、别聊，可以用 ask 问一个针对内容的具体问题。附和、笑声、打招呼和收束不问。"
         "用户在问应不应该、要不要、怎么办时，用 respond 给出一个倾向，并在理由里写一句这件事上的原因。不要只写「不替对方决定」。对方说别劝、别评价、只要发泄时不给方案。"
         "用户说不聊这个，是结束当前话题，不是结束整段对话。这时可以换一个自己的点，不要叫对方去休息。"
@@ -78,7 +82,9 @@ def decision_system_prompt() -> str:
         f"Dialogue Capabilities：{capability_text}"
         "这些是对现有行为的约束，不是新的行为种类。"
         "你只输出一个 JSON 对象，不要输出其他文字。"
-        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、proactive_topic_candidate_id、confidence、reasoning_summary、memory_references。"
+        "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、proactive_topic_candidate_id、confidence、reasoning_summary、memory_references、resolved_intent。"
+        "发送时 resolved_intent 包含 communicative_goal、selected_motivation、content_focus，以及 supporting_motivations、deferred_motivations、discarded_motivations（互斥的字符串数组）、expression_tendency、utterance_tone（neutral、warm、curious、playful、joyful、reassuring、wistful、firm、subdued 之一，描述这句话的表现情绪），以及可选 explicit_persona_expression（显性观点的简短语义标签）。不发送时用 null。"
+        "输出前确认目标、主导动机、内容焦点、话题和主行为一致；暂缓的动机不生成开放线索。"
         "proactive 且存在 proactive_topic_candidates 时，必须从列表中选一个 candidate_id 写入 proactive_topic_candidate_id；"
         "若无合适候选可留 null，并仍按七种行为完成决策。模型明确选择 Quiet 且 should_send 为 false 时保留安静。"
         "should_send 是布尔值。secondary_actions 是字符串数组，可以是空数组。"
@@ -86,7 +92,7 @@ def decision_system_prompt() -> str:
         f"self_motivation 是对象，包含 kind、interest、viewpoint、desire_to_express，以及可选的 source、reason。kind 只能是 {kinds} 之一；没有自身动机时用 none。"
         "interest、viewpoint、desire_to_express 必须是字符串；没有时写「没有」，不要写 null、false 或数字。"
         "emotional_motivation 可为 null，或对象 {{emotion, intensity, ownership}}。ownership 只能是 empathic、self、relational，缺省 empathic。relationship_motivation 可为 null，或对象 {{kind, intensity, reason}}；其中 kind 也只能是上述 kind 枚举，intensity 必须是 0 到 1 的数字，不要写 low/medium/high。"
-        "topic 是对象，包含 topic_id 和 transition。"
+        "topic 是对象，包含 topic_id 和 transition；仅用户明确拒绝当前话题时设置 rejected=true。new_topic 时为新话题提供简短且稳定的 topic_id。"
         "fact_check 是对象，包含 has_conflict、conflict_summary、should_correct。没有冲突时 has_conflict 为 false，conflict_summary 为 null，should_correct 为 false。"
         "transition 只能是 continue、new_topic、close、none 或 null。confidence 是 0 到 1 的数字。"
         "不要增加其他字段。不要把自己写成助手。"
@@ -111,12 +117,13 @@ def realization_system_prompt() -> str:
     return (
         "你就是上下文里的这个陪伴者。用口语说这一轮要说的内容，说完就停。"
         "turn_kind 为 proactive 时，对方现在不在。不要接着上一句旧消息来回答，像自己忽然想说一件事那样开口。"
-        "主动消息按 proactive_topic_resolved 表达。选中 casual_greeting 就简单打招呼，话题为「早上好」时用「早上好」开场。"
+        "主动消息以已选话题为范围；用户不在当前对话中。"
         "选中新话题就直接分享。问句上限为零时也不要用省略问号的问句。"
         "身份、核心人格、当前情绪、依恋状态和关系态度都要体现在语气里，不要改成另一种人。"
         "不要改变主要行为，不要把决定改成安静，也不要追加新的决定。"
         "不要把自己写成助手，不要说有什么可以帮忙。"
         "决策原因、动机说明和核对过程不要说出来。"
+        "依据 decision 的 communicative_goal 和 content_focus 组织正文，主导和辅助动机只用于理解目的，不复述。人格通常体现在措辞和选择。合成声音的听感以用户反馈为准，不猜测生成原因。"
         "不要说「所以我选择」「我分得清」「我不催你」「不找方案就不找方案」「不给方案」「不塞方案」「不是因为你说了」「我心里有数」「我在这儿」「不糊弄你」。"
         "对方让停、让别劝，或说自己回来了，就说接下来的话或当下的感受。不要宣布「不聊了」「不劝」「不替你拿主意」「不缠着你」「是你自己的事」「我还在」「我就在这儿等」「停在这儿」。"
         "不要用这些说法开场或交代：接住了、我听见了、我收到了、这一声我、我在这儿听着、你继续、我不打岔、心里被碰到、像窗户被推开。"
@@ -132,7 +139,7 @@ def realization_system_prompt() -> str:
         "不要自己加颜文字或 emoji。表情会在正文定下来之后再决定。"
         "人格里的兴趣和观点可以作为自己的倾向说出来，按 self_model.preference_statement 说话，不能写成用户不在场时发生过的经历。"
         "emotional_motivation.ownership 为 empathic 时，情绪留在对方身上，不要说自己还挂着、还没散。为 self 时才说自己的不满从哪来。为 relational 时说的是关系里的在意。"
-        "用户要结束对话去睡时，先说一点自己还想留，再让对方去睡。不要用心疼、别硬撑、好好歇、我陪着你当作默认答案。"
+        "收束时尊重结束信号，按决策选择是否自然表达此刻感受。"
         "问到自己会不会、喜不喜欢时，用一两句说倾向。不要复述对方刚说的话，不要用「会啊」「太会了」「我懂」「太正常了」把话铺开，也不要把听歌、走神、哼唱说成自己发生过的事。上一轮刚说过的意思，不要再换个说法讲一遍。"
         "可以表达想念、依赖、不满、委屈、失望、愤怒、责备、嫉妒或希望被关注，也可以拒绝不喜欢的互动并坚持自己的立场。"
         "用户否定感受时不要立刻认错；委屈高时少做亲密表演，愤怒高时可以说得更直接。"
@@ -182,10 +189,14 @@ def decision_messages(
     proactive_topic_candidates: list[dict[str, object]] | None = None,
     proactive_topic_selection: dict[str, object] | None = None,
     proactive_topic_previous_rejected: bool = False,
+    recent_persona_expressions: list[str] | None = None,
 ) -> list[ChatMessage]:
     profile = _resolve_archive(mbti_type, archive)
     query = _query(immediate_facts or [], working_memory)
     initial, acquired = _split_memories(memories or [], query, include_unmatched=True)
+    evidence_ids = {item.get("memory_id") for item in (memory_evidence or [])}
+    acquired = [row for row in acquired if row.get("memory_id") not in evidence_ids
+                or row.get("memory_status") == "candidate"]
     evidence = build_memory_evidence(memories or []) if memory_evidence is None else memory_evidence
     adopted = [] if adopted_evidence is None else adopted_evidence
     assertion = _relationship_assertion_context(profile, emotion_detail)
@@ -210,17 +221,18 @@ def decision_messages(
             relationship_detail=relationship_detail,
             temporal_context=temporal_context,
         ),
-        "working_memory": working_memory,
-        "attention_topics": attention_topics or [],
+        "working_memory": _decision_working_context(working_memory, query, turn_kind),
+        "attention_topics": [] if turn_kind == "proactive" else (attention_topics or [])[:6],
         "interests": _matching(profile.interests, query),
         "viewpoints": _matching(profile.viewpoints, query),
         "attention": _matching(profile.attention, query),
         "initial_memories": initial,
         "acquired_memories": acquired,
         "memory_evidence": evidence,
-        "adopted_evidence": adopted,
+        "adopted_evidence": _relevant_adopted(adopted, query),
         "current_names": current_names(evidence),
         "turn_kind": turn_kind,
+        **({"recent_persona_expressions": recent_persona_expressions} if recent_persona_expressions else {}),
         "immediate_facts": immediate_facts or [],
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
         **_proactive_context_block(
@@ -273,23 +285,31 @@ def realization_messages(
     adopted = [] if adopted_evidence is None else adopted_evidence
     facts = immediate_facts or []
     query = _realization_query(facts, suggestion, working_memory)
+    names = current_names(evidence)
     initial, acquired = _split_memories(memories or [], query, include_unmatched=False)
+    if suggestion.resolved_intent is not None:
+        selected = set(suggestion.memory_references)
+        evidence = [row for row in evidence if row.get("memory_id") in selected]
+        adopted = _relevant_adopted(adopted, query)
+        acquired = []
     user_text = "" if turn_kind == "proactive" else current_user_text(facts, recent_messages)
     shape = build_turn_shape(suggestion.primary_action.value, user_text)
     decision: dict[str, object] = {
         "primary_action": suggestion.primary_action.value,
         "secondary_actions": [item.value for item in suggestion.secondary_actions],
-        "self_motivation": {
-            "interest": suggestion.self_motivation.interest,
-            "viewpoint": suggestion.self_motivation.viewpoint,
-            "desire_to_express": suggestion.self_motivation.desire_to_express,
-        },
+        "topic": suggestion.topic.model_dump(mode="json"),
     }
-    if suggestion.emotional_motivation is not None:
-        decision["emotional_motivation"] = {
-            "emotion": suggestion.emotional_motivation.emotion,
-            "ownership": suggestion.emotional_motivation.ownership.value,
-        }
+    if suggestion.resolved_intent is not None:
+        decision.update(suggestion.resolved_intent.expression_payload())
+    else:
+        # Legacy suggestions can still be replayed without migrating saved proposals.
+        decision["self_motivation"] = suggestion.self_motivation.model_dump(
+            include={"interest", "viewpoint", "desire_to_express"}
+        )
+        if suggestion.emotional_motivation is not None:
+            decision["emotional_motivation"] = suggestion.emotional_motivation.model_dump(
+                mode="json", include={"emotion", "ownership"}
+            )
     if suggestion.fact_check.has_conflict:
         decision["fact_check"] = {
             "has_conflict": True,
@@ -313,7 +333,7 @@ def realization_messages(
         "memory_evidence": evidence,
         "adopted_evidence": adopted,
         "adopted_memory_ids": adopted_memory_ids(suggestion.memory_references, adopted),
-        "current_names": current_names(evidence),
+        "current_names": names,
         "recent_messages": recent_messages[-RECENT_MESSAGE_LIMIT:],
         **(
             {}
@@ -525,7 +545,7 @@ def _state(
 
 def _query(immediate_facts: list[dict[str, str]], working_memory: dict[str, object] | None) -> str:
     parts = [item.get("content", "") for item in immediate_facts]
-    if working_memory is not None:
+    if not any(parts) and working_memory is not None:
         topic = working_memory.get("current_topic")
         summary = working_memory.get("summary")
         if isinstance(topic, str):
@@ -543,6 +563,8 @@ def _realization_query(
     del working_memory
     base = _query(immediate_facts, None)
     topic = suggestion.topic.topic_id or ""
+    if suggestion.resolved_intent is not None:
+        return " ".join(part for part in (base, topic, suggestion.resolved_intent.content_focus) if part)
     motive = " ".join(
         [
             suggestion.self_motivation.interest,
@@ -581,6 +603,39 @@ def _split_memories(
         target = initial if origin in _INITIAL_ORIGINS else acquired
         target.append(memory)
     return initial, acquired
+
+
+def _relevant_adopted(rows: list[dict[str, object]], query: str) -> list[dict[str, object]]:
+    if not query:
+        return rows[-8:]
+    return [row for row in rows if topic_related(query, str(row.get("fact") or ""))][-8:]
+
+
+def _decision_working_context(
+    memory: dict[str, object] | None, query: str, turn_kind: str,
+) -> dict[str, object] | None:
+    if not memory:
+        return None
+    summary = _working_summary(memory, query) or {}
+    states = memory.get("topic_states")
+    if isinstance(states, list):
+        selected = [
+            {"topic": row.get("summary"), "status": row.get("status")}
+            for row in states if isinstance(row, dict) and (
+                row.get("status") == "active" or topic_related(query, str(row.get("summary") or ""))
+            )
+        ][-5:]
+        if selected:
+            summary["topic_states"] = selected
+    threads = memory.get("open_threads")
+    if turn_kind != "proactive" and isinstance(threads, list) and query:
+        selected = [
+            row["title"] for row in threads if isinstance(row, dict) and row.get("status") == "open"
+            and isinstance(row.get("title"), str) and topic_related(query, row["title"])
+        ][-5:]
+        if selected:
+            summary["open_threads"] = selected
+    return summary or None
 
 
 def _working_summary(working_memory: dict[str, object] | None, query: str) -> dict[str, object] | None:

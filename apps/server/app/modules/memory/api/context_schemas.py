@@ -11,6 +11,7 @@ class OpenThreadInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=128)
+    semantic_key: str | None = Field(default=None, max_length=80)
     status: OpenThreadStatus = OpenThreadStatus.OPEN
     message_id: uuid.UUID | None = None
 

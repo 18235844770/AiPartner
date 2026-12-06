@@ -354,6 +354,9 @@ class WorkingMemory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     current_topic: Mapped[str | None] = mapped_column(String(128), nullable=True)
     attention_topic_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    topic_states: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"),
+    )
     open_threads: Mapped[list[dict[str, object]]] = mapped_column(
         JSONB,
         nullable=False,

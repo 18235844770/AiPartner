@@ -51,7 +51,12 @@ from app.modules.dialogue.domain.speech_turn import (
     speech_repair_message,
 )
 from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TopicTransition, TriggerType
-from app.modules.dialogue.domain.proactive import ProactiveMessage, proactive_time_block, speak_when_user_is_absent
+from app.modules.audio.domain.expression import UtteranceTone
+from app.modules.dialogue.domain.outreach_hold import outreach_block
+from app.modules.dialogue.domain.proactive import (
+    ProactiveMessage, UnansweredOutreachState, proactive_time_block,
+    speak_when_user_is_absent, unanswered_outreach_state,
+)
 from app.modules.dialogue.domain.proactive_topics import (
     ProactiveTopicCandidate,
     ProactiveTopicSelectionInput,
@@ -69,13 +74,14 @@ from app.modules.dialogue.services.proactive_topic_reconcile import (
 )
 from app.modules.dialogue.services.proactive_topic_selection import (
     build_proactive_context_mode,
-    generate_topic_candidates,
+    shortlist_candidates,
     select_proactive_topic,
 )
 from app.modules.dialogue.domain.quiet_policy import align_user_closing, apply_quiet_gate
 from app.modules.dialogue.domain.suggestion import (
     FALLBACK_USER_TEXT,
     ModelDecisionSuggestion,
+    ResolvedIntent,
     blocked_proactive,
     proactive_fallback,
     user_fallback,
@@ -162,6 +168,7 @@ class TurnContext:
     proactive_topic_resolved: dict[str, object] | None = None
     expression_working_memory: dict[str, object] | None = None
     visual_context: str | None = None
+    recent_persona_expressions: list[str] = field(default_factory=list)
 
     def _with_visual(self, messages: list[ChatMessage]) -> list[ChatMessage]:
         if self.visual_context is None:
@@ -207,6 +214,7 @@ class TurnContext:
             proactive_topic_candidates=self.proactive_topic_candidates,
             proactive_topic_selection=self.proactive_topic_selection,
             proactive_topic_previous_rejected=self.proactive_topic_previous_rejected,
+            recent_persona_expressions=self.recent_persona_expressions,
         ))
 
     def realization_input(self, suggestion: ModelDecisionSuggestion) -> list[ChatMessage]:
@@ -246,6 +254,7 @@ class _ProactiveTopicBundle:
     selection_input: ProactiveTopicSelectionInput
     candidates: list[ProactiveTopicCandidate]
     selection: ProactiveTopicSelectionResult
+    outreach_state: UnansweredOutreachState
 
 
 class DialogueTurnService:
@@ -366,6 +375,7 @@ class DialogueTurnService:
                     error=TurnErrorBody(code="MODEL_REQUEST_FAILED", message="模型服务暂时不可用", retryable=True),
                 )
                 return
+            planned = suggestion
             suggestion, gate = apply_quiet_gate(
                 suggestion,
                 user_message=content,
@@ -373,7 +383,8 @@ class DialogueTurnService:
                 user_triggered=True,
             )
             suggestion, aligned = align_user_closing(suggestion, content)
-            validation = {**validation, **gate, **aligned}
+            suggestion, intent_audit = _align_resolved_intent(planned, suggestion)
+            validation = {**validation, **gate, **aligned, **intent_audit}
             action, should_send = final_send(suggestion)
             decision = await self._save(
                 session,
@@ -397,6 +408,8 @@ class DialogueTurnService:
                 conversation_id,
                 suggestion.topic.transition.value if suggestion.topic.transition is not None else None,
                 suggestion.topic.topic_id,
+                user_spoke=True,
+                rejected=bool(suggestion.topic.rejected),
             )
             if not should_send:
                 await self._schedule_memory_summary(
@@ -443,7 +456,8 @@ class DialogueTurnService:
             )
             delivery_options = {"public_turn_id": public_turn_id} if public_turn_id is not None else {}
             async with aclosing(self._deliver_reply(
-                session, user_id, companion_id, turn_id, sequence, delivery, bubbles, **delivery_options,
+                session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
+                suggestion=suggestion, **delivery_options,
             )) as events:
                 async for event in events:
                     yield event
@@ -568,6 +582,7 @@ class DialogueTurnService:
         delivery: "_ReplyDelivery",
         bubbles: AsyncGenerator[str, None],
         *,
+        suggestion: ModelDecisionSuggestion | None = None,
         public_turn_id: uuid.UUID | None = None,
     ) -> AsyncGenerator[TurnStreamEvent, None]:
         loop = asyncio.get_running_loop()
@@ -581,6 +596,11 @@ class DialogueTurnService:
                         await asyncio.sleep(remaining)
                     message_id = uuid.uuid4()
                 options = {"public_turn_id": public_turn_id} if public_turn_id is not None else {}
+                if suggestion is not None and suggestion.resolved_intent is not None:
+                    tone = suggestion.resolved_intent.utterance_tone
+                    if tone == UtteranceTone.NEUTRAL and proactive_question_count(bubble):
+                        tone = UtteranceTone.CURIOUS
+                    options["utterance_tone"] = tone
                 await self._dialogue.record_sent_message(
                     session, user_id, companion_id, turn_id, message_id=message_id, content=bubble, **options,
                 )
@@ -696,6 +716,9 @@ class DialogueTurnService:
         if proactive and proactive_question_count(text) > shape.max_questions:
             return
         self._log_memory_consistency(prefix + text, context)
+        if suggestion.resolved_intent is not None and action == DialogueAction.ASK.value:
+            if not proactive_question_count(prefix + text):
+                logger.info("expression_alignment issue=missing_question decision_id=%s", scope.decision_id)
 
         if sent:
             remaining = present_companion_message(strip_non_speech_marks(text))
@@ -846,14 +869,14 @@ class DialogueTurnService:
             state = await self._states.get_current(session, user_id, companion_id)
             interaction = InteractionState.model_validate(state.interaction)
             yield TurnStarted(turn_id=turn_id, conversation_id=conversation_id, sequence=sequence.next())
-            blocked = None
-            if (
+            blocked = outreach_block(interaction, now or datetime.now(UTC))
+            if blocked is None and (
                 not interaction.proactive_allowed
                 or interaction.mode not in _PROACTIVE_MODES
                 or interaction.energy == InteractionEnergy.QUIET
             ):
                 blocked = "proactive_not_allowed"
-            else:
+            if blocked is None:
                 user = await IdentityService().get_user(session, user_id)
                 emotion = EmotionState.model_validate(state.emotion)
                 blocked = proactive_time_block(now or datetime.now(UTC), user.timezone, emotion.primary)
@@ -897,6 +920,21 @@ class DialogueTurnService:
                 timeline_messages,
             )
             context = proactive_bundle.context
+            outreach_state = proactive_bundle.outreach_state
+            if outreach_state in {
+                UnansweredOutreachState.AWAITING_REPLY, UnansweredOutreachState.FOLLOWUP_SENT,
+                UnansweredOutreachState.SUSPENDED,
+            }:
+                decision = await self._save(
+                    session, user_id, companion_id, TriggerType.PROACTIVE, conversation_id, None,
+                    blocked_proactive(), DialogueAction.QUIET, False,
+                    {"accepted": True, "blocked": "unanswered_outreach", "outreach_state": outreach_state.value},
+                    proposal={}, decision_id=turn_id,
+                )
+                decision_id = decision.id
+                settled = True
+                yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                return
             scope = ModelCallScope(
                 trace_id=trace_id,
                 user_id=user_id,
@@ -909,6 +947,7 @@ class DialogueTurnService:
                 scope.model_copy(update={"usage_task": ModelUsageTask.PROACTIVE_DECISION}),
                 proactive_fallback,
             )
+            planned = suggestion
             resolved_selection = proactive_bundle.selection
             reconcile_patches: dict[str, object] = {}
             if validation.get("accepted") and not validation.get("fallback"):
@@ -920,6 +959,7 @@ class DialogueTurnService:
                 )
             validation = {
                 **validation,
+                "outreach_state": outreach_state.value,
                 "proactive_topic_audit": build_proactive_topic_audit(
                     resolved=resolved_selection,
                     candidates=proactive_bundle.candidates,
@@ -929,6 +969,12 @@ class DialogueTurnService:
             if validation.get("accepted") and not validation.get("fallback"):
                 suggestion, gate = speak_when_user_is_absent(suggestion)
                 validation = {**validation, **gate}
+            suggestion, intent_audit = _align_resolved_intent(
+                planned, suggestion,
+                accepted_candidate=bool(reconcile_patches.get("model_candidate_accepted")),
+                resolved_topic_label=resolved_selection.topic,
+            )
+            validation.update(intent_audit)
             context = replace(
                 context,
                 proactive_topic_resolved=resolved_selection_payload(resolved_selection),
@@ -982,6 +1028,7 @@ class DialogueTurnService:
             try:
                 async with aclosing(self._deliver_reply(
                     session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
+                    suggestion=suggestion,
                 )) as events:
                     async for event in events:
                         yield event
@@ -1128,6 +1175,10 @@ class DialogueTurnService:
         working = None
         if conversation_id is not None:
             working = await self._contexts.working_for_turn(session, user_id, companion_id, conversation_id)
+        recent_persona_expressions = await self._dialogue.recent_persona_expressions(
+            session, companion_id,
+            [item.id for item in timeline_messages[-18:] if item.sender_type == SenderType.COMPANION.value],
+        )
         topics = await self._contexts.active_attention_context(session, user_id, companion_id)
         working_version = None if working is None else working.get("version")
         temporal = await self._temporal.build_context_for_turn(
@@ -1188,6 +1239,7 @@ class DialogueTurnService:
             turn_kind=turn_kind,
             memory_evidence=evidence,
             adopted_evidence=adopted,
+            recent_persona_expressions=recent_persona_expressions,
         )
         if with_timeline:
             return built, timeline_messages
@@ -1205,6 +1257,7 @@ class DialogueTurnService:
         now = datetime.now(UTC)
         if context.temporal is not None:
             now = context.temporal.now.astimezone(ZoneInfo(context.temporal.timezone))
+        rows: list[DialogueDecision] = []
         recent_proactive = []
         if conversation_id is not None:
             rows = await self._dialogue.list_recent_proactive_for_turn(
@@ -1249,7 +1302,10 @@ class DialogueTurnService:
             interaction_energy=context.interaction_energy,
             temporal_spontaneous_boost=spontaneous_boost,
         )
-        candidates: list[ProactiveTopicCandidate] = generate_topic_candidates(selection_input)
+        outreach_state = unanswered_outreach_state(proactive_history, [row.created_at for row in rows], now)
+        candidates = shortlist_candidates(
+            selection_input, followup=outreach_state == UnansweredOutreachState.FOLLOWUP_ELIGIBLE,
+        )
         selection: ProactiveTopicSelectionResult = select_proactive_topic(selection_input, candidates)
         mode = build_proactive_context_mode(selection_input)
         decision_working = working_memory_for_decision(
@@ -1289,6 +1345,7 @@ class DialogueTurnService:
             selection_input=selection_input,
             candidates=candidates,
             selection=selection,
+            outreach_state=outreach_state,
         )
 
     async def _choose(
@@ -1308,7 +1365,15 @@ class DialogueTurnService:
             return fallback(), {"accepted": False, "fallback": True, "error": exc.code}
         suggestion = bind_memory_references(suggestion, context.memory_evidence)
         suggestion = clear_unfounded_conflict(suggestion, context.memory_evidence, context.adopted_evidence)
-        return suggestion, {"accepted": True, "fallback": False, "source": "model"}
+        validation: dict[str, object] = {"accepted": True, "fallback": False, "source": "model"}
+        if suggestion.should_send and suggestion.primary_action != DialogueAction.QUIET and suggestion.resolved_intent is None:
+            suggestion = suggestion.model_copy(update={"resolved_intent": ResolvedIntent(
+                communicative_goal=suggestion.primary_action.value,
+                selected_motivation=suggestion.motivation.primary,
+                content_focus=suggestion.topic.topic_id or "本轮交流内容",
+            )})
+            validation["intent_inferred_from_legacy"] = True
+        return suggestion, validation
 
     async def _ask(self, messages: list[ChatMessage], scope: ModelCallScope) -> ModelDecisionSuggestion:
         return await self._adapter.complete_structured(
@@ -1495,6 +1560,45 @@ class _PartialRealization(Exception):
     def __init__(self, text: str, cause: ModelAdapterError) -> None:
         self.text = text
         self.cause = cause
+
+
+def _align_resolved_intent(
+    planned: ModelDecisionSuggestion,
+    executed: ModelDecisionSuggestion,
+    *,
+    accepted_candidate: bool = False,
+    resolved_topic_label: str | None = None,
+) -> tuple[ModelDecisionSuggestion, dict[str, object]]:
+    intent = planned.resolved_intent
+    if intent is None:
+        return executed, {"intent_consistency": "legacy"}
+    if not executed.should_send or executed.primary_action == DialogueAction.QUIET:
+        return executed.model_copy(update={"resolved_intent": None}), {"intent_consistency": "suppressed"}
+    topic_conflicts = planned.topic != executed.topic
+    if accepted_candidate and planned.topic.topic_id in {None, executed.topic.topic_id, resolved_topic_label}:
+        topic_conflicts = False
+    if (
+        planned.primary_action != executed.primary_action
+        or planned.secondary_actions != executed.secondary_actions
+        or topic_conflicts
+    ):
+        # The business gate chose a different action/topic. Do not carry competing motives into it.
+        resolved = intent.model_copy(update={
+            "communicative_goal": executed.primary_action.value,
+            "content_focus": (resolved_topic_label or executed.topic.topic_id or "当前交流内容")[:240],
+            "selected_motivation": "遵循本轮交流状态",
+            "supporting_motivations": [],
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "expression_tendency": "",
+            "utterance_tone": UtteranceTone.NEUTRAL,
+            "explicit_persona_expression": None,
+        })
+        return executed.model_copy(update={"resolved_intent": resolved}), {
+            "intent_consistency": "reconciled",
+            "proposed_intent": intent.model_dump(mode="json"),
+        }
+    return executed, {"intent_consistency": "validated"}
 
 
 def _emotion_is_strong(

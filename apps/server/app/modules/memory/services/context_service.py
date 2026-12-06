@@ -16,6 +16,7 @@ from app.modules.memory.api.context_schemas import (
     WorkingMemoryResponse,
 )
 from app.modules.memory.domain.enums import AttentionStatus, OpenThreadStatus
+from app.modules.memory.domain.topic_lifecycle import same_topic, semantic_key, transition_topics
 from app.modules.memory.domain.placement import next_topic_label, parse_topic_id
 from app.modules.memory.repositories.context_repository import ContextRepository
 from app.modules.memory.repositories.memory_repository import MemoryRepository
@@ -94,6 +95,7 @@ class MemoryContextService:
         row.current_topic = None
         row.attention_topic_id = None
         row.open_threads = []
+        row.topic_states = []
         row.archived_at = None
         row.version += 1
         row.updated_at = datetime.now(UTC)
@@ -107,11 +109,20 @@ class MemoryContextService:
         conversation_id: uuid.UUID,
         transition: str | None,
         topic_id: str | None,
+        *,
+        user_spoke: bool = False,
+        rejected: bool = False,
     ) -> WorkingMemory:
         if session.in_transaction():
-            return await self._record_topic(session, user_id, companion_id, conversation_id, transition, topic_id)
+            return await self._record_topic(
+                session, user_id, companion_id, conversation_id, transition, topic_id,
+                user_spoke=user_spoke, rejected=rejected,
+            )
         async with session.begin():
-            return await self._record_topic(session, user_id, companion_id, conversation_id, transition, topic_id)
+            return await self._record_topic(
+                session, user_id, companion_id, conversation_id, transition, topic_id,
+                user_spoke=user_spoke, rejected=rejected,
+            )
 
     async def add_open_thread(
         self,
@@ -272,13 +283,23 @@ class MemoryContextService:
         conversation_id: uuid.UUID,
         transition: str | None,
         topic_id: str | None,
+        *,
+        user_spoke: bool,
+        rejected: bool,
     ) -> WorkingMemory:
         await self._conversations.get_owned_conversation(session, user_id, companion_id, conversation_id)
         row = await self._contexts.lock_working(session, conversation_id)
         now = datetime.now(UTC)
         current = None if row is None else row.current_topic
         closing = transition == "close"
+        if rejected and transition not in {"new_topic", "close"}:
+            transition = "close"
+            closing = True
         label = next_topic_label(current, transition, topic_id)
+        states = transition_topics(
+            [] if row is None else row.topic_states or [], current, label, transition, now,
+            user_spoke=user_spoke, rejected=rejected,
+        )
         linked = None if closing else await self._matching_topic(session, companion_id, topic_id)
         if row is None:
             row = await self._contexts.add_working(
@@ -287,6 +308,7 @@ class MemoryContextService:
                     companion_id=companion_id,
                     conversation_id=conversation_id,
                     current_topic=label,
+                    topic_states=states,
                     attention_topic_id=linked.id if linked is not None else None,
                     open_threads=[],
                     version=1,
@@ -294,8 +316,9 @@ class MemoryContextService:
             )
         else:
             row.current_topic = label
+            row.topic_states = states
             row.archived_at = None
-            if closing:
+            if closing or (label != current and linked is None):
                 row.attention_topic_id = None
             elif linked is not None:
                 row.attention_topic_id = linked.id
@@ -335,9 +358,7 @@ class MemoryContextService:
         if row.companion_id != companion_id:
             raise NotFoundError("工作记忆不存在")
         existing = list(row.open_threads)
-        if not any(item.get("title") == thread.title and item.get("status") == "open" for item in existing):
-            existing.append(payload)
-            row.open_threads = existing
+        row.open_threads = _merge_threads(existing, [thread])
         row.archived_at = None
         row.version += 1
         row.updated_at = now
@@ -525,26 +546,30 @@ def to_working_response(row: WorkingMemory) -> WorkingMemoryResponse:
 
 def _merge_threads(existing: list[object], updates: list[OpenThreadInput]) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
-    index: dict[str, int] = {}
     for item in existing:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or not isinstance(item.get("title"), str):
             continue
-        title = item.get("title")
-        if not isinstance(title, str) or not title.strip():
-            continue
-        copied = dict(item)
-        rows.append(copied)
-        index[title] = len(rows) - 1
+        match = next((row for row in rows if _same_thread(row, item)), None)
+        if match is None:
+            rows.append(dict(item))
+        elif item.get("status") == OpenThreadStatus.CLOSED.value:
+            match["status"] = OpenThreadStatus.CLOSED.value
     for update in updates:
-        position = index.get(update.title)
-        if position is not None:
-            rows[position]["status"] = update.status.value
-            continue
-        if update.status != OpenThreadStatus.OPEN:
-            continue
-        rows.append(update.model_dump(mode="json"))
-        index[update.title] = len(rows) - 1
+        payload = update.model_dump(mode="json", exclude={"semantic_key"} if not update.semantic_key else None)
+        match = next((row for row in rows if _same_thread(row, payload)), None)
+        if match is not None:
+            match["status"] = update.status.value
+            if update.semantic_key and not match.get("semantic_key"):
+                match["semantic_key"] = update.semantic_key
+        elif update.status == OpenThreadStatus.OPEN:
+            rows.append(payload)
     return rows
+
+
+def _same_thread(left: dict[str, object], right: dict[str, object]) -> bool:
+    first = semantic_key(str(left.get("semantic_key") or ""))
+    second = semantic_key(str(right.get("semantic_key") or ""))
+    return bool(first and first == second) or same_topic(str(left["title"]), str(right["title"]))
 
 
 def _usable(row: WorkingMemory, now: datetime) -> bool:
@@ -559,6 +584,7 @@ def _working_context(row: WorkingMemory) -> dict[str, object]:
         "current_topic": row.current_topic,
         "version": row.version,
         "open_threads": list(row.open_threads),
+        "topic_states": list(row.topic_states or []),
         "attention_topic_id": str(row.attention_topic_id) if row.attention_topic_id is not None else None,
     }
 

@@ -36,6 +36,7 @@ class DecisionTopic(BaseModel):
 
     topic_id: str | None = Field(default=None, max_length=64)
     transition: TopicTransition | None = None
+    rejected: bool = False
 
     @field_validator("topic_id")
     @classmethod

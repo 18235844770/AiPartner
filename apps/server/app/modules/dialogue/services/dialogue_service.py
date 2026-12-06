@@ -3,9 +3,11 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import get_settings
+from app.modules.audio.domain.expression import UtteranceTone
 from app.modules.conversation.api.schemas import CreateMessageRequest, MessageMetadata
 from app.modules.conversation.domain.enums import MessageStatus, SenderType
 from app.modules.conversation.services.conversation_service import ConversationService
@@ -148,6 +150,26 @@ class DialogueService:
         async with session.begin():
             return await _read()
 
+    async def recent_persona_expressions(
+        self, session: AsyncSession, companion_id: uuid.UUID, message_ids: list[uuid.UUID],
+    ) -> list[str]:
+        if not message_ids:
+            return []
+        intent = DialogueDecision.model_proposal["resolved_intent"]
+        label = intent["explicit_persona_expression"].astext
+        statement = (
+            select(label).where(
+                DialogueDecision.companion_id == companion_id,
+                DialogueDecision.result_message_id.in_(message_ids),
+                DialogueDecision.status == DecisionStatus.COMPLETED.value,
+                label.is_not(None),
+            ).order_by(DialogueDecision.created_at.desc()).limit(6)
+        )
+        if session.in_transaction():
+            return list((await session.scalars(statement)).all())
+        async with session.begin():
+            return list((await session.scalars(statement)).all())
+
     async def find_owned_decision(
         self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, decision_id: uuid.UUID,
     ) -> DialogueDecision | None:
@@ -211,6 +233,7 @@ class DialogueService:
         message_id: uuid.UUID,
         content: str,
         public_turn_id: uuid.UUID | None = None,
+        utterance_tone: UtteranceTone | None = None,
     ) -> None:
         async with session.begin():
             decision = await self._approved_send_decision(session, user_id, companion_id, decision_id)
@@ -225,6 +248,7 @@ class DialogueService:
                 metadata=MessageMetadata(
                     delivery_group=decision_id, turn_id=public_turn_id or decision_id,
                     is_proactive=decision.trigger_type == TriggerType.PROACTIVE.value,
+                    utterance_tone=utterance_tone,
                 ),
             )
             if decision.result_message_id is None:

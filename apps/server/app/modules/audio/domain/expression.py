@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.persona.domain.voice_expression import VoiceExpressionProfile
@@ -14,13 +16,39 @@ from app.shared.speech_marks import strip_non_speech_marks
 
 # 变更 instruct 契约时递增，用于使旧 TTS 缓存失效。
 # v10：常见闲聊措辞也能触发俏皮、调皮和搞怪语气。
-TTS_CONTRACT_VERSION = 10
+TTS_CONTRACT_VERSION = 11
+
+
+class UtteranceTone(StrEnum):
+    NEUTRAL = "neutral"
+    WARM = "warm"
+    CURIOUS = "curious"
+    PLAYFUL = "playful"
+    JOYFUL = "joyful"
+    REASSURING = "reassuring"
+    WISTFUL = "wistful"
+    FIRM = "firm"
+    SUBDUED = "subdued"
+
+_UTTERANCE_EMOTION = {
+    UtteranceTone.NEUTRAL: "calm",
+    UtteranceTone.WARM: "affection",
+    UtteranceTone.CURIOUS: "curious",
+    UtteranceTone.PLAYFUL: "playful",
+    UtteranceTone.JOYFUL: "joy",
+    UtteranceTone.REASSURING: "comfort",
+    UtteranceTone.WISTFUL: "longing",
+    UtteranceTone.FIRM: "anger",
+    UtteranceTone.SUBDUED: "sadness",
+}
 
 _LABEL_TO_KEY = {label: key for key, label in EMOTION_LABELS.items() if key in EMOTION_KEYS}
 _LABEL_TO_KEY["平静"] = "calm"
 
 # 自由指令：仅英文，避免被念出
 _EN_DIRECTION: dict[str, str] = {
+    "curious": "interested and gently inquisitive",
+    "playful": "playful with a light smile",
     "joy": "cheerful and light",
     "affection": "warm and gentle",
     "longing": "soft and slightly longing",
@@ -35,6 +63,8 @@ _EN_DIRECTION: dict[str, str] = {
 }
 
 _SPEED: dict[str, float] = {
+    "curious": 1.02,
+    "playful": 1.07,
     "joy": 1.05,
     "affection": 0.98,
     "longing": 0.95,
@@ -49,6 +79,8 @@ _SPEED: dict[str, float] = {
 }
 
 _PITCH_SHIFT = {
+    "curious": 0.10,
+    "playful": 0.08,
     "joy": 0.06,
     "affection": -0.025,
     "longing": -0.035,
@@ -92,6 +124,7 @@ class AudioExpressionInput(BaseModel):
     snapshot_intensity: float = Field(default=0.0, ge=0, le=1)
     voice_expression: VoiceExpressionProfile = Field(default_factory=VoiceExpressionProfile)
     decision: DecisionVoiceCues | None = None
+    utterance_tone: UtteranceTone | None = None
 
     @field_validator("secondary")
     @classmethod
@@ -108,6 +141,8 @@ class AudioExpression(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     primary_emotion: str
+    background_emotion: str | None = None
+    utterance_tone: UtteranceTone | None = None
     secondary_emotions: list[str] = Field(default_factory=list)
     intensity: float = Field(ge=0, le=1)
     intensity_source_level: float = Field(ge=0, le=100)
@@ -162,6 +197,11 @@ def build_audio_expression(data: AudioExpressionInput) -> AudioExpression:
     secondary_keys = [normalize_emotion_key(item) for item in data.secondary]
     secondary_keys = [key for key in secondary_keys if key != primary_key and key != "calm"]
     level = _level_for(primary_key, data.levels, data.snapshot_intensity)
+    background = primary_key
+    if data.utterance_tone is not None:
+        primary_key = _UTTERANCE_EMOTION[data.utterance_tone]
+        level = 0.0 if primary_key == "calm" else 55.0
+        secondary_keys = []
     intensity = round(level / 100.0, 3)
     band = _band(level)
     persona = data.voice_expression
@@ -186,6 +226,8 @@ def build_audio_expression(data: AudioExpressionInput) -> AudioExpression:
     volume = 1.25
     return AudioExpression(
         primary_emotion=primary_key,
+        background_emotion=background,
+        utterance_tone=data.utterance_tone,
         secondary_emotions=secondary_keys[:3],
         intensity=effective,
         intensity_source_level=level,

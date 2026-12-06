@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config.settings import Settings, get_settings
 from app.modules.audio.adapters.worker_client import AudioWorkerClient
 from app.modules.audio.domain.enums import AudioTaskStatus, AudioTaskType
-from app.modules.audio.domain.expression import TTS_CONTRACT_VERSION, prepare_speak_text
+from app.modules.audio.domain.expression import TTS_CONTRACT_VERSION, UtteranceTone, prepare_speak_text
 from app.modules.audio.domain.preset_voices import cache_matches, plan_speech_segments, render_preset_instruction
 from app.modules.audio.domain.schemas import (
     AsrRecognizeResponse,
@@ -242,7 +242,9 @@ class AudioManager:
         if not text:
             raise AppError("消息内容为空或无可朗读正文")
 
-        expression = await self._build_expression(session, user_id, companion_id)
+        raw_tone = (message.metadata_ or {}).get("utterance_tone")
+        tone = UtteranceTone(raw_tone) if isinstance(raw_tone, str) and raw_tone in UtteranceTone else None
+        expression = await self._build_expression(session, user_id, companion_id, utterance_tone=tone)
         segments = plan_speech_segments(text, preset, expression) if preset is not None else []
         if preset is not None:
             expression = expression.model_copy(update={"tts_instruction": render_preset_instruction(preset, expression)})
@@ -264,7 +266,18 @@ class AudioManager:
             task_status=AudioTaskStatus.RUNNING.value,
             source_text=text,
             speak_text=text,
-            expression_json={**expression.model_dump(), "requested_speed": speed, "segments": segments},
+            expression_json={
+                **expression.model_dump(mode="json"),
+                "requested_speed": speed,
+                "segments": segments,
+                "provider_parameters": {
+                    "provider": preset.provider if preset is not None else None,
+                    "instruction": expression.tts_instruction,
+                    "speed": speed,
+                    "pitch": expression.pitch if preset is None or preset.provider == "dashscope" else None,
+                    "speed_locked": bool(preset and (preset.fixed_speed is not None or preset.provider == "fish")),
+                },
+            },
             created_at=now,
             completed_at=None,
         )
@@ -512,6 +525,8 @@ class AudioManager:
         session: AsyncSession,
         user_id: uuid.UUID,
         companion_id: uuid.UUID,
+        *,
+        utterance_tone: UtteranceTone | None = None,
     ):
         voice_profile = resolve_voice_expression(None)
         try:
@@ -542,6 +557,7 @@ class AudioManager:
             levels=levels,
             snapshot_intensity=snapshot_intensity,
             voice_expression=voice_profile,
+            utterance_tone=utterance_tone,
         )
 
     def _store_asset_file(self, companion_id: uuid.UUID, task_id: uuid.UUID, source: Path) -> Path:

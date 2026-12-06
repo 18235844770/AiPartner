@@ -3,6 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.modules.audio.domain.expression import UtteranceTone
 from app.modules.conversation.domain.enums import SenderType
 
 
@@ -14,6 +15,7 @@ class MessageMetadata(BaseModel):
     delivery_group: uuid.UUID | None = None
     turn_id: uuid.UUID | None = None
     is_proactive: bool = False
+    utterance_tone: UtteranceTone | None = None
 
 
 class CreateConversationRequest(BaseModel):

@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.audio.domain.expression import UtteranceTone
 from app.modules.dialogue.domain.decision import DecisionMotivation, DecisionTopic
 from app.modules.dialogue.domain.enums import DialogueAction, EmotionOwnership, SelfMotivationKind, TopicTransition
 
@@ -298,6 +299,36 @@ class FactCheckResult(BaseModel):
         return self
 
 
+class ResolvedIntent(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    communicative_goal: str = Field(min_length=1, max_length=240)
+    selected_motivation: str = Field(min_length=1, max_length=160)
+    content_focus: str = Field(min_length=1, max_length=240)
+    supporting_motivations: list[str] = Field(default_factory=list, max_length=3)
+    deferred_motivations: list[str] = Field(default_factory=list, max_length=5)
+    discarded_motivations: list[str] = Field(default_factory=list, max_length=5)
+    expression_tendency: str = Field(default="", max_length=120)
+    utterance_tone: UtteranceTone = UtteranceTone.NEUTRAL
+    explicit_persona_expression: str | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def motives_have_distinct_dispositions(self) -> "ResolvedIntent":
+        motives = [
+            self.selected_motivation,
+            *self.supporting_motivations,
+            *self.deferred_motivations,
+            *self.discarded_motivations,
+        ]
+        normalized = [item.strip().casefold() for item in motives]
+        if "" in normalized or len(normalized) != len(set(normalized)):
+            raise ValueError("每个动机只能有一个仲裁结果")
+        return self
+
+    def expression_payload(self) -> dict[str, object]:
+        return self.model_dump(exclude={"deferred_motivations", "discarded_motivations", "explicit_persona_expression"}, mode="json")
+
+
 class ModelDecisionSuggestion(BaseModel):
     """模型只提供建议。是否发送由 Python 决定。"""
 
@@ -317,6 +348,7 @@ class ModelDecisionSuggestion(BaseModel):
     confidence: Decimal = Field(ge=0, le=1)
     reasoning_summary: str = Field(min_length=1)
     memory_references: list[str] = Field(default_factory=list)
+    resolved_intent: ResolvedIntent | None = None
 
     @field_validator("memory_references", mode="before")
     @classmethod
@@ -361,6 +393,11 @@ class ModelDecisionSuggestion(BaseModel):
 
     @model_validator(mode="after")
     def quiet_stands_alone(self) -> "ModelDecisionSuggestion":
+        if self.resolved_intent is not None:
+            if not self.should_send or self.primary_action == DialogueAction.QUIET:
+                raise ValueError("不发送时不应生成表达意图")
+            if DialogueAction.CLOSE in self.secondary_actions:
+                raise ValueError("收束只能作为主行为")
         if self.primary_action == DialogueAction.QUIET and self.secondary_actions:
             raise ValueError("Quiet 不能搭配其他行为")
         if self.primary_action in self.secondary_actions:

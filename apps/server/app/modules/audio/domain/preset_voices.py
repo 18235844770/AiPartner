@@ -10,7 +10,7 @@ from typing import NamedTuple, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.audio.domain.expression import AudioExpression
+from app.modules.audio.domain.expression import AudioExpression, UtteranceTone
 
 _DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "preset_voices.json"
 
@@ -49,6 +49,8 @@ class SpeechSegment(TypedDict):
     pitch: float
 
 _FISH_TONE = {
+    "curious": "interested, gently inquisitive",
+    "playful": "playful, with a smile",
     "joy": "cheerful, with a smile",
     "affection": "affectionate, soft and warm",
     "longing": "wistful, speaking softly",
@@ -59,6 +61,19 @@ _FISH_TONE = {
     "jealousy": "jealous, softly teasing",
     "anger": "angry, firm and controlled",
     "hurt": "hurt, quiet and restrained",
+}
+
+
+_VOLC_TONE = {
+    UtteranceTone.NEUTRAL: "自然平稳，像日常交谈",
+    UtteranceTone.WARM: "温和亲切，语气自然",
+    UtteranceTone.CURIOUS: "带着好奇，语尾轻微上扬",
+    UtteranceTone.PLAYFUL: "轻松俏皮，带一点笑意",
+    UtteranceTone.JOYFUL: "明快愉悦，保持自然音量",
+    UtteranceTone.REASSURING: "柔和舒缓，发音清楚",
+    UtteranceTone.WISTFUL: "语气轻柔，带一点想念",
+    UtteranceTone.FIRM: "坚定清楚，语气平稳",
+    UtteranceTone.SUBDUED: "语气低缓，保留自然停顿",
 }
 
 
@@ -155,15 +170,23 @@ def render_preset_instruction(preset: PresetVoice, expression: AudioExpression) 
         elif expression.pause_style == "long":
             tone += ", unhurried pauses"
         return tone
+    if preset.provider == "volcengine" and expression.utterance_tone is not None:
+        return _VOLC_TONE[expression.utterance_tone]
     instruct = preset.instruct
     if instruct is None:
         return expression.tts_instruction
-    api_emotion = instruct.emotion_map.get(expression.primary_emotion, "neutral") if expression.intensity > 0 else "neutral"
+    emotion = expression.primary_emotion
+    fallback = {"playful": "joy", "curious": "calm"}.get(emotion, emotion)
+    api_emotion = instruct.emotion_map.get(emotion, instruct.emotion_map.get(fallback, "neutral"))
+    if expression.intensity == 0:
+        api_emotion = "neutral"
     return instruct.template.format(scene=instruct.scene, api_emotion=api_emotion)
 
 
 def plan_speech_segments(text: str, preset: PresetVoice, expression: AudioExpression) -> list[SpeechSegment]:
     """Split only where a clear cue changes the delivery, preserving the original words."""
+    if expression.utterance_tone is not None:
+        return []
     instruction = render_preset_instruction(preset, expression)
     pitch = expression.pitch
     base_delivery = (instruction, pitch)

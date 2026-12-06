@@ -24,6 +24,7 @@ from app.modules.dialogue.domain.persona_topic_affinity import (
 )
 from app.modules.dialogue.domain.speech_turn import current_user_text, is_user_closing, proactive_question_count
 from app.modules.memory.domain.retrieval import topic_related
+from app.modules.memory.domain.topic_lifecycle import same_topic
 
 _STALE_EPISODE = timedelta(hours=6)
 _RECENT_USER = timedelta(hours=3)
@@ -74,6 +75,52 @@ def generate_topic_candidates(inp: ProactiveTopicSelectionInput) -> list[Proacti
             )
         )
     return stamped
+
+
+def shortlist_candidates(
+    inp: ProactiveTopicSelectionInput, *, followup: bool = False,
+) -> list[ProactiveTopicCandidate]:
+    followup_blocked = proactive_followup_block(inp) is not None
+    previous_rejected, _ = _closing_state(inp, _aware(inp.now))
+    lifecycle = (inp.working_memory or {}).get("topic_states") or []
+    ranked: list[tuple[float, ProactiveTopicCandidate]] = []
+    for item in generate_topic_candidates(inp):
+        if not _candidate_allowed(item, inp, followup_blocked, previous_rejected):
+            continue
+        if followup and any(
+            same_topic(item.topic or "", str(log.get("topic_label") or ""))
+            for log in inp.recent_proactive_outreach[:2]
+        ):
+            continue
+        if followup and item.source in {
+            ProactiveTopicSource.PREVIOUS_CONTEXT, ProactiveTopicSource.MEMORY_RECALL,
+            ProactiveTopicSource.ATTENTION_TOPICS,
+        }:
+            continue
+        status = next((
+            row.get("status") for row in reversed(lifecycle)
+            if isinstance(row, dict) and same_topic(str(row.get("summary") or ""), item.topic or "")
+        ), None)
+        if status in {"closed", "rejected", "archived"}:
+            continue
+        ranked.append((_score(item, inp) - (0.25 if status == "dormant" else 0), item))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    shortlist: list[ProactiveTopicCandidate] = []
+    for _, item in ranked:
+        if any(same_topic(item.topic or "", kept.topic or "") for kept in shortlist):
+            continue
+        shortlist.append(item)
+        if len(shortlist) == 12:
+            break
+    if not shortlist:
+        shortlist.append(ProactiveTopicCandidate(
+            candidate_id="social_fallback", source=ProactiveTopicSource.SOCIAL_PING,
+            created_at=inp.now, expression_intent=ExpressionIntent.CASUAL_GREETING,
+            relevance=0.0, freshness=1.0, personality_fit=0.5, emotional_fit=0.5,
+            conversational_value=0.5, repetition_penalty=0.0,
+            suggested_primary_action=DialogueAction.SHARE, topic_transition=TopicTransition.NONE,
+        ))
+    return shortlist
 
 
 def select_proactive_topic(
@@ -151,10 +198,8 @@ def proactive_repeat_block(
     hits = 0
     for raw in inp.recent_proactive_outreach:
         log = _coerce_outreach(raw)
-        if log.selected_source != source.value:
-            continue
         label = (log.topic_label or "").strip()
-        if not label or label != needle:
+        if not same_topic(label, needle):
             continue
         if log.created_at is not None and log.created_at < since:
             continue
