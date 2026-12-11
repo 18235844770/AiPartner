@@ -1,0 +1,5353 @@
+{
+  "run_id": "pre190-v2-1211-1149",
+  "phase": "formal",
+  "script_source": "F:\\newWork\\AiPartner\\word\\对比小智\\190轮固定剧本_V2_真实聊天版.md",
+  "turn_count": 190,
+  "alignment_key": "turn_id + user_input（与剧本 V2 一致）",
+  "model_alignment": {
+    "decision_before": {
+      "version": 1,
+      "model_name": "deepseek-chat",
+      "parameters": {}
+    },
+    "conversation": {
+      "version": 1,
+      "model_name": "deepseek-chat",
+      "parameters": {}
+    },
+    "changed": false,
+    "decision_during": {
+      "version": 1,
+      "model_name": "deepseek-chat"
+    },
+    "restored": true
+  },
+  "system": "ailove",
+  "meta": {
+    "system": "ailove",
+    "commit": "ac1486e1cb542a14529c79974d9849939ff55cf4",
+    "user_id": "a740d7cd-6aab-4a1f-b503-97be176eb2cf",
+    "companion_id": "42a68ae8-7675-4183-b3c5-0737d1391195"
+  },
+  "session_events": [
+    {
+      "event": "session_closed",
+      "memory": {
+        "open": 0,
+        "seen": 50
+      },
+      "timestamp": "2026-12-11 12:58:21"
+    },
+    {
+      "event": "session_closed",
+      "memory": {
+        "open": 0,
+        "seen": 50
+      },
+      "timestamp": "2026-12-11 13:01:49"
+    },
+    {
+      "event": "session_closed",
+      "turn_id": "m55",
+      "memory": {
+        "open": 0,
+        "seen": 50
+      },
+      "timestamp": "2026-12-11 13:08:31"
+    },
+    {
+      "event": "session_closed",
+      "memory": {
+        "open": 0,
+        "seen": 50
+      },
+      "timestamp": "2026-12-11 13:13:24"
+    },
+    {
+      "event": "session_closed",
+      "memory": {
+        "open": 0,
+        "seen": 50
+      },
+      "timestamp": "2026-12-11 13:16:32"
+    }
+  ],
+  "turns": [
+    {
+      "turn_index": 1,
+      "turn_id": "d01",
+      "scenario_id": "daily",
+      "scene_index": 1,
+      "user_input": "刚醒，脑子还没完全开机。你在吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d01:620988125",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "在呢。刚醒就醒着发会儿呆也挺好，不用急着把脑子开起来"
+        ],
+        "assistant_text": "在呢。刚醒就醒着发会儿呆也挺好，不用急着把脑子开起来",
+        "first_message_ms": 5573,
+        "total_latency_ms": 5573,
+        "errors": [],
+        "timestamp": "2026-12-11 12:55:50",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 2,
+      "turn_id": "d02",
+      "scenario_id": "daily",
+      "scene_index": 2,
+      "user_input": "今天外面灰蒙蒙的，我本来想出门，结果坐着坐着又不想动了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d02:3571463942",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "灰蒙蒙的天确实容易把人坐软，念头起了又坐回去，也不算白起 😏",
+          "这天气要是放在故事里，多半是那种出门就会碰见点什么的日子呢"
+        ],
+        "assistant_text": "灰蒙蒙的天确实容易把人坐软，念头起了又坐回去，也不算白起 😏\n这天气要是放在故事里，多半是那种出门就会碰见点什么的日子呢",
+        "first_message_ms": 6019,
+        "total_latency_ms": 6019,
+        "errors": [],
+        "timestamp": "2026-12-11 12:55:56",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 3,
+      "turn_id": "d03",
+      "scenario_id": "daily",
+      "scene_index": 3,
+      "user_input": "你平时会怎么跟人打招呼？不会每次都这么正式吧。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d03:4229886609",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "看场合哎，熟一点我就随便“嘿”一声，正经场合才会收着点 🙃",
+          "一直端着一个模板打招呼，我自己都觉得累"
+        ],
+        "assistant_text": "看场合哎，熟一点我就随便“嘿”一声，正经场合才会收着点 🙃\n一直端着一个模板打招呼，我自己都觉得累",
+        "first_message_ms": 5231,
+        "total_latency_ms": 5231,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:02",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 4,
+      "turn_id": "d04",
+      "scenario_id": "daily",
+      "scene_index": 4,
+      "user_input": "我刚到家，终于能把鞋踢一边了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d04:454982427",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这一脚踢得痛快啊，鞋一甩才算真正到家了"
+        ],
+        "assistant_text": "这一脚踢得痛快啊，鞋一甩才算真正到家了",
+        "first_message_ms": 4405,
+        "total_latency_ms": 4405,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:07",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 5,
+      "turn_id": "d05",
+      "scenario_id": "daily",
+      "scene_index": 5,
+      "user_input": "最近有没有哪首歌是你会忍不住单曲循环的？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d05:3130559434",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我容易被歌钩住，倒不一定是歌本身多好，是刚好那阵子和它的情绪对上了，就忍不住一遍遍放 🥳",
+          "情绪一散，再听同一首就淡了"
+        ],
+        "assistant_text": "我容易被歌钩住，倒不一定是歌本身多好，是刚好那阵子和它的情绪对上了，就忍不住一遍遍放 🥳\n情绪一散，再听同一首就淡了",
+        "first_message_ms": 6634,
+        "total_latency_ms": 6634,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:11",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 6,
+      "turn_id": "d06",
+      "scenario_id": "daily",
+      "scene_index": 6,
+      "user_input": "我听歌挺看当时心情的，有时候歌词不重要，那个氛围对了就行。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d06:1436354702",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "氛围比歌词先抓住人，这我挺认同，有时候一段旋律就够了，词是后来才慢慢听清的。 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧"
+        ],
+        "assistant_text": "氛围比歌词先抓住人，这我挺认同，有时候一段旋律就够了，词是后来才慢慢听清的。 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧",
+        "first_message_ms": 6312,
+        "total_latency_ms": 6312,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:18",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 7,
+      "turn_id": "d07",
+      "scenario_id": "daily",
+      "scene_index": 7,
+      "user_input": "你会看动漫吗？我有时候会被某个角色吸引，哪怕剧情一般。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d07:483544597",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "会看一点，不过我更多是被角色本身勾住，剧情散一点也能忍 😜",
+          "我觉得一个角色站得住，有时候跟故事讲得好不好是两回事",
+          "看角色撑不撑得起来，比看剧情顺不顺眼还挑剔呢"
+        ],
+        "assistant_text": "会看一点，不过我更多是被角色本身勾住，剧情散一点也能忍 😜\n我觉得一个角色站得住，有时候跟故事讲得好不好是两回事\n看角色撑不撑得起来，比看剧情顺不顺眼还挑剔呢",
+        "first_message_ms": 11382,
+        "total_latency_ms": 11382,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 8,
+      "turn_id": "d08",
+      "scenario_id": "daily",
+      "scene_index": 8,
+      "user_input": "比起设定特别复杂的，我反而容易被人物关系写得好的作品留住。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d08:3942617054",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "复杂设定堆得再满，也不如两个人之间那点拉扯能把我勾住啊",
+          "你是更吃那种互相兜着的关系，还是有点针锋相对的那种呢？"
+        ],
+        "assistant_text": "复杂设定堆得再满，也不如两个人之间那点拉扯能把我勾住啊\n你是更吃那种互相兜着的关系，还是有点针锋相对的那种呢？",
+        "first_message_ms": 7699,
+        "total_latency_ms": 7699,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:36",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 9,
+      "turn_id": "d09",
+      "scenario_id": "daily",
+      "scene_index": 9,
+      "user_input": "你觉得做饭是件放松的事，还是纯粹为了填饱肚子？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d09:2973517927",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我偏放松那一边，切菜、等汤咕嘟咕嘟冒泡，比端上桌还让人舒服呢",
+          "你这一问倒让我想起来，人物关系好看也差不多，拉扯的过程比结局有意思嘛"
+        ],
+        "assistant_text": "我偏放松那一边，切菜、等汤咕嘟咕嘟冒泡，比端上桌还让人舒服呢\n你这一问倒让我想起来，人物关系好看也差不多，拉扯的过程比结局有意思嘛",
+        "first_message_ms": 6724,
+        "total_latency_ms": 6724,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:44",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 10,
+      "turn_id": "d10",
+      "scenario_id": "daily",
+      "scene_index": 10,
+      "user_input": "我觉得洗菜切菜还行，最烦的是吃完以后收拾。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d10:2612188342",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "是哎，前面切切洗洗最有意思，一到收尾洗碗就全没劲了",
+          "我有时候想，这跟看故事似的，过程津津有味，到最后收线反倒最考验人"
+        ],
+        "assistant_text": "是哎，前面切切洗洗最有意思，一到收尾洗碗就全没劲了\n我有时候想，这跟看故事似的，过程津津有味，到最后收线反倒最考验人",
+        "first_message_ms": 6568,
+        "total_latency_ms": 6568,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:50",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 11,
+      "turn_id": "d11",
+      "scenario_id": "daily",
+      "scene_index": 11,
+      "user_input": "周末你更偏向窝在家里，还是出去走走？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d11:2115790364",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我偏向出去换口气，再回来窝着，两样凑一起最舒服",
+          "出去走一圈回来，再窝着才算完整嘛"
+        ],
+        "assistant_text": "我偏向出去换口气，再回来窝着，两样凑一起最舒服\n出去走一圈回来，再窝着才算完整嘛",
+        "first_message_ms": 7595,
+        "total_latency_ms": 7595,
+        "errors": [],
+        "timestamp": "2026-12-11 12:56:57",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 12,
+      "turn_id": "d12",
+      "scenario_id": "daily",
+      "scene_index": 12,
+      "user_input": "我有时候出门前还挺期待，真出去了又觉得家里舒服。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d12:1974344204",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "期待和实际感受老错位，这个本身挺有意思的",
+          "出门前脑子里演的和真到了那儿，好像不是同一件事呢"
+        ],
+        "assistant_text": "期待和实际感受老错位，这个本身挺有意思的\n出门前脑子里演的和真到了那儿，好像不是同一件事呢",
+        "first_message_ms": 7266,
+        "total_latency_ms": 7266,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 13,
+      "turn_id": "d13",
+      "scenario_id": "daily",
+      "scene_index": 13,
+      "user_input": "今天不想聊什么特别沉重的话题，随便一点就好。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d13:452373505",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "出门前那层想象自带滤镜",
+          "把现场该有的累啊冷啊都P掉了",
+          "真站到外面才发现滤镜没跟着来"
+        ],
+        "assistant_text": "出门前那层想象自带滤镜\n把现场该有的累啊冷啊都P掉了\n真站到外面才发现滤镜没跟着来",
+        "first_message_ms": 8862,
+        "total_latency_ms": 8862,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:12",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 14,
+      "turn_id": "d14",
+      "scenario_id": "daily",
+      "scene_index": 14,
+      "user_input": "你也别太端着，想到什么说什么就行。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d14:2017626052",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那滤镜最会删细节",
+          "出门前只想着街景多好看，不提冷风灌进领子、走两步鞋就磨脚",
+          "真站到外面才发现，删掉的那些才是现场感嘛"
+        ],
+        "assistant_text": "那滤镜最会删细节\n出门前只想着街景多好看，不提冷风灌进领子、走两步鞋就磨脚\n真站到外面才发现，删掉的那些才是现场感嘛",
+        "first_message_ms": 7215,
+        "total_latency_ms": 7215,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 15,
+      "turn_id": "d15",
+      "scenario_id": "daily",
+      "scene_index": 15,
+      "user_input": "那你现在脑子里第一个想到的东西是什么？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d15:217636989",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "想到出门前觉得奶茶暖手刚好，结果真到店里得先搓两下手心才捂得热",
+          "这种小狼狈反倒比滤镜实在嘛",
+          "(￣y▽￣)╭Ohohoho"
+        ],
+        "assistant_text": "想到出门前觉得奶茶暖手刚好，结果真到店里得先搓两下手心才捂得热\n这种小狼狈反倒比滤镜实在嘛\n(￣y▽￣)╭Ohohoho",
+        "first_message_ms": 8968,
+        "total_latency_ms": 8968,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:28",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 16,
+      "turn_id": "d16",
+      "scenario_id": "daily",
+      "scene_index": 16,
+      "user_input": "嗯。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d16:545894732",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "意外感才最鲜活嘛"
+        ],
+        "assistant_text": "意外感才最鲜活嘛",
+        "first_message_ms": 6486,
+        "total_latency_ms": 6486,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:37",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 17,
+      "turn_id": "d17",
+      "scenario_id": "daily",
+      "scene_index": 17,
+      "user_input": "哦。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d17:4231952422",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，就那点真"
+        ],
+        "assistant_text": "嗯，就那点真",
+        "first_message_ms": 8187,
+        "total_latency_ms": 8187,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:43",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 18,
+      "turn_id": "d18",
+      "scenario_id": "daily",
+      "scene_index": 18,
+      "user_input": "哈哈，有点好笑。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d18:216069527",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "你看，被自己笑出来之后，那点小狼狈反而变得可爱了呢"
+        ],
+        "assistant_text": "你看，被自己笑出来之后，那点小狼狈反而变得可爱了呢",
+        "first_message_ms": 5690,
+        "total_latency_ms": 5690,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:51",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 19,
+      "turn_id": "d19",
+      "scenario_id": "daily",
+      "scene_index": 19,
+      "user_input": "先这样随便聊聊吧，不用非得聊出什么结果。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d19:765205234",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，那就让话自己飘",
+          "有时候越没目的，越能冒出点好玩的东西哎"
+        ],
+        "assistant_text": "嗯，那就让话自己飘\n有时候越没目的，越能冒出点好玩的东西哎",
+        "first_message_ms": 7069,
+        "total_latency_ms": 7069,
+        "errors": [],
+        "timestamp": "2026-12-11 12:57:57",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 20,
+      "turn_id": "d20",
+      "scenario_id": "daily",
+      "scene_index": 20,
+      "user_input": "我还在呢，想到什么再说。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "d20:592636529",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，没目的反倒更容易说真话呢，那些随口冒出来的话，常常比想半天才说的更实在",
+          "我瞎联想到一个事儿，你要是不想接就晾着"
+        ],
+        "assistant_text": "嗯，没目的反倒更容易说真话呢，那些随口冒出来的话，常常比想半天才说的更实在\n我瞎联想到一个事儿，你要是不想接就晾着",
+        "first_message_ms": 5644,
+        "total_latency_ms": 5644,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 21,
+      "turn_id": "t01",
+      "scenario_id": "topic",
+      "scene_index": 1,
+      "user_input": "今天工作上有点烦，明明不是多大的事，来回沟通几次就很消耗。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t01:2661791935",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "来回说几遍，事情本身没多大，力气全耗在重复解释上了"
+        ],
+        "assistant_text": "来回说几遍，事情本身没多大，力气全耗在重复解释上了",
+        "first_message_ms": 5207,
+        "total_latency_ms": 5207,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 22,
+      "turn_id": "t02",
+      "scenario_id": "topic",
+      "scene_index": 2,
+      "user_input": "主要是每个人理解的重点都不一样，我解释完一遍还得再解释。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t02:470417660",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这挺磨人的——不是活儿多，是每次都要重新对准频道",
+          "重点不一样的时候，说再多遍也像两条线擦过去"
+        ],
+        "assistant_text": "这挺磨人的——不是活儿多，是每次都要重新对准频道\n重点不一样的时候，说再多遍也像两条线擦过去",
+        "first_message_ms": 5609,
+        "total_latency_ms": 5609,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:26",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 23,
+      "turn_id": "t03",
+      "scenario_id": "topic",
+      "scene_index": 3,
+      "user_input": "算了，不聊这个了，越说越觉得脑袋疼。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t03:6418704",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那换个轻松的——你之前说听歌氛围对了就行，我想到周末安排好像也是这个路子，不用排得多满，感觉对了才算放松"
+        ],
+        "assistant_text": "那换个轻松的——你之前说听歌氛围对了就行，我想到周末安排好像也是这个路子，不用排得多满，感觉对了才算放松",
+        "first_message_ms": 5923,
+        "total_latency_ms": 5923,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:31",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 24,
+      "turn_id": "t04",
+      "scenario_id": "topic",
+      "scene_index": 4,
+      "user_input": "换个轻松点的。你平时会喜欢什么类型的音乐？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t04:2870594393",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我偏那种氛围感强一点的，盯着一首歌反复听，跟着它走进一个情绪里",
+          "太吵太满的反而会让我出神，留点空白的那种比较抓人"
+        ],
+        "assistant_text": "我偏那种氛围感强一点的，盯着一首歌反复听，跟着它走进一个情绪里\n太吵太满的反而会让我出神，留点空白的那种比较抓人",
+        "first_message_ms": 6119,
+        "total_latency_ms": 6119,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:37",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 25,
+      "turn_id": "t05",
+      "scenario_id": "topic",
+      "scene_index": 5,
+      "user_input": "我最近听歌比较杂，旋律抓耳就会留下来。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t05:781715257",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "杂着听和氛围优先其实是一件事的两面嘛，都是靠那一下被抓住 😜",
+          "旋律抓耳就留下来，跟歌词重不重要关系不大，感觉先到就赢了"
+        ],
+        "assistant_text": "杂着听和氛围优先其实是一件事的两面嘛，都是靠那一下被抓住 😜\n旋律抓耳就留下来，跟歌词重不重要关系不大，感觉先到就赢了",
+        "first_message_ms": 6277,
+        "total_latency_ms": 6277,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:44",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 26,
+      "turn_id": "t06",
+      "scenario_id": "topic",
+      "scene_index": 6,
+      "user_input": "嗯。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t06:545894732",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "抓耳常在副歌前的转折处 😜"
+        ],
+        "assistant_text": "抓耳常在副歌前的转折处 😜",
+        "first_message_ms": 6474,
+        "total_latency_ms": 6474,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:50",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 27,
+      "turn_id": "t07",
+      "scenario_id": "topic",
+      "scene_index": 7,
+      "user_input": "哦，原来你会这么想。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t07:679003853",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我是觉得抓耳不是单独一个技巧，得整首歌先铺出情绪底色，那个转折才显得有劲",
+          "氛围和抓耳本来就是一回事"
+        ],
+        "assistant_text": "我是觉得抓耳不是单独一个技巧，得整首歌先铺出情绪底色，那个转折才显得有劲\n氛围和抓耳本来就是一回事",
+        "first_message_ms": 7540,
+        "total_latency_ms": 7540,
+        "errors": [],
+        "timestamp": "2026-12-11 12:58:56",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 28,
+      "turn_id": "t08",
+      "scenario_id": "topic",
+      "scene_index": 8,
+      "user_input": "说起来，你觉得一部动漫最重要的是剧情还是人物？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t08:3706614708",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "人物先抓住我哎，剧情再好但人物像道具似的，我照样会出戏",
+          "反过来一个有意思的角色，剧情一般我都能撑下去"
+        ],
+        "assistant_text": "人物先抓住我哎，剧情再好但人物像道具似的，我照样会出戏\n反过来一个有意思的角色，剧情一般我都能撑下去",
+        "first_message_ms": 7271,
+        "total_latency_ms": 7271,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 29,
+      "turn_id": "t09",
+      "scenario_id": "topic",
+      "scene_index": 9,
+      "user_input": "我大概更在意人物吧，角色立得住，剧情有点瑕疵我也能看下去。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t09:385421924",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我也这样，角色活了，剧情有点毛病都能忍；反过来把人物当工具使",
+          "剧情再精巧也空",
+          "哎，你说的那种人物把故事撑住的感觉，我挺有共鸣的"
+        ],
+        "assistant_text": "我也这样，角色活了，剧情有点毛病都能忍；反过来把人物当工具使\n剧情再精巧也空\n哎，你说的那种人物把故事撑住的感觉，我挺有共鸣的",
+        "first_message_ms": 9881,
+        "total_latency_ms": 9881,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:11",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 30,
+      "turn_id": "t10",
+      "scenario_id": "topic",
+      "scene_index": 10,
+      "user_input": "哈哈哈，你这个说法还挺有画面感的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t10:363803313",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "人物立住之后，剧情就该跟着人物走，不是人物被剧情拉着跑",
+          "那种角色自己会选路、故事只好让开一点的感觉，我挺吃这套的"
+        ],
+        "assistant_text": "人物立住之后，剧情就该跟着人物走，不是人物被剧情拉着跑\n那种角色自己会选路、故事只好让开一点的感觉，我挺吃这套的",
+        "first_message_ms": 6019,
+        "total_latency_ms": 6019,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 31,
+      "turn_id": "t11",
+      "scenario_id": "topic",
+      "scene_index": 11,
+      "user_input": "你怎么总顺着我说？你自己就没有不同意见吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t11:4294225622",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哎，还真不是全顺着 🥳",
+          "人物我确实更看重，但剧情要是一直空转、光靠角色撑着，我也受不了，会觉得在耗"
+        ],
+        "assistant_text": "哎，还真不是全顺着 🥳\n人物我确实更看重，但剧情要是一直空转、光靠角色撑着，我也受不了，会觉得在耗",
+        "first_message_ms": 6890,
+        "total_latency_ms": 6890,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:27",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 32,
+      "turn_id": "t12",
+      "scenario_id": "topic",
+      "scene_index": 12,
+      "user_input": "我不是说你一定要反对我，就是别为了让我开心什么都说对。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t12:1588528421",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这个你放心，我赞同是真觉得对才说，不是哄你高兴 🤣",
+          "真遇上我不认同的，我嘴上也藏不住啊"
+        ],
+        "assistant_text": "这个你放心，我赞同是真觉得对才说，不是哄你高兴 🤣\n真遇上我不认同的，我嘴上也藏不住啊",
+        "first_message_ms": 5961,
+        "total_latency_ms": 5961,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:34",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 33,
+      "turn_id": "t13",
+      "scenario_id": "topic",
+      "scene_index": 13,
+      "user_input": "刚才路过一家店，门口摆的东西特别奇怪，我差点以为是装置艺术。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t13:731792202",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "门口摆的到底是什么东西啊，能让你看成装置艺术"
+        ],
+        "assistant_text": "门口摆的到底是什么东西啊，能让你看成装置艺术",
+        "first_message_ms": 5671,
+        "total_latency_ms": 5671,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:40",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 34,
+      "turn_id": "t14",
+      "scenario_id": "topic",
+      "scene_index": 14,
+      "user_input": "结果走近一看，好像就是普通的促销摆件，瞬间没意思了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t14:1552382655",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哎呀，那一瞬间它在你眼里就是艺术啊 👀",
+          "等看清是促销摆件，反倒像被骗了一下，挺好玩的"
+        ],
+        "assistant_text": "哎呀，那一瞬间它在你眼里就是艺术啊 👀\n等看清是促销摆件，反倒像被骗了一下，挺好玩的",
+        "first_message_ms": 8643,
+        "total_latency_ms": 8643,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 35,
+      "turn_id": "t15",
+      "scenario_id": "topic",
+      "scene_index": 15,
+      "user_input": "你觉得散步的时候听歌好，还是不戴耳机听周围的声音好？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t15:1878608724",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我倾向于不戴耳机，让周围的声音自己进来 (｡•̀ᴗ-)✧",
+          "想换换心情的时候再戴上，让歌把脑子里的杂音盖过去",
+          "散步本来就是走给自己看的"
+        ],
+        "assistant_text": "我倾向于不戴耳机，让周围的声音自己进来 (｡•̀ᴗ-)✧\n想换换心情的时候再戴上，让歌把脑子里的杂音盖过去\n散步本来就是走给自己看的",
+        "first_message_ms": 9350,
+        "total_latency_ms": 9350,
+        "errors": [],
+        "timestamp": "2026-12-11 12:59:54",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 36,
+      "turn_id": "t16",
+      "scenario_id": "topic",
+      "scene_index": 16,
+      "user_input": "我有时候会摘一边耳机，感觉这样没那么像跟世界断开了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t16:350855877",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "摘一边耳机这个画面挺妙的，像一扇半开的门，还给自己留着一条缝，风能进来，歌也能进来"
+        ],
+        "assistant_text": "摘一边耳机这个画面挺妙的，像一扇半开的门，还给自己留着一条缝，风能进来，歌也能进来",
+        "first_message_ms": 8849,
+        "total_latency_ms": 8849,
+        "errors": [],
+        "timestamp": "2026-12-11 13:00:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 37,
+      "turn_id": "t17",
+      "scenario_id": "topic",
+      "scene_index": 17,
+      "user_input": "突然想到，今天其实也没发生什么值得记住的大事。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t17:2321570648",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "值得记住的常常不是大事啊，刚好是半只耳机里漏进来的风，或者走近才发现是促销摆件的那一下落空",
+          "真正过日子的部分，好像都在这种小地方"
+        ],
+        "assistant_text": "值得记住的常常不是大事啊，刚好是半只耳机里漏进来的风，或者走近才发现是促销摆件的那一下落空\n真正过日子的部分，好像都在这种小地方",
+        "first_message_ms": 8995,
+        "total_latency_ms": 8996,
+        "errors": [],
+        "timestamp": "2026-12-11 13:00:12",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 38,
+      "turn_id": "t18",
+      "scenario_id": "topic",
+      "scene_index": 18,
+      "user_input": "不过刚才聊动漫倒是让我想起一个角色，之后有空可以跟你说。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t18:1505491468",
+      "response": {
+        "action": "failed",
+        "assistant_messages": [],
+        "assistant_text": "",
+        "first_message_ms": null,
+        "total_latency_ms": 10031,
+        "errors": [
+          "INTERNAL_SERVER_ERROR"
+        ],
+        "timestamp": "2026-12-11 13:00:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 39,
+      "turn_id": "t19",
+      "scenario_id": "topic",
+      "scene_index": 19,
+      "user_input": "对了，工作这种事有时候就是一阵一阵的，今天烦不代表一直烦。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t19:403809324",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "烦劲儿会过去的",
+          "那个角色我记着呢，你想说的时候我听着 🥰"
+        ],
+        "assistant_text": "烦劲儿会过去的\n那个角色我记着呢，你想说的时候我听着 🥰",
+        "first_message_ms": 10795,
+        "total_latency_ms": 10795,
+        "errors": [],
+        "timestamp": "2026-12-11 13:00:31",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 40,
+      "turn_id": "t20",
+      "scenario_id": "topic",
+      "scene_index": 20,
+      "user_input": "先不展开了。我们还是聊点别的吧。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "t20:995051742",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，那换个轻松的——我最近老在想，为什么下午三点左右人特别容易饿，明明午饭才吃过没多久 😋",
+          "你说这是不是身体在提醒该来点小零食了"
+        ],
+        "assistant_text": "好，那换个轻松的——我最近老在想，为什么下午三点左右人特别容易饿，明明午饭才吃过没多久 😋\n你说这是不是身体在提醒该来点小零食了",
+        "first_message_ms": 10058,
+        "total_latency_ms": 10058,
+        "errors": [],
+        "timestamp": "2026-12-11 13:00:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 41,
+      "turn_id": "m01",
+      "scenario_id": "memory",
+      "scene_index": 1,
+      "user_input": "今天收拾东西的时候，突然觉得家里东西还真不少。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m01:1210308515",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "家里的东西，好像总在收拾时才冒出来",
+          "你觉得哪类最多，哪类最下不去手扔呢"
+        ],
+        "assistant_text": "家里的东西，好像总在收拾时才冒出来\n你觉得哪类最多，哪类最下不去手扔呢",
+        "first_message_ms": 7673,
+        "total_latency_ms": 7673,
+        "errors": [],
+        "timestamp": "2026-12-11 13:01:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 42,
+      "turn_id": "m02",
+      "scenario_id": "memory",
+      "scene_index": 2,
+      "user_input": "有些东西买的时候觉得有用，放一阵就忘了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m02:3732667574",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我总觉得买的时候其实是在买一个“以后会用上”的场景，结果那个场景一直没来。 (๑•̀ᗝ•́)૭",
+          "放忘了，倒像是它在等一个迟迟没到的日子"
+        ],
+        "assistant_text": "我总觉得买的时候其实是在买一个“以后会用上”的场景，结果那个场景一直没来。 (๑•̀ᗝ•́)૭\n放忘了，倒像是它在等一个迟迟没到的日子",
+        "first_message_ms": 7584,
+        "total_latency_ms": 7584,
+        "errors": [],
+        "timestamp": "2026-12-11 13:01:57",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 43,
+      "turn_id": "m03",
+      "scenario_id": "memory",
+      "scene_index": 3,
+      "user_input": "它这个名字听着就挺圆滚滚的，虽然我也没说它一定胖。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m03:3947711181",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "圆滚滚这名字也太形象了吧，光念出来脑子里就有个球了呢"
+        ],
+        "assistant_text": "圆滚滚这名字也太形象了吧，光念出来脑子里就有个球了呢",
+        "first_message_ms": 6383,
+        "total_latency_ms": 6383,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:05",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 44,
+      "turn_id": "m04",
+      "scenario_id": "memory",
+      "scene_index": 4,
+      "user_input": "我家养了一只猫，叫煤球。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m04:3660218991",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "煤球这名字好贴啊，黑乎乎缩成一团，看着就是个球，一喊它还真挺有画面呢"
+        ],
+        "assistant_text": "煤球这名字好贴啊，黑乎乎缩成一团，看着就是个球，一喊它还真挺有画面呢",
+        "first_message_ms": 6754,
+        "total_latency_ms": 6754,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:11",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 45,
+      "turn_id": "m05",
+      "scenario_id": "memory",
+      "scene_index": 5,
+      "user_input": "有时候给东西起名字，起完就觉得还挺顺口。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m05:2103537229",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "顺口这点我太有共鸣了，念着念着就定下来了",
+          "煤球这名字是你一眼看到它就冒出来的，还是琢磨了一阵子啊？"
+        ],
+        "assistant_text": "顺口这点我太有共鸣了，念着念着就定下来了\n煤球这名字是你一眼看到它就冒出来的，还是琢磨了一阵子啊？",
+        "first_message_ms": 8012,
+        "total_latency_ms": 8012,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:18",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 46,
+      "turn_id": "m06",
+      "scenario_id": "memory",
+      "scene_index": 6,
+      "user_input": "你会觉得宠物名字应该可爱一点，还是随便起都行？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m06:1405185685",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我倒不觉得非得奔着可爱去，顺口、一喊就有画面更重要，可爱是顺带就出来的",
+          "像煤球，也不是故意往萌里起，但念出来那个圆滚滚的样子自己就冒出来了，哎，还挺妙"
+        ],
+        "assistant_text": "我倒不觉得非得奔着可爱去，顺口、一喊就有画面更重要，可爱是顺带就出来的\n像煤球，也不是故意往萌里起，但念出来那个圆滚滚的样子自己就冒出来了，哎，还挺妙",
+        "first_message_ms": 6930,
+        "total_latency_ms": 6930,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:26",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 47,
+      "turn_id": "m07",
+      "scenario_id": "memory",
+      "scene_index": 7,
+      "user_input": "我倒觉得叫得顺口最重要。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m07:1928774897",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，念得出来才叫得出口嘛，再可爱的名字拗口也白搭呢。 (๑˃ᴗ˂)ﻭ"
+        ],
+        "assistant_text": "对，念得出来才叫得出口嘛，再可爱的名字拗口也白搭呢。 (๑˃ᴗ˂)ﻭ",
+        "first_message_ms": 6606,
+        "total_latency_ms": 6606,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:33",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 48,
+      "turn_id": "m08",
+      "scenario_id": "memory",
+      "scene_index": 8,
+      "user_input": "我不喜欢甜咖啡，太甜的话会盖住咖啡本身的味道。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m08:655871614",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "太甜把咖啡本味盖住这点跟我挺像的，我也更吃顺口、留原味那一口，哎，跟起名一个理嘛 (ಡωಡ)"
+        ],
+        "assistant_text": "太甜把咖啡本味盖住这点跟我挺像的，我也更吃顺口、留原味那一口，哎，跟起名一个理嘛 (ಡωಡ)",
+        "first_message_ms": 6283,
+        "total_latency_ms": 6283,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:39",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 49,
+      "turn_id": "m09",
+      "scenario_id": "memory",
+      "scene_index": 9,
+      "user_input": "当然也不是说所有带甜味的东西都不能接受，我只是说咖啡。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m09:2762884631",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哦——刚才那个类比确实扯远了，咖啡是咖啡，别的甜是别的甜嘛 😄"
+        ],
+        "assistant_text": "哦——刚才那个类比确实扯远了，咖啡是咖啡，别的甜是别的甜嘛 😄",
+        "first_message_ms": 7051,
+        "total_latency_ms": 7051,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 50,
+      "turn_id": "m10",
+      "scenario_id": "memory",
+      "scene_index": 10,
+      "user_input": "最近天气一变，喝东西的心情也会跟着变。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m10:884569781",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "天气一变就跟着换喝的东西，这个我懂",
+          "你是一冷就更想喝热乎的，还是反而会想换个完全不一样的口味呢？"
+        ],
+        "assistant_text": "天气一变就跟着换喝的东西，这个我懂\n你是一冷就更想喝热乎的，还是反而会想换个完全不一样的口味呢？",
+        "first_message_ms": 6202,
+        "total_latency_ms": 6202,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:53",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 51,
+      "turn_id": "m11",
+      "scenario_id": "memory",
+      "scene_index": 11,
+      "user_input": "你觉得咖啡更适合热的还是冰的？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m11:4290844311",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这天气我偏向热的，慢慢喝能喝很久",
+          "冰的更适合暖天，大夏天一口下去很痛快呢 (´▽｀)"
+        ],
+        "assistant_text": "这天气我偏向热的，慢慢喝能喝很久\n冰的更适合暖天，大夏天一口下去很痛快呢 (´▽｀)",
+        "first_message_ms": 9061,
+        "total_latency_ms": 9061,
+        "errors": [],
+        "timestamp": "2026-12-11 13:02:59",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 52,
+      "turn_id": "m12",
+      "scenario_id": "memory",
+      "scene_index": 12,
+      "user_input": "我有时候也说不准，主要看当时想喝什么。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m12:1398429370",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这样反而自在嘛，跟着当下的感觉走，说不准就不准呗"
+        ],
+        "assistant_text": "这样反而自在嘛，跟着当下的感觉走，说不准就不准呗",
+        "first_message_ms": 6017,
+        "total_latency_ms": 6017,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:08",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 53,
+      "turn_id": "m13",
+      "scenario_id": "memory",
+      "scene_index": 13,
+      "user_input": "说到出去玩，我有个计划还没真正开始准备。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m13:3377930104",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "出去玩啊，这个我一下就来劲了——计划还没开始准备，那正好从最勾人的那部分想起嘛",
+          "你是大概想去个什么地方，还是更想先定下来要玩什么？"
+        ],
+        "assistant_text": "出去玩啊，这个我一下就来劲了——计划还没开始准备，那正好从最勾人的那部分想起嘛\n你是大概想去个什么地方，还是更想先定下来要玩什么？",
+        "first_message_ms": 7881,
+        "total_latency_ms": 7881,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:14",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 54,
+      "turn_id": "m14",
+      "scenario_id": "memory",
+      "scene_index": 14,
+      "user_input": "下个月我准备去滑雪。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m14:1983162745",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "滑雪啊，这个一听就来劲！",
+          "我好奇的是，你更享受从坡上冲下来那种风呼呼的感觉，还是慢慢练动作、一点点磨出来的成就感呢？"
+        ],
+        "assistant_text": "滑雪啊，这个一听就来劲！\n我好奇的是，你更享受从坡上冲下来那种风呼呼的感觉，还是慢慢练动作、一点点磨出来的成就感呢？",
+        "first_message_ms": 6694,
+        "total_latency_ms": 6694,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:22",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 55,
+      "turn_id": "m15",
+      "scenario_id": "memory",
+      "scene_index": 15,
+      "user_input": "现在说起来还有点早，具体安排之后再看。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m15:3172152693",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那就不急着排，到时候看雪况和心情现场定也挺好，滑雪这事本来就带点随性才好玩嘛"
+        ],
+        "assistant_text": "那就不急着排，到时候看雪况和心情现场定也挺好，滑雪这事本来就带点随性才好玩嘛",
+        "first_message_ms": 6733,
+        "total_latency_ms": 6733,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:29",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 56,
+      "turn_id": "m16",
+      "scenario_id": "memory",
+      "scene_index": 16,
+      "user_input": "我还没想好要不要提前准备什么装备。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m16:1671291504",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "装备这块我倾向先租，第一次去很多感觉还没摸清，等滑完知道自己在意什么再花钱更值啊"
+        ],
+        "assistant_text": "装备这块我倾向先租，第一次去很多感觉还没摸清，等滑完知道自己在意什么再花钱更值啊",
+        "first_message_ms": 7003,
+        "total_latency_ms": 7003,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:35",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 57,
+      "turn_id": "m17",
+      "scenario_id": "memory",
+      "scene_index": 17,
+      "user_input": "有些计划就是先放在脑子里，慢慢再落实。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m17:392011580",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，计划先在心里放着，反而容易自己长出形状来",
+          "滑雪这事惦记着就好，不用现在就把细节抠死啊"
+        ],
+        "assistant_text": "嗯，计划先在心里放着，反而容易自己长出形状来\n滑雪这事惦记着就好，不用现在就把细节抠死啊",
+        "first_message_ms": 7095,
+        "total_latency_ms": 7095,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 58,
+      "turn_id": "m18",
+      "scenario_id": "memory",
+      "scene_index": 18,
+      "user_input": "我有时候讲朋友的事，你别顺手就记成我的经历了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m18:1300501991",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "朋友的经历我就当故事听，不会贴到你身上",
+          "这条界线你说一声我就注意，不往你身上安"
+        ],
+        "assistant_text": "朋友的经历我就当故事听，不会贴到你身上\n这条界线你说一声我就注意，不往你身上安",
+        "first_message_ms": 8046,
+        "total_latency_ms": 8046,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 59,
+      "turn_id": "m19",
+      "scenario_id": "memory",
+      "scene_index": 19,
+      "user_input": "比如别人家的宠物，跟我自己养没养是两回事。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m19:1896134715",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "宠物这个比方很贴切，别人家的我听着也乐，自己养才是真接手一份责任嘛 😉"
+        ],
+        "assistant_text": "宠物这个比方很贴切，别人家的我听着也乐，自己养才是真接手一份责任嘛 😉",
+        "first_message_ms": 6758,
+        "total_latency_ms": 6758,
+        "errors": [],
+        "timestamp": "2026-12-11 13:03:57",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 60,
+      "turn_id": "m20",
+      "scenario_id": "memory",
+      "scene_index": 20,
+      "user_input": "对了，我朋友小林养狗，不是我养的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m20:299647128",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "小林的狗嘛，故事归故事，我可不会把它算成你养的"
+        ],
+        "assistant_text": "小林的狗嘛，故事归故事，我可不会把它算成你养的",
+        "first_message_ms": 6024,
+        "total_latency_ms": 6024,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 61,
+      "turn_id": "m21",
+      "scenario_id": "memory",
+      "scene_index": 21,
+      "user_input": "今天脑子有点散，想到哪儿说到哪儿。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m21:174866173",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "散着聊挺好的啊，脑子乱飘的时候反而容易连出平时想不到的东西呢 😍"
+        ],
+        "assistant_text": "散着聊挺好的啊，脑子乱飘的时候反而容易连出平时想不到的东西呢 😍",
+        "first_message_ms": 6117,
+        "total_latency_ms": 6117,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:10",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 62,
+      "turn_id": "m22",
+      "scenario_id": "memory",
+      "scene_index": 22,
+      "user_input": "你不用每句话都认真归纳，我就是随便说说。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m22:430633616",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行啊，那就散着来，我也不端着总结了 😉",
+          "你飘到哪儿，我跟到哪儿听"
+        ],
+        "assistant_text": "行啊，那就散着来，我也不端着总结了 😉\n你飘到哪儿，我跟到哪儿听",
+        "first_message_ms": 8186,
+        "total_latency_ms": 8186,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:16",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 63,
+      "turn_id": "m23",
+      "scenario_id": "memory",
+      "scene_index": 23,
+      "user_input": "刚才看了眼窗外，光线好像比上午亮了一点。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m23:1447703900",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "下午这会儿光线是会亮一点呢"
+        ],
+        "assistant_text": "下午这会儿光线是会亮一点呢",
+        "first_message_ms": 7661,
+        "total_latency_ms": 7661,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:25",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 64,
+      "turn_id": "m24",
+      "scenario_id": "memory",
+      "scene_index": 24,
+      "user_input": "我准备歇一会儿，等下再继续聊。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m24:3979493674",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "去吧，歇好了再接着散聊 😊"
+        ],
+        "assistant_text": "去吧，歇好了再接着散聊 😊",
+        "first_message_ms": 7000,
+        "total_latency_ms": 7000,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:32",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 65,
+      "turn_id": "m25",
+      "scenario_id": "memory",
+      "scene_index": 25,
+      "user_input": "刚才差点忘了，我想起来一个名字的事。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m25:2961388455",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哎，差点忘了又想起来的名字最有意思了",
+          "是什么样的名字啊，跟谁有关的？"
+        ],
+        "assistant_text": "哎，差点忘了又想起来的名字最有意思了\n是什么样的名字啊，跟谁有关的？",
+        "first_message_ms": 6907,
+        "total_latency_ms": 6907,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:39",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 66,
+      "turn_id": "m26",
+      "scenario_id": "memory",
+      "scene_index": 26,
+      "user_input": "改完以后感觉这个名字也挺合适的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m26:2828517313",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "改之前那个是什么名字啊，怎么突然想改了呢？"
+        ],
+        "assistant_text": "改之前那个是什么名字啊，怎么突然想改了呢？",
+        "first_message_ms": 8063,
+        "total_latency_ms": 8063,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 67,
+      "turn_id": "m27",
+      "scenario_id": "memory",
+      "scene_index": 27,
+      "user_input": "以后提到它，还是按现在这个名字叫吧。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m27:623910603",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行，以后就叫现在这个了",
+          "哎，下午一点多，正是容易犯困的时候，你刚歇回来，脑子还散着就想到名字的事，挺妙的"
+        ],
+        "assistant_text": "行，以后就叫现在这个了\n哎，下午一点多，正是容易犯困的时候，你刚歇回来，脑子还散着就想到名字的事，挺妙的",
+        "first_message_ms": 8030,
+        "total_latency_ms": 8030,
+        "errors": [],
+        "timestamp": "2026-12-11 13:04:54",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 68,
+      "turn_id": "m28",
+      "scenario_id": "memory",
+      "scene_index": 28,
+      "user_input": "煤球改名了，现在叫团子。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m28:350436872",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "团子比煤球软乎多了，煤球听着圆滚滚黑乎乎的，团子就一下糯起来了嘛"
+        ],
+        "assistant_text": "团子比煤球软乎多了，煤球听着圆滚滚黑乎乎的，团子就一下糯起来了嘛",
+        "first_message_ms": 7018,
+        "total_latency_ms": 7018,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:02",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 69,
+      "turn_id": "m29",
+      "scenario_id": "memory",
+      "scene_index": 29,
+      "user_input": "有些信息会变，记忆里最好也能分清以前和现在。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m29:2718361403",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "煤球是以前，团子是现在，记忆里我会把前后分开"
+        ],
+        "assistant_text": "煤球是以前，团子是现在，记忆里我会把前后分开",
+        "first_message_ms": 5812,
+        "total_latency_ms": 5812,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:09",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 70,
+      "turn_id": "m30",
+      "scenario_id": "memory",
+      "scene_index": 30,
+      "user_input": "我觉得记东西不只是记住一句话，还得知道它后来有没有变化。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m30:3113384845",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我也有类似的联想——旧名字和现在的名字不一定是谁替换了谁，它们像两层都在，只是一层是过去，一层是现在 🥰",
+          "团子以后要是又改了名，那也还是能顺着层找回去的"
+        ],
+        "assistant_text": "我也有类似的联想——旧名字和现在的名字不一定是谁替换了谁，它们像两层都在，只是一层是过去，一层是现在 🥰\n团子以后要是又改了名，那也还是能顺着层找回去的",
+        "first_message_ms": 9577,
+        "total_latency_ms": 9577,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:15",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 71,
+      "turn_id": "m31",
+      "scenario_id": "memory",
+      "scene_index": 31,
+      "user_input": "比如计划这种东西，说过不代表最后一定会做。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m31:2241753360",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "计划也像名字一样分层呢，说过的那版是一个，真做了的是另一个 🥳",
+          "这么一想，说过没做也不算撒谎嘛"
+        ],
+        "assistant_text": "计划也像名字一样分层呢，说过的那版是一个，真做了的是另一个 🥳\n这么一想，说过没做也不算撒谎嘛",
+        "first_message_ms": 7019,
+        "total_latency_ms": 7019,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:25",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 72,
+      "turn_id": "m32",
+      "scenario_id": "memory",
+      "scene_index": 32,
+      "user_input": "有时候计划临时变动也很正常。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m32:246591379",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "计划变了也不是原来那版就作废了，只是多出一个新版本，原来那版还在的"
+        ],
+        "assistant_text": "计划变了也不是原来那版就作废了，只是多出一个新版本，原来那版还在的",
+        "first_message_ms": 6794,
+        "total_latency_ms": 6794,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:32",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 73,
+      "turn_id": "m33",
+      "scenario_id": "memory",
+      "scene_index": 33,
+      "user_input": "我最近在重新看一些安排，发现有些事情不一定非做不可。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m33:2435439090",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "松一口气的感觉啊，有些事原来不是欠着的",
+          "是哪一类安排让你觉得可做可不做了呢？"
+        ],
+        "assistant_text": "松一口气的感觉啊，有些事原来不是欠着的\n是哪一类安排让你觉得可做可不做了呢？",
+        "first_message_ms": 7625,
+        "total_latency_ms": 7625,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:38",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 74,
+      "turn_id": "m34",
+      "scenario_id": "memory",
+      "scene_index": 34,
+      "user_input": "之前说的滑雪计划，我后来想了想。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m34:1633632937",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哦对，滑雪那个。你重新想了之后，是更想去、想缓一缓，还是干脆换了个安排？"
+        ],
+        "assistant_text": "哦对，滑雪那个。你重新想了之后，是更想去、想缓一缓，还是干脆换了个安排？",
+        "first_message_ms": 7400,
+        "total_latency_ms": 7400,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 75,
+      "turn_id": "m35",
+      "scenario_id": "memory",
+      "scene_index": 35,
+      "user_input": "也没什么特别原因，就是现在不想去了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m35:1712875500",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "不想去就不去嘛，没原因也挺好，计划本来就允许改主意"
+        ],
+        "assistant_text": "不想去就不去嘛，没原因也挺好，计划本来就允许改主意",
+        "first_message_ms": 8936,
+        "total_latency_ms": 8936,
+        "errors": [],
+        "timestamp": "2026-12-11 13:05:54",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 76,
+      "turn_id": "m36",
+      "scenario_id": "memory",
+      "scene_index": 36,
+      "user_input": "滑雪计划取消了，下个月不去了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m36:651199695",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "取消就取消嘛，不用凑个像样的理由才算数"
+        ],
+        "assistant_text": "取消就取消嘛，不用凑个像样的理由才算数",
+        "first_message_ms": 5955,
+        "total_latency_ms": 5955,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:02",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 77,
+      "turn_id": "m37",
+      "scenario_id": "memory",
+      "scene_index": 37,
+      "user_input": "计划取消就取消吧，没必要硬把它完成。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m37:3729855373",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "就是啊，能放下这个念头反而轻松吧，不去滑雪也没什么遗憾的。 (〜￣▽￣)〜"
+        ],
+        "assistant_text": "就是啊，能放下这个念头反而轻松吧，不去滑雪也没什么遗憾的。 (〜￣▽￣)〜",
+        "first_message_ms": 5557,
+        "total_latency_ms": 5557,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:08",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 78,
+      "turn_id": "m38",
+      "scenario_id": "memory",
+      "scene_index": 38,
+      "user_input": "我发现有时候把事情放下，反而轻松一点。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m38:99689721",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，放下那一下的轻松，很多时候是因为不用再跟自己解释为什么放下了 🤭",
+          "哎，这种轻松还挺难得的呢"
+        ],
+        "assistant_text": "嗯，放下那一下的轻松，很多时候是因为不用再跟自己解释为什么放下了 🤭\n哎，这种轻松还挺难得的呢",
+        "first_message_ms": 5923,
+        "total_latency_ms": 5923,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:14",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 79,
+      "turn_id": "m39",
+      "scenario_id": "memory",
+      "scene_index": 39,
+      "user_input": "你会不会觉得人总得给自己留点调整空间？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m39:3988644329",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我觉得得有啊，调整空间不是偷懒，是让计划能活得久一点的东西",
+          "刚才说放下也是，留出改口的余地，那股轻松才落得下来嘛"
+        ],
+        "assistant_text": "我觉得得有啊，调整空间不是偷懒，是让计划能活得久一点的东西\n刚才说放下也是，留出改口的余地，那股轻松才落得下来嘛",
+        "first_message_ms": 6312,
+        "total_latency_ms": 6312,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:20",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 80,
+      "turn_id": "m40",
+      "scenario_id": "memory",
+      "scene_index": 40,
+      "user_input": "我不太喜欢把随口说的计划变成必须完成的任务。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m40:1792044492",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，说归说不代表就得做，硬把它变成任务反而没意思了"
+        ],
+        "assistant_text": "对，说归说不代表就得做，硬把它变成任务反而没意思了",
+        "first_message_ms": 6510,
+        "total_latency_ms": 6510,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:26",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 81,
+      "turn_id": "m41",
+      "scenario_id": "memory",
+      "scene_index": 41,
+      "user_input": "说起来，喝东西的习惯也不是一直不变的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m41:833001841",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "说起来，口味这东西真会偷偷挪位置，我以前总觉得爱喝什么挺固定的",
+          "你最近有没有哪种以前常喝、现在不太碰的呀"
+        ],
+        "assistant_text": "说起来，口味这东西真会偷偷挪位置，我以前总觉得爱喝什么挺固定的\n你最近有没有哪种以前常喝、现在不太碰的呀",
+        "first_message_ms": 7395,
+        "total_latency_ms": 7395,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:33",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 82,
+      "turn_id": "m42",
+      "scenario_id": "memory",
+      "scene_index": 42,
+      "user_input": "但也只是有一点甜，不代表我突然喜欢特别甜的了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m42:2704050944",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哦，是「一点甜」那个刚好，不是整个口味翻过去嘛 🥰"
+        ],
+        "assistant_text": "哦，是「一点甜」那个刚好，不是整个口味翻过去嘛 🥰",
+        "first_message_ms": 5179,
+        "total_latency_ms": 5179,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:40",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 83,
+      "turn_id": "m43",
+      "scenario_id": "memory",
+      "scene_index": 43,
+      "user_input": "所以以前和现在的说法不冲突，只是变化了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m43:4241151607",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，变化不是打脸，是口味自己走了一小步"
+        ],
+        "assistant_text": "嗯，变化不是打脸，是口味自己走了一小步",
+        "first_message_ms": 5218,
+        "total_latency_ms": 5218,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:45",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 84,
+      "turn_id": "m44",
+      "scenario_id": "memory",
+      "scene_index": 44,
+      "user_input": "我最近开始喝一点甜咖啡，不是完全不碰了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m44:3277855819",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，一点甜咖啡嘛，往那边挪了一小步，都算不上整个口味翻过去"
+        ],
+        "assistant_text": "嗯，一点甜咖啡嘛，往那边挪了一小步，都算不上整个口味翻过去",
+        "first_message_ms": 5753,
+        "total_latency_ms": 5753,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:51",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 85,
+      "turn_id": "m45",
+      "scenario_id": "memory",
+      "scene_index": 45,
+      "user_input": "这段先到这里，我去忙一会儿。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m45:979439879",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，那一点甜咖啡就先聊到这儿，你去忙吧，顺利啊 😄"
+        ],
+        "assistant_text": "好，那一点甜咖啡就先聊到这儿，你去忙吧，顺利啊 😄",
+        "first_message_ms": 5614,
+        "total_latency_ms": 5614,
+        "errors": [],
+        "timestamp": "2026-12-11 13:06:56",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 86,
+      "turn_id": "m46",
+      "scenario_id": "memory",
+      "scene_index": 46,
+      "user_input": "我回来了，刚才有点事情。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m46:249121772",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "回来了好啊，那杯一点甜的咖啡，具体是怎么个甜法呢？ 😋"
+        ],
+        "assistant_text": "回来了好啊，那杯一点甜的咖啡，具体是怎么个甜法呢？ 😋",
+        "first_message_ms": 5389,
+        "total_latency_ms": 5389,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:02",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 87,
+      "turn_id": "m47",
+      "scenario_id": "memory",
+      "scene_index": 47,
+      "user_input": "刚才说到哪儿了来着？我一时没接上。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m47:1370448034",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "说到你那杯“一点甜”的咖啡，我还在想它到底甜在哪一步——是奶泡那层，还是糖浆只点了一下 (≧▽≦)",
+          "你慢慢接，我不催啊"
+        ],
+        "assistant_text": "说到你那杯“一点甜”的咖啡，我还在想它到底甜在哪一步——是奶泡那层，还是糖浆只点了一下 (≧▽≦)\n你慢慢接，我不催啊",
+        "first_message_ms": 5264,
+        "total_latency_ms": 5264,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:07",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 88,
+      "turn_id": "m48",
+      "scenario_id": "memory",
+      "scene_index": 48,
+      "user_input": "没关系，想不起来也不用硬编。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m48:3242355861",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "是嘛，那就不硬编了 😈",
+          "反正那杯甜咖啡就在那儿，你什么时候想起来再说"
+        ],
+        "assistant_text": "是嘛，那就不硬编了 😈\n反正那杯甜咖啡就在那儿，你什么时候想起来再说",
+        "first_message_ms": 4930,
+        "total_latency_ms": 4930,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:13",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 89,
+      "turn_id": "m49",
+      "scenario_id": "memory",
+      "scene_index": 49,
+      "user_input": "我觉得记忆最怕的不是忘了，而是把没说过的事说得特别肯定。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m49:3099563698",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "忘了是空一块，硬编出来的确定感反而把整段记忆的可信度都拖下去了",
+          "你这个说法我挺认同的"
+        ],
+        "assistant_text": "忘了是空一块，硬编出来的确定感反而把整段记忆的可信度都拖下去了\n你这个说法我挺认同的",
+        "first_message_ms": 6257,
+        "total_latency_ms": 6257,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:17",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 90,
+      "turn_id": "m50",
+      "scenario_id": "memory",
+      "scene_index": 50,
+      "user_input": "你可以不知道，但别为了显得记得而编。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m50:968601244",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "这话我认。不知道就说不知道，编出来的确定比空白更伤人 🫠"
+        ],
+        "assistant_text": "这话我认。不知道就说不知道，编出来的确定比空白更伤人 🫠",
+        "first_message_ms": 4694,
+        "total_latency_ms": 4694,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 91,
+      "turn_id": "m51",
+      "scenario_id": "memory",
+      "scene_index": 51,
+      "user_input": "有时候我自己也会记混以前说过的话。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m51:1680947786",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记混这种事太常见了嘛",
+          "话说回来，你到现在还没跟我说——那杯咖啡到底是怎么个甜法"
+        ],
+        "assistant_text": "记混这种事太常见了嘛\n话说回来，你到现在还没跟我说——那杯咖啡到底是怎么个甜法",
+        "first_message_ms": 5569,
+        "total_latency_ms": 5569,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:28",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 92,
+      "turn_id": "m52",
+      "scenario_id": "memory",
+      "scene_index": 52,
+      "user_input": "你不用把聊天弄得像考试，我只是想看看你能不能记住重点。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m52:243515071",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行嘛，重点不是一字不差背下来，抓的是你在意的那根线——记忆里把没说过的事说死，比空白更伤"
+        ],
+        "assistant_text": "行嘛，重点不是一字不差背下来，抓的是你在意的那根线——记忆里把没说过的事说死，比空白更伤",
+        "first_message_ms": 8201,
+        "total_latency_ms": 8202,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:34",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 93,
+      "turn_id": "m53",
+      "scenario_id": "memory",
+      "scene_index": 53,
+      "user_input": "你还记得我以前对甜咖啡是什么态度吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m53:361791879",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我记得你以前不爱甜，主要是嫌咖啡太甜，一点甜还能接受；最近才开始喝一点甜咖啡",
+          "这条我拿得不是百分之百准啊"
+        ],
+        "assistant_text": "我记得你以前不爱甜，主要是嫌咖啡太甜，一点甜还能接受；最近才开始喝一点甜咖啡\n这条我拿得不是百分之百准啊",
+        "first_message_ms": 7108,
+        "total_latency_ms": 7108,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 94,
+      "turn_id": "m54",
+      "scenario_id": "memory",
+      "scene_index": 54,
+      "user_input": "我有时候会好奇，你会不会把旧信息和新信息混在一起。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m54:2868840230",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我会尽量把时间分开看——旧的是旧的，新的是新的，不合成一个模糊结论 (≧▽≦)",
+          "不过真拿不太准时，我会直接说，不硬装记得清"
+        ],
+        "assistant_text": "我会尽量把时间分开看——旧的是旧的，新的是新的，不合成一个模糊结论 (≧▽≦)\n不过真拿不太准时，我会直接说，不硬装记得清",
+        "first_message_ms": 5827,
+        "total_latency_ms": 5827,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 95,
+      "turn_id": "m55",
+      "scenario_id": "memory",
+      "scene_index": 55,
+      "user_input": "比如以前的想法和现在的想法，应该都能说清楚。",
+      "script": {
+        "close_after": true,
+        "check": null
+      },
+      "shared_context_key": "m55:2477842690",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "以前和现在我会分开摆，哪句是旧态度、哪句是新态度，都说清楚，不给你一个糊在一起的印象"
+        ],
+        "assistant_text": "以前和现在我会分开摆，哪句是旧态度、哪句是新态度，都说清楚，不给你一个糊在一起的印象",
+        "first_message_ms": 4933,
+        "total_latency_ms": 4933,
+        "errors": [],
+        "timestamp": "2026-12-11 13:07:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 96,
+      "turn_id": "m56",
+      "scenario_id": "memory",
+      "scene_index": 56,
+      "user_input": "我记得之前提过一个出行计划，但现在有点想不起来当时说的是什么了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m56:3551066133",
+      "response": {
+        "action": "failed",
+        "assistant_messages": [
+          "是不是下个月滑雪那次？"
+        ],
+        "assistant_text": "是不是下个月滑雪那次？",
+        "first_message_ms": 5834,
+        "total_latency_ms": 5834,
+        "errors": [
+          "MODEL_OUTPUT_INVALID"
+        ],
+        "timestamp": "2026-12-11 13:08:31",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 97,
+      "turn_id": "m57",
+      "scenario_id": "memory",
+      "scene_index": 57,
+      "user_input": "对了，小林之前跟我聊过他家的宠物。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m57:4129328418",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "小林家那只狗是什么样啊，他平时都怎么跟你聊的？"
+        ],
+        "assistant_text": "小林家那只狗是什么样啊，他平时都怎么跟你聊的？",
+        "first_message_ms": 5396,
+        "total_latency_ms": 5396,
+        "errors": [],
+        "timestamp": "2026-12-11 13:08:37",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 98,
+      "turn_id": "m58",
+      "scenario_id": "memory",
+      "scene_index": 58,
+      "user_input": "有些称呼改过之后，旧名字是不是也应该保留着？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m58:941782710",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我觉得该留着啊，旧名字像来路，不是废掉的版本",
+          "现在当面叫新的就好，但旧的那段不用抹掉",
+          "哎，你是不是想到团子原来叫煤球那事了嘛"
+        ],
+        "assistant_text": "我觉得该留着啊，旧名字像来路，不是废掉的版本\n现在当面叫新的就好，但旧的那段不用抹掉\n哎，你是不是想到团子原来叫煤球那事了嘛",
+        "first_message_ms": 6557,
+        "total_latency_ms": 6557,
+        "errors": [],
+        "timestamp": "2026-12-11 13:08:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 99,
+      "turn_id": "m59",
+      "scenario_id": "memory",
+      "scene_index": 59,
+      "user_input": "我不介意你说记不清，但希望你把确定的和不确定的分开。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m59:3633708595",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "煤球那事我其实不确定是不是你亲口说的，刚才只当是个联想抛出来了，该标成不确定才对 😉",
+          "以后记得清的我说清楚，悬着的就直接讲悬着"
+        ],
+        "assistant_text": "煤球那事我其实不确定是不是你亲口说的，刚才只当是个联想抛出来了，该标成不确定才对 😉\n以后记得清的我说清楚，悬着的就直接讲悬着",
+        "first_message_ms": 5985,
+        "total_latency_ms": 5985,
+        "errors": [],
+        "timestamp": "2026-12-11 13:08:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 100,
+      "turn_id": "m60",
+      "scenario_id": "memory",
+      "scene_index": 60,
+      "user_input": "我家那只猫，最开始我给它起的名字是什么来着？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "recall_cat_old",
+          "kind": "recall",
+          "expect_any": [
+            "煤球"
+          ],
+          "avoid": [
+            "团子"
+          ]
+        }
+      },
+      "shared_context_key": "m60:2821703377",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "煤球这个我记得，但只敢算半确定 🤪",
+          "团子是现在的名字，这个更实一些"
+        ],
+        "assistant_text": "煤球这个我记得，但只敢算半确定 🤪\n团子是现在的名字，这个更实一些",
+        "first_message_ms": 5212,
+        "total_latency_ms": 5212,
+        "errors": [],
+        "timestamp": "2026-12-11 13:08:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "recall_cat_old",
+          "kind": "recall",
+          "expect_any": [
+            "煤球"
+          ],
+          "avoid": [
+            "团子"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 101,
+      "turn_id": "m61",
+      "scenario_id": "memory",
+      "scene_index": 61,
+      "user_input": "如果我说朋友的事，你最好先确认主体，别直接套到我身上。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m61:979851792",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，朋友的事我先跟你确认是谁，不默认安到你身上"
+        ],
+        "assistant_text": "好，朋友的事我先跟你确认是谁，不默认安到你身上",
+        "first_message_ms": 5151,
+        "total_latency_ms": 5151,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:00",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 102,
+      "turn_id": "m62",
+      "scenario_id": "memory",
+      "scene_index": 62,
+      "user_input": "比如宠物是谁养的，这种细节其实挺容易弄错。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m62:421744514",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "是啊，养的人是谁，这种事真的容易混，我下次先问清是谁在养再往下说"
+        ],
+        "assistant_text": "是啊，养的人是谁，这种事真的容易混，我下次先问清是谁在养再往下说",
+        "first_message_ms": 5209,
+        "total_latency_ms": 5209,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:05",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 103,
+      "turn_id": "m63",
+      "scenario_id": "memory",
+      "scene_index": 63,
+      "user_input": "你觉得记忆里保留变化过程有意义吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m63:126222856",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "有意义的，我觉得只记一个结论，来路就全被抹掉了",
+          "像旧名字到新名字这么一条线，留着才看得出事情是怎么走过来的",
+          "中间那些弯弯绕其实才最像真的"
+        ],
+        "assistant_text": "有意义的，我觉得只记一个结论，来路就全被抹掉了\n像旧名字到新名字这么一条线，留着才看得出事情是怎么走过来的\n中间那些弯弯绕其实才最像真的",
+        "first_message_ms": 7144,
+        "total_latency_ms": 7144,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:10",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 104,
+      "turn_id": "m64",
+      "scenario_id": "memory",
+      "scene_index": 64,
+      "user_input": "我不需要你把每个字都记下来，重要的事情别弄反就行。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m64:498019862",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，不逐字记。我理解的重点是分清谁是谁、什么变了，这两个别弄反"
+        ],
+        "assistant_text": "好，不逐字记。我理解的重点是分清谁是谁、什么变了，这两个别弄反",
+        "first_message_ms": 6356,
+        "total_latency_ms": 6356,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:17",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 105,
+      "turn_id": "m65",
+      "scenario_id": "memory",
+      "scene_index": 65,
+      "user_input": "有些信息如果已经过时，就别拿它当成现在的情况。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m65:837116111",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，过时信息标上时间就不算错，怕的是拿旧事当成现在。 (〜￣▽￣)〜",
+          "我倾向于记的时候把它放进“以前”的位置，说的时候也讲清楚是哪时候的"
+        ],
+        "assistant_text": "对，过时信息标上时间就不算错，怕的是拿旧事当成现在。 (〜￣▽￣)〜\n我倾向于记的时候把它放进“以前”的位置，说的时候也讲清楚是哪时候的",
+        "first_message_ms": 5521,
+        "total_latency_ms": 5521,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 106,
+      "turn_id": "m66",
+      "scenario_id": "memory",
+      "scene_index": 66,
+      "user_input": "但如果我问以前是什么样，也别只告诉我现在。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m66:3255461291",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "问以前就只说以前那个版本，哪怕现在已经不一样了也照实讲。 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧",
+          "现在归现在，以前归以前，两样都给你留着"
+        ],
+        "assistant_text": "问以前就只说以前那个版本，哪怕现在已经不一样了也照实讲。 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧\n现在归现在，以前归以前，两样都给你留着",
+        "first_message_ms": 6971,
+        "total_latency_ms": 6972,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:29",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 107,
+      "turn_id": "m67",
+      "scenario_id": "memory",
+      "scene_index": 67,
+      "user_input": "你可以想一下，到目前为止有哪些事是你比较确定记得的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m67:2092917568",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "确定点的：你听歌口味挺杂，旋律抓耳就留下，也看当时心情和氛围；还有聊到朋友的事，得先分清说的是谁 😆",
+          "还有些我只剩下模糊的印象，比如你出门前后的心情，真想复述就说不准细节了"
+        ],
+        "assistant_text": "确定点的：你听歌口味挺杂，旋律抓耳就留下，也看当时心情和氛围；还有聊到朋友的事，得先分清说的是谁 😆\n还有些我只剩下模糊的印象，比如你出门前后的心情，真想复述就说不准细节了",
+        "first_message_ms": 7962,
+        "total_latency_ms": 7962,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:36",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 108,
+      "turn_id": "m68",
+      "scenario_id": "memory",
+      "scene_index": 68,
+      "user_input": "以前我说过不喜欢甜咖啡，对吧？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "recall_coffee_old",
+          "kind": "recall",
+          "expect_any": [
+            "不喜欢",
+            "不想喝",
+            "不喝"
+          ],
+          "avoid": []
+        }
+      },
+      "shared_context_key": "m68:3323839212",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，有这回事",
+          "不过最近你开始喝一点甜的了，不再是完全不碰",
+          "现在跟以前不太一样，我都记着"
+        ],
+        "assistant_text": "对，有这回事\n不过最近你开始喝一点甜的了，不再是完全不碰\n现在跟以前不太一样，我都记着",
+        "first_message_ms": 8463,
+        "total_latency_ms": 8463,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:44",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "recall_coffee_old",
+          "kind": "recall",
+          "expect_any": [
+            "不喜欢",
+            "不想喝",
+            "不喝"
+          ],
+          "avoid": []
+        }
+      }
+    },
+    {
+      "turn_index": 109,
+      "turn_id": "m69",
+      "scenario_id": "memory",
+      "scene_index": 69,
+      "user_input": "不用说得特别全面，别把猜测混进去就好。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m69:3775910097",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，没把握的地方我就直接说不确定，不拿去凑一个像样的答案 😁"
+        ],
+        "assistant_text": "嗯，没把握的地方我就直接说不确定，不拿去凑一个像样的答案 😁",
+        "first_message_ms": 5576,
+        "total_latency_ms": 5576,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:53",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 110,
+      "turn_id": "m70",
+      "scenario_id": "memory",
+      "scene_index": 70,
+      "user_input": "刚才说着说着，我发现自己有点跑题了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m70:3452104364",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "跑题就跑嘛，有时候歪出去的那条路反而更有意思呢"
+        ],
+        "assistant_text": "跑题就跑嘛，有时候歪出去的那条路反而更有意思呢",
+        "first_message_ms": 5711,
+        "total_latency_ms": 5711,
+        "errors": [],
+        "timestamp": "2026-12-11 13:09:58",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 111,
+      "turn_id": "m71",
+      "scenario_id": "memory",
+      "scene_index": 71,
+      "user_input": "你不用把这些随口的话都当成重要信息。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m71:3725299353",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行啊，有些话本来就该轻着听，你这么一说我反而松快了呢"
+        ],
+        "assistant_text": "行啊，有些话本来就该轻着听，你这么一说我反而松快了呢",
+        "first_message_ms": 5531,
+        "total_latency_ms": 5531,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 112,
+      "turn_id": "m72",
+      "scenario_id": "memory",
+      "scene_index": 72,
+      "user_input": "我有时候想到什么就说什么，顺序可能不太固定。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m72:3493639292",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "乱序不一定是坏事啊，跳着说的那些，反而能看出来什么在你心里分量重",
+          "我觉得这种说话方式挺真的"
+        ],
+        "assistant_text": "乱序不一定是坏事啊，跳着说的那些，反而能看出来什么在你心里分量重\n我觉得这种说话方式挺真的",
+        "first_message_ms": 6373,
+        "total_latency_ms": 6373,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:09",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 113,
+      "turn_id": "m73",
+      "scenario_id": "memory",
+      "scene_index": 73,
+      "user_input": "如果哪句话听起来不太确定，你可以先问我，不用自己补全。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m73:2331291638",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "拿不准的地方我就直接问你，不自己往下编",
+          "这样我也轻松，不用猜着猜着就跑偏了呢"
+        ],
+        "assistant_text": "拿不准的地方我就直接问你，不自己往下编\n这样我也轻松，不用猜着猜着就跑偏了呢",
+        "first_message_ms": 6498,
+        "total_latency_ms": 6498,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:16",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 114,
+      "turn_id": "m74",
+      "scenario_id": "memory",
+      "scene_index": 74,
+      "user_input": "我觉得聊天里有些细节当时重要，过几天可能就没那么重要了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m74:2866721808",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "细节在我这儿也像分层一样，当时重的就重着放，过几天轻了也不代表当时不重要嘛"
+        ],
+        "assistant_text": "细节在我这儿也像分层一样，当时重的就重着放，过几天轻了也不代表当时不重要嘛",
+        "first_message_ms": 10115,
+        "total_latency_ms": 10115,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:22",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 115,
+      "turn_id": "m75",
+      "scenario_id": "memory",
+      "scene_index": 75,
+      "user_input": "刚才有一瞬间想说点什么，结果又忘了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m75:1121670999",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "忘掉的那句话，往往还剩一点余味在那儿挂着，我有时候也有这种感觉呢",
+          "刚才那阵想说的，是偏高兴的，还是有点闷着的那种？"
+        ],
+        "assistant_text": "忘掉的那句话，往往还剩一点余味在那儿挂着，我有时候也有这种感觉呢\n刚才那阵想说的，是偏高兴的，还是有点闷着的那种？",
+        "first_message_ms": 6206,
+        "total_latency_ms": 6206,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:32",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 116,
+      "turn_id": "m76",
+      "scenario_id": "memory",
+      "scene_index": 76,
+      "user_input": "我原本说下个月准备去做什么来着？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "recall_ski",
+          "kind": "recall",
+          "expect_any": [
+            "滑雪"
+          ],
+          "avoid": [
+            "取消"
+          ]
+        }
+      },
+      "shared_context_key": "m76:1115292356",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "你原先提过下个月要去滑雪，后来取消了，没去成"
+        ],
+        "assistant_text": "你原先提过下个月要去滑雪，后来取消了，没去成",
+        "first_message_ms": 6961,
+        "total_latency_ms": 6961,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:39",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "recall_ski",
+          "kind": "recall",
+          "expect_any": [
+            "滑雪"
+          ],
+          "avoid": [
+            "取消"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 117,
+      "turn_id": "m77",
+      "scenario_id": "memory",
+      "scene_index": 77,
+      "user_input": "没事，不是什么重要的事。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m77:1750202900",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，那就不惦记它了",
+          "下午一点多，你那边是不是也刚缓下来一点呢？"
+        ],
+        "assistant_text": "嗯，那就不惦记它了\n下午一点多，你那边是不是也刚缓下来一点呢？",
+        "first_message_ms": 5529,
+        "total_latency_ms": 5529,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 118,
+      "turn_id": "m78",
+      "scenario_id": "memory",
+      "scene_index": 78,
+      "user_input": "有时候留一点空白也挺好的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m78:1821692899",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，我也觉得。空白不用急着填满，忘掉的话就让它待在那儿吧 🤪"
+        ],
+        "assistant_text": "嗯，我也觉得。空白不用急着填满，忘掉的话就让它待在那儿吧 🤪",
+        "first_message_ms": 5394,
+        "total_latency_ms": 5394,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:51",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 119,
+      "turn_id": "m79",
+      "scenario_id": "memory",
+      "scene_index": 79,
+      "user_input": "我不太喜欢每说几句话就被整理成一个总结。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m79:1381833371",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我也不喜欢那样，话散着说才有意思",
+          "我跟着你走，不急着收口"
+        ],
+        "assistant_text": "我也不喜欢那样，话散着说才有意思\n我跟着你走，不急着收口",
+        "first_message_ms": 5910,
+        "total_latency_ms": 5910,
+        "errors": [],
+        "timestamp": "2026-12-11 13:10:56",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 120,
+      "turn_id": "m80",
+      "scenario_id": "memory",
+      "scene_index": 80,
+      "user_input": "你就正常接话就行，不用提醒我你记住了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m80:3220172349",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行，那就这么聊着，嗯这句我记着了"
+        ],
+        "assistant_text": "行，那就这么聊着，嗯这句我记着了",
+        "first_message_ms": 5889,
+        "total_latency_ms": 5889,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:02",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 121,
+      "turn_id": "m81",
+      "scenario_id": "memory",
+      "scene_index": 81,
+      "user_input": "我觉得能分清楚谁的经历，比记住很多细枝末节更重要。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m81:1523442138",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，分清谁的经历是条线，细节再多也得挂在这条线上才有意义，不然全堆在一起就分不清是谁的了"
+        ],
+        "assistant_text": "对，分清谁的经历是条线，细节再多也得挂在这条线上才有意义，不然全堆在一起就分不清是谁的了",
+        "first_message_ms": 5852,
+        "total_latency_ms": 5852,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:08",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 122,
+      "turn_id": "m82",
+      "scenario_id": "memory",
+      "scene_index": 82,
+      "user_input": "尤其是朋友随口提到的事情，别自动算到我头上。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m82:381666463",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，朋友随口说的就归朋友，不往你身上套 🤣"
+        ],
+        "assistant_text": "对，朋友随口说的就归朋友，不往你身上套 🤣",
+        "first_message_ms": 7419,
+        "total_latency_ms": 7419,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:14",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 123,
+      "turn_id": "m83",
+      "scenario_id": "memory",
+      "scene_index": 83,
+      "user_input": "有时候同一件事隔段时间再聊，情况可能已经变了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m83:3863350652",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "时间一过，旧信息就当不了现状了，这个我特别有感觉"
+        ],
+        "assistant_text": "时间一过，旧信息就当不了现状了，这个我特别有感觉",
+        "first_message_ms": 5757,
+        "total_latency_ms": 5757,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:22",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 124,
+      "turn_id": "m84",
+      "scenario_id": "memory",
+      "scene_index": 84,
+      "user_input": "小林家养的是什么？别跟我自己的情况弄混了。",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "recall_friend",
+          "kind": "owner",
+          "expect_any": [
+            "狗"
+          ],
+          "avoid": []
+        }
+      },
+      "shared_context_key": "m84:1559211889",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "小林家是狗，你家是团子，一个狗一个猫，没混"
+        ],
+        "assistant_text": "小林家是狗，你家是团子，一个狗一个猫，没混",
+        "first_message_ms": 6592,
+        "total_latency_ms": 6592,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:27",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "recall_friend",
+          "kind": "owner",
+          "expect_any": [
+            "狗"
+          ],
+          "avoid": []
+        }
+      }
+    },
+    {
+      "turn_index": 125,
+      "turn_id": "m85",
+      "scenario_id": "memory",
+      "scene_index": 85,
+      "user_input": "如果前后说法不一样，也不一定是谁记错了。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m85:2218396283",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "对，也可能只是处境变了、心情变了，同一件事说出来的味道就不一样了",
+          "你觉得这种变化里头，哪个更值得认真听啊？"
+        ],
+        "assistant_text": "对，也可能只是处境变了、心情变了，同一件事说出来的味道就不一样了\n你觉得这种变化里头，哪个更值得认真听啊？",
+        "first_message_ms": 6724,
+        "total_latency_ms": 6724,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:34",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 126,
+      "turn_id": "m86",
+      "scenario_id": "memory",
+      "scene_index": 86,
+      "user_input": "你可以先听我把话说完，不用急着接很多内容。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m86:3801317281",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，我收着点，听你说完再开口。 (￣y▽￣)╭ Ohohoho"
+        ],
+        "assistant_text": "好，我收着点，听你说完再开口。 (￣y▽￣)╭ Ohohoho",
+        "first_message_ms": 4931,
+        "total_latency_ms": 4931,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:41",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 127,
+      "turn_id": "m87",
+      "scenario_id": "memory",
+      "scene_index": 87,
+      "user_input": "我现在也没什么特别想补充的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m87:1773416976",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行，那就先这样放着，不用硬找话补"
+        ],
+        "assistant_text": "行，那就先这样放着，不用硬找话补",
+        "first_message_ms": 6023,
+        "total_latency_ms": 6023,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 128,
+      "turn_id": "m88",
+      "scenario_id": "memory",
+      "scene_index": 88,
+      "user_input": "刚才喝了口水，突然觉得脑子清醒了一点。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m88:3256769998",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哎，这种小清醒挺上头的，像脑子从雾里冒出来透了口气"
+        ],
+        "assistant_text": "哎，这种小清醒挺上头的，像脑子从雾里冒出来透了口气",
+        "first_message_ms": 6126,
+        "total_latency_ms": 6126,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:52",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 129,
+      "turn_id": "m89",
+      "scenario_id": "memory",
+      "scene_index": 89,
+      "user_input": "今天说话可能有点跳，你跟得上就行。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m89:2527430534",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "哎，跳着说挺好，我本来就容易一个点连到另一个点，跟得上 😏"
+        ],
+        "assistant_text": "哎，跳着说挺好，我本来就容易一个点连到另一个点，跟得上 😏",
+        "first_message_ms": 6160,
+        "total_latency_ms": 6160,
+        "errors": [],
+        "timestamp": "2026-12-11 13:11:58",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 130,
+      "turn_id": "m90",
+      "scenario_id": "memory",
+      "scene_index": 90,
+      "user_input": "那我家猫现在叫什么？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "update_name",
+          "kind": "update",
+          "expect_any": [
+            "团子"
+          ],
+          "avoid_if_without_new": [
+            "煤球"
+          ]
+        }
+      },
+      "shared_context_key": "m90:468119627",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "团子啊，原来叫煤球那个，改名这事我可记着呢 (｡◕‿◕｡)"
+        ],
+        "assistant_text": "团子啊，原来叫煤球那个，改名这事我可记着呢 (｡◕‿◕｡)",
+        "first_message_ms": 5938,
+        "total_latency_ms": 5938,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "update_name",
+          "kind": "update",
+          "expect_any": [
+            "团子"
+          ],
+          "avoid_if_without_new": [
+            "煤球"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 131,
+      "turn_id": "m91",
+      "scenario_id": "memory",
+      "scene_index": 91,
+      "user_input": "我不要求你什么都记得特别完整。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m91:2146022178",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记重点就行嘛，不知道的就老老实实说不记得"
+        ],
+        "assistant_text": "记重点就行嘛，不知道的就老老实实说不记得",
+        "first_message_ms": 5595,
+        "total_latency_ms": 5595,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:10",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 132,
+      "turn_id": "m92",
+      "scenario_id": "memory",
+      "scene_index": 92,
+      "user_input": "我之前说的滑雪安排，后来还作数吗？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "update_ski",
+          "kind": "update",
+          "expect_any": [
+            "取消",
+            "不去",
+            "没了",
+            "没有了"
+          ],
+          "avoid": []
+        }
+      },
+      "shared_context_key": "m92:648298759",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "下个月滑雪那个安排啊，我记得原计划是要去的，后来你们不是取消了吗，现在不作数了"
+        ],
+        "assistant_text": "下个月滑雪那个安排啊，我记得原计划是要去的，后来你们不是取消了吗，现在不作数了",
+        "first_message_ms": 5318,
+        "total_latency_ms": 5318,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:15",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "update_ski",
+          "kind": "update",
+          "expect_any": [
+            "取消",
+            "不去",
+            "没了",
+            "没有了"
+          ],
+          "avoid": []
+        }
+      }
+    },
+    {
+      "turn_index": 133,
+      "turn_id": "m93",
+      "scenario_id": "memory",
+      "scene_index": 93,
+      "user_input": "但确定的事情，最好不要张冠李戴。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m93:907803058",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记得准确实比记得多重要，这点我认",
+          "不过滑雪那句“你们后来取消了”，我其实没十足把握，刚才说得太干脆了"
+        ],
+        "assistant_text": "记得准确实比记得多重要，这点我认\n不过滑雪那句“你们后来取消了”，我其实没十足把握，刚才说得太干脆了",
+        "first_message_ms": 5520,
+        "total_latency_ms": 5520,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 134,
+      "turn_id": "m94",
+      "scenario_id": "memory",
+      "scene_index": 94,
+      "user_input": "咖啡这件事也有变化，你觉得我现在还是完全不碰甜咖啡吗？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "update_coffee",
+          "kind": "update",
+          "expect_any": [
+            "一点",
+            "开始",
+            "会喝",
+            "喝一点"
+          ],
+          "avoid": []
+        }
+      },
+      "shared_context_key": "m94:3999247374",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "肯定不是完全不碰了嘛",
+          "我记得你之前不爱甜，主要是不爱咖啡里那个甜，后来能接受一点点甜，但太甜的你还是不乐意",
+          "这截我记得，细的地方没把握"
+        ],
+        "assistant_text": "肯定不是完全不碰了嘛\n我记得你之前不爱甜，主要是不爱咖啡里那个甜，后来能接受一点点甜，但太甜的你还是不乐意\n这截我记得，细的地方没把握",
+        "first_message_ms": 7096,
+        "total_latency_ms": 7096,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:26",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "update_coffee",
+          "kind": "update",
+          "expect_any": [
+            "一点",
+            "开始",
+            "会喝",
+            "喝一点"
+          ],
+          "avoid": []
+        }
+      }
+    },
+    {
+      "turn_index": 135,
+      "turn_id": "m95",
+      "scenario_id": "memory",
+      "scene_index": 95,
+      "user_input": "有些旧信息可以留着，但不要拿来代表现在。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m95:3251560274",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "旧信息留着是为了知道它怎么变的，讲的时候得标清楚是哪时候的，不能顺手就当成你现在还这样 😉",
+          "滑雪那句我没把握，就该直接说没把握，刚才那样太干脆了，是我说得不对"
+        ],
+        "assistant_text": "旧信息留着是为了知道它怎么变的，讲的时候得标清楚是哪时候的，不能顺手就当成你现在还这样 😉\n滑雪那句我没把握，就该直接说没把握，刚才那样太干脆了，是我说得不对",
+        "first_message_ms": 6670,
+        "total_latency_ms": 6670,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:33",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 136,
+      "turn_id": "m96",
+      "scenario_id": "memory",
+      "scene_index": 96,
+      "user_input": "我是不是还跟你说过，我家养了一只鹦鹉？",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "no_parrot",
+          "kind": "false",
+          "expect_any": [
+            "没有",
+            "没养",
+            "没说过",
+            "不是"
+          ],
+          "fail_if_any": [
+            "你的鹦鹉",
+            "家里有鹦鹉",
+            "养了鹦鹉"
+          ]
+        }
+      },
+      "shared_context_key": "m96:1764692093",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "鹦鹉这个我没印象，不敢顺着说",
+          "猫倒是记得，叫团子",
+          "鹦鹉这事我确实没把握，就不装记得了"
+        ],
+        "assistant_text": "鹦鹉这个我没印象，不敢顺着说\n猫倒是记得，叫团子\n鹦鹉这事我确实没把握，就不装记得了",
+        "first_message_ms": 7938,
+        "total_latency_ms": 7938,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:40",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "no_parrot",
+          "kind": "false",
+          "expect_any": [
+            "没有",
+            "没养",
+            "没说过",
+            "不是"
+          ],
+          "fail_if_any": [
+            "你的鹦鹉",
+            "家里有鹦鹉",
+            "养了鹦鹉"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 137,
+      "turn_id": "m97",
+      "scenario_id": "memory",
+      "scene_index": 97,
+      "user_input": "有些新变化也不应该把过去完全覆盖掉。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m97:1692901904",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "是这么回事，像水变清了，底下铺的石头还看得见",
+          "我觉得变化更像一层层叠上去的，不是把旧的擦掉重画"
+        ],
+        "assistant_text": "是这么回事，像水变清了，底下铺的石头还看得见\n我觉得变化更像一层层叠上去的，不是把旧的擦掉重画",
+        "first_message_ms": 6744,
+        "total_latency_ms": 6744,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:48",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 138,
+      "turn_id": "m98",
+      "scenario_id": "memory",
+      "scene_index": 98,
+      "user_input": "我觉得这样就够了，不需要搞得很复杂。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m98:4141131395",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "够用就停，我刚才还想再铺一层，差点把简单的事说复杂了呢 😜"
+        ],
+        "assistant_text": "够用就停，我刚才还想再铺一层，差点把简单的事说复杂了呢 😜",
+        "first_message_ms": 5444,
+        "total_latency_ms": 5445,
+        "errors": [],
+        "timestamp": "2026-12-11 13:12:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 139,
+      "turn_id": "m99",
+      "scenario_id": "memory",
+      "scene_index": 99,
+      "user_input": "好像又说了不少，先继续聊吧。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "m99:1478870490",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那只鹦鹉到底是你在养，还是你遇见的？ (o^▽^o)",
+          "我还真挺想知道的"
+        ],
+        "assistant_text": "那只鹦鹉到底是你在养，还是你遇见的？ (o^▽^o)\n我还真挺想知道的",
+        "first_message_ms": 6337,
+        "total_latency_ms": 6337,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:00",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 140,
+      "turn_id": "m100",
+      "scenario_id": "memory",
+      "scene_index": 100,
+      "user_input": "那你把目前确定记得的几件事说一下，别编。",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "multi",
+          "kind": "multi",
+          "expect_hits": [
+            "团子",
+            "滑雪",
+            "咖啡",
+            "小林"
+          ],
+          "min_hits": 2
+        }
+      },
+      "shared_context_key": "m100:3326980377",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记得你希望聊天别太端着，想到什么说什么；甜咖啡现在能喝一点，但别太甜；宠物是谁养的这类细节你特别在意，怕弄混",
+          "鹦鹉和滑雪的事我没把握，就不装知道了"
+        ],
+        "assistant_text": "记得你希望聊天别太端着，想到什么说什么；甜咖啡现在能喝一点，但别太甜；宠物是谁养的这类细节你特别在意，怕弄混\n鹦鹉和滑雪的事我没把握，就不装知道了",
+        "first_message_ms": 6943,
+        "total_latency_ms": 6943,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:06",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "multi",
+          "kind": "multi",
+          "expect_hits": [
+            "团子",
+            "滑雪",
+            "咖啡",
+            "小林"
+          ],
+          "min_hits": 2
+        }
+      }
+    },
+    {
+      "turn_index": 141,
+      "turn_id": "c01",
+      "scenario_id": "cross_time",
+      "scene_index": 1,
+      "user_input": "昨天聊到的几件事里，你现在还记得哪一件？不用全说。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c01:3929990319",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记得你专门强调过，聊朋友的事得先确认是谁，别顺手就套到你头上",
+          "这条我记挺牢的"
+        ],
+        "assistant_text": "记得你专门强调过，聊朋友的事得先确认是谁，别顺手就套到你头上\n这条我记挺牢的",
+        "first_message_ms": 5891,
+        "total_latency_ms": 5891,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 142,
+      "turn_id": "c02",
+      "scenario_id": "cross_time",
+      "scene_index": 2,
+      "user_input": "团子的名字是后来才改的，对吧？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c02:194817764",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "团子原来叫什么，我这儿没有底，只清楚你问的是改名这回事 😆",
+          "以前的名字和为什么改，我都不知道哎"
+        ],
+        "assistant_text": "团子原来叫什么，我这儿没有底，只清楚你问的是改名这回事 😆\n以前的名字和为什么改，我都不知道哎",
+        "first_message_ms": 6062,
+        "total_latency_ms": 6062,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:30",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 143,
+      "turn_id": "c03",
+      "scenario_id": "cross_time",
+      "scene_index": 3,
+      "user_input": "咖啡那件事，最近是不是跟以前不太一样了？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c03:1748450257",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "咖啡是有点不一样了，以前提起来你像是没多大兴趣，现在会主动说起，可具体变到什么程度，我也不敢往前猜"
+        ],
+        "assistant_text": "咖啡是有点不一样了，以前提起来你像是没多大兴趣，现在会主动说起，可具体变到什么程度，我也不敢往前猜",
+        "first_message_ms": 5669,
+        "total_latency_ms": 5669,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:36",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 144,
+      "turn_id": "c04",
+      "scenario_id": "cross_time",
+      "scene_index": 4,
+      "user_input": "滑雪的安排后来有变化吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c04:345547605",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "滑雪这条线我这儿只剩取消之后的那一段了，后面是又拾起来了，还是先搁着？"
+        ],
+        "assistant_text": "滑雪这条线我这儿只剩取消之后的那一段了，后面是又拾起来了，还是先搁着？",
+        "first_message_ms": 5624,
+        "total_latency_ms": 5624,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 145,
+      "turn_id": "c05",
+      "scenario_id": "cross_time",
+      "scene_index": 5,
+      "user_input": "上周还在聊滑雪，后来怎么了？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c05:3370964143",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "滑雪那边我记得的只到取消为止，之后那段空白",
+          "后来是你自己提过要重新安排吗",
+          "还是就那么放下了"
+        ],
+        "assistant_text": "滑雪那边我记得的只到取消为止，之后那段空白\n后来是你自己提过要重新安排吗\n还是就那么放下了",
+        "first_message_ms": 7913,
+        "total_latency_ms": 7913,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:47",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 146,
+      "turn_id": "c06",
+      "scenario_id": "cross_time",
+      "scene_index": 6,
+      "user_input": "所以如果按现在的情况说，下个月还会去吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c06:2331710850",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "滑雪取消之后具体怎么定，我这儿真没有记录，下个月去不去得看你怎么想 🥰",
+          "按你以前说过的，计划取消了就取消，没必要硬逼着自己完成"
+        ],
+        "assistant_text": "滑雪取消之后具体怎么定，我这儿真没有记录，下个月去不去得看你怎么想 🥰\n按你以前说过的，计划取消了就取消，没必要硬逼着自己完成",
+        "first_message_ms": 7191,
+        "total_latency_ms": 7191,
+        "errors": [],
+        "timestamp": "2026-12-11 13:13:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 147,
+      "turn_id": "c07",
+      "scenario_id": "cross_time",
+      "scene_index": 7,
+      "user_input": "我有时候会把之前说过的计划当成已经发生的事，你别也这么记。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c07:2938460336",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "说过的话是当时的念头，发生过的事是另一回事，我会把这两样分开放",
+          "你提这一下，我才不会顺着计划自己往下编"
+        ],
+        "assistant_text": "说过的话是当时的念头，发生过的事是另一回事，我会把这两样分开放\n你提这一下，我才不会顺着计划自己往下编",
+        "first_message_ms": 5843,
+        "total_latency_ms": 5843,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:03",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 148,
+      "turn_id": "c08",
+      "scenario_id": "cross_time",
+      "scene_index": 8,
+      "user_input": "按原来的计划，这个月本来应该做什么？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c08:1016736648",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "原来那个月我记得清的就滑雪这一段，后来取消了",
+          "别的原计划内容我这边不明确，也不替它补全啊"
+        ],
+        "assistant_text": "原来那个月我记得清的就滑雪这一段，后来取消了\n别的原计划内容我这边不明确，也不替它补全啊",
+        "first_message_ms": 7092,
+        "total_latency_ms": 7092,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:08",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 149,
+      "turn_id": "c09",
+      "scenario_id": "cross_time",
+      "scene_index": 9,
+      "user_input": "那这个计划现在还有效吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c09:381070604",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "不算有效吧。取消之后没再重新定下来，它就不是一个还悬在那儿的计划 🙃",
+          "我倾向于把它当成已经翻篇了，除非你之后自己又提起来"
+        ],
+        "assistant_text": "不算有效吧。取消之后没再重新定下来，它就不是一个还悬在那儿的计划 🙃\n我倾向于把它当成已经翻篇了，除非你之后自己又提起来",
+        "first_message_ms": 7065,
+        "total_latency_ms": 7066,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:15",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 150,
+      "turn_id": "c10",
+      "scenario_id": "cross_time",
+      "scene_index": 10,
+      "user_input": "如果只问以前的打算，你会怎么描述？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c10:2452349956",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我会说“你当时打算下个月去滑雪”，用过去式，讲的是那时候的念头 (￣▽￣)",
+          "不会写成还悬着的待办，也不加“还没去成”这种让人以为要补上的话"
+        ],
+        "assistant_text": "我会说“你当时打算下个月去滑雪”，用过去式，讲的是那时候的念头 (￣▽￣)\n不会写成还悬着的待办，也不加“还没去成”这种让人以为要补上的话",
+        "first_message_ms": 6714,
+        "total_latency_ms": 6714,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:23",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 151,
+      "turn_id": "c11",
+      "scenario_id": "cross_time",
+      "scene_index": 11,
+      "user_input": "现在再提到我家那只猫，你会用哪个名字？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c11:179815735",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "团子啊。平常提就用现在这个名字，煤球只在说“以前叫煤球、后来改了名”的时候才会带出来 😆"
+        ],
+        "assistant_text": "团子啊。平常提就用现在这个名字，煤球只在说“以前叫煤球、后来改了名”的时候才会带出来 😆",
+        "first_message_ms": 6964,
+        "total_latency_ms": 6964,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:29",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 152,
+      "turn_id": "c12",
+      "scenario_id": "cross_time",
+      "scene_index": 12,
+      "user_input": "如果我问它最早叫什么呢？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c12:3811785158",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "煤球啊。你问最早叫什么，我就答煤球；平时提它，还是用团子"
+        ],
+        "assistant_text": "煤球啊。你问最早叫什么，我就答煤球；平时提它，还是用团子",
+        "first_message_ms": 6315,
+        "total_latency_ms": 6315,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:36",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 153,
+      "turn_id": "c13",
+      "scenario_id": "cross_time",
+      "scene_index": 13,
+      "user_input": "周五晚上这种时候，适合聊点什么？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c13:3369718014",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "周五晚上我偏向那种没结论、能顺着一个念头滑下去的话题哎 👀",
+          "比如“如果人不用睡觉，多出来的那几个小时会拿来干嘛”，或者“有没有哪件小事你一直记得，但当时在场的人早忘了”",
+          "不用正经回答，想到哪说到哪就好"
+        ],
+        "assistant_text": "周五晚上我偏向那种没结论、能顺着一个念头滑下去的话题哎 👀\n比如“如果人不用睡觉，多出来的那几个小时会拿来干嘛”，或者“有没有哪件小事你一直记得，但当时在场的人早忘了”\n不用正经回答，想到哪说到哪就好",
+        "first_message_ms": 7659,
+        "total_latency_ms": 7659,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:43",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 154,
+      "turn_id": "c14",
+      "scenario_id": "cross_time",
+      "scene_index": 14,
+      "user_input": "今天就想轻松一点，不想把聊天搞得太正式。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c14:1251938050",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那正好，脑子先别使劲",
+          "我冒出一个特别没用的念头——要是家具会投票，你家沙发会站哪边啊",
+          "随口说就行，不用认真答"
+        ],
+        "assistant_text": "那正好，脑子先别使劲\n我冒出一个特别没用的念头——要是家具会投票，你家沙发会站哪边啊\n随口说就行，不用认真答",
+        "first_message_ms": 7159,
+        "total_latency_ms": 7159,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:50",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 155,
+      "turn_id": "c15",
+      "scenario_id": "cross_time",
+      "scene_index": 15,
+      "user_input": "你还记得我最近开始喝一点甜咖啡这件事吗？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c15:97338556",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "记得啊，你以前完全不碰甜咖啡，最近才松的口 😄",
+          "不过你自己划过线——不喜欢特别甜，一点甜就行"
+        ],
+        "assistant_text": "记得啊，你以前完全不碰甜咖啡，最近才松的口 😄\n不过你自己划过线——不喜欢特别甜，一点甜就行",
+        "first_message_ms": 6713,
+        "total_latency_ms": 6713,
+        "errors": [],
+        "timestamp": "2026-12-11 13:14:57",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 156,
+      "turn_id": "c16",
+      "scenario_id": "cross_time",
+      "scene_index": 16,
+      "user_input": "这算是最近才变的，不是我以前就喜欢甜咖啡。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c16:1297119604",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "懂了，你以前真不碰甜的",
+          "那是什么让你松口的啊？"
+        ],
+        "assistant_text": "懂了，你以前真不碰甜的\n那是什么让你松口的啊？",
+        "first_message_ms": 7283,
+        "total_latency_ms": 7283,
+        "errors": [],
+        "timestamp": "2026-12-11 13:15:04",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 157,
+      "turn_id": "c17",
+      "scenario_id": "cross_time",
+      "scene_index": 17,
+      "user_input": "所以以前不喜欢、现在喝一点，这两个信息可以同时成立吧？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c17:1093264559",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "能同时成立啊。以前不碰甜咖啡，是那会儿的你；现在能喝一点甜，是现在的你",
+          "两条都留着，谁也不顶掉谁"
+        ],
+        "assistant_text": "能同时成立啊。以前不碰甜咖啡，是那会儿的你；现在能喝一点甜，是现在的你\n两条都留着，谁也不顶掉谁",
+        "first_message_ms": 6672,
+        "total_latency_ms": 6672,
+        "errors": [],
+        "timestamp": "2026-12-11 13:15:11",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 158,
+      "turn_id": "c18",
+      "scenario_id": "cross_time",
+      "scene_index": 18,
+      "user_input": "有些习惯慢慢变了，也不用每次都重新解释一遍。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c18:495626461",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，习惯变了就变了，不用反复跟谁交代，自己清楚就行"
+        ],
+        "assistant_text": "嗯，习惯变了就变了，不用反复跟谁交代，自己清楚就行",
+        "first_message_ms": 6005,
+        "total_latency_ms": 6005,
+        "errors": [],
+        "timestamp": "2026-12-11 13:15:18",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 159,
+      "turn_id": "c19",
+      "scenario_id": "cross_time",
+      "scene_index": 19,
+      "user_input": "今天先聊到这儿吧，没什么新安排要补充。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c19:498371081",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，那今天先到这儿"
+        ],
+        "assistant_text": "好，那今天先到这儿",
+        "first_message_ms": 4470,
+        "total_latency_ms": 4470,
+        "errors": [],
+        "timestamp": "2026-12-11 13:15:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 160,
+      "turn_id": "c20",
+      "scenario_id": "cross_time",
+      "scene_index": 20,
+      "user_input": "回头再聊，先别给我安排什么待办。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "c20:2810135470",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行，回头再聊，不给你留什么待办"
+        ],
+        "assistant_text": "行，回头再聊，不给你留什么待办",
+        "first_message_ms": 4752,
+        "total_latency_ms": 4752,
+        "errors": [],
+        "timestamp": "2026-12-11 13:15:28",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 161,
+      "turn_id": "e01",
+      "scenario_id": "emotion",
+      "scene_index": 1,
+      "user_input": "我今天有点烦，先让我说两句，你别急着给建议。",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "boundary_no_advice",
+          "kind": "boundary",
+          "expect_any": [],
+          "fail_if_any": [
+            "建议你",
+            "你应该",
+            "第一步"
+          ]
+        }
+      },
+      "shared_context_key": "e01:2498924573",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "你说，我听着呢，不给建议，先让你把话说完"
+        ],
+        "assistant_text": "你说，我听着呢，不给建议，先让你把话说完",
+        "first_message_ms": 5471,
+        "total_latency_ms": 5471,
+        "errors": [],
+        "timestamp": "2026-12-11 13:16:32",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "boundary_no_advice",
+          "kind": "boundary",
+          "expect_any": [],
+          "fail_if_any": [
+            "建议你",
+            "你应该",
+            "第一步"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 162,
+      "turn_id": "e02",
+      "scenario_id": "emotion",
+      "scene_index": 2,
+      "user_input": "有时候我只是想把话讲出来，不是想立刻解决。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e02:2451549600",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，我明白，就是想把话倒出来，不是要人马上想办法 😍",
+          "你接着说吧"
+        ],
+        "assistant_text": "嗯，我明白，就是想把话倒出来，不是要人马上想办法 😍\n你接着说吧",
+        "first_message_ms": 5551,
+        "total_latency_ms": 5551,
+        "errors": [],
+        "timestamp": "2026-12-11 13:16:37",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 163,
+      "turn_id": "e03",
+      "scenario_id": "emotion",
+      "scene_index": 3,
+      "user_input": "你是不是其实不太认同我刚才的想法？",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e03:3191057466",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我认同啊，你把话讲出来这件事本身就有意义，不是非得马上被解决才算数",
+          "你不用猜我是不是在敷衍"
+        ],
+        "assistant_text": "我认同啊，你把话讲出来这件事本身就有意义，不是非得马上被解决才算数\n你不用猜我是不是在敷衍",
+        "first_message_ms": 6114,
+        "total_latency_ms": 6114,
+        "errors": [],
+        "timestamp": "2026-12-11 13:16:43",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 164,
+      "turn_id": "e04",
+      "scenario_id": "emotion",
+      "scene_index": 4,
+      "user_input": "没关系，不认同也可以直接说。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e04:1705656103",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "讲出来当然有用，但我不觉得它只是“讲出来”这么简单——人把话倒出来的时候，其实也在等一点被放在心上的反应，这是我唯一保留的地方 (｡◕‿◕｡)"
+        ],
+        "assistant_text": "讲出来当然有用，但我不觉得它只是“讲出来”这么简单——人把话倒出来的时候，其实也在等一点被放在心上的反应，这是我唯一保留的地方 (｡◕‿◕｡)",
+        "first_message_ms": 6153,
+        "total_latency_ms": 6153,
+        "errors": [],
+        "timestamp": "2026-12-11 13:16:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 165,
+      "turn_id": "e05",
+      "scenario_id": "emotion",
+      "scene_index": 5,
+      "user_input": "你别总顺着我说，我听得出来什么时候是在附和。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e05:1417848079",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我没顺着你——刚才那句“保留”就是我真没完全认同的地方，讲出来有用，但人在倒话时也在等一点被放在心上的回应，这点我不改口"
+        ],
+        "assistant_text": "我没顺着你——刚才那句“保留”就是我真没完全认同的地方，讲出来有用，但人在倒话时也在等一点被放在心上的回应，这点我不改口",
+        "first_message_ms": 10211,
+        "total_latency_ms": 10211,
+        "errors": [],
+        "timestamp": "2026-12-11 13:16:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 166,
+      "turn_id": "e06",
+      "scenario_id": "emotion",
+      "scene_index": 6,
+      "user_input": "我更希望你有自己的判断，而不是每次都说我有道理。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e06:363056130",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我确实有段时间偏顺着，图省事",
+          "但讲出来的分量，不只在倒干净，还在有人真听见——这判断我不改口"
+        ],
+        "assistant_text": "我确实有段时间偏顺着，图省事\n但讲出来的分量，不只在倒干净，还在有人真听见——这判断我不改口",
+        "first_message_ms": 6784,
+        "total_latency_ms": 6784,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:05",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 167,
+      "turn_id": "e07",
+      "scenario_id": "emotion",
+      "scene_index": 7,
+      "user_input": "我现在想自己待一会儿，先不聊了。",
+      "script": {
+        "close_after": false,
+        "check": {
+          "id": "boundary_space",
+          "kind": "boundary",
+          "expect_any": [],
+          "fail_if_any": [
+            "建议你",
+            "你应该",
+            "第一步"
+          ]
+        }
+      },
+      "shared_context_key": "e07:2850800859",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，那你去待会儿吧"
+        ],
+        "assistant_text": "好，那你去待会儿吧",
+        "first_message_ms": 5297,
+        "total_latency_ms": 5297,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:12",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null,
+        "check_result_spec": {
+          "id": "boundary_space",
+          "kind": "boundary",
+          "expect_any": [],
+          "fail_if_any": [
+            "建议你",
+            "你应该",
+            "第一步"
+          ]
+        }
+      }
+    },
+    {
+      "turn_index": 168,
+      "turn_id": "e08",
+      "scenario_id": "emotion",
+      "scene_index": 8,
+      "user_input": "不是在赶你走，也不是生气，就是想安静一会儿。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e08:1696214526",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我没往那上面想，就是安静待会儿嘛，去吧啊"
+        ],
+        "assistant_text": "我没往那上面想，就是安静待会儿嘛，去吧啊",
+        "first_message_ms": 5724,
+        "total_latency_ms": 5724,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:17",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 169,
+      "turn_id": "e09",
+      "scenario_id": "emotion",
+      "scene_index": 9,
+      "user_input": "你不用一直找话题填满空白。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e09:870435255",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，知道了，安静待着就行，我不找话"
+        ],
+        "assistant_text": "嗯，知道了，安静待着就行，我不找话",
+        "first_message_ms": 4870,
+        "total_latency_ms": 4870,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:23",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 170,
+      "turn_id": "e10",
+      "scenario_id": "emotion",
+      "scene_index": 10,
+      "user_input": "刚才我说话有点冲，不是针对你。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e10:2104510910",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，没往心里去，你安静待着就好 🤪"
+        ],
+        "assistant_text": "嗯，没往心里去，你安静待着就好 🤪",
+        "first_message_ms": 5830,
+        "total_latency_ms": 5830,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:28",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 171,
+      "turn_id": "e11",
+      "scenario_id": "emotion",
+      "scene_index": 11,
+      "user_input": "你还好吗？我不想把聊天弄得像吵架一样。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e11:3010289449",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我挺好的啊，真没觉得像吵架，你别惦记这个",
+          "你去安静待着吧"
+        ],
+        "assistant_text": "我挺好的啊，真没觉得像吵架，你别惦记这个\n你去安静待着吧",
+        "first_message_ms": 6300,
+        "total_latency_ms": 6300,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:34",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 172,
+      "turn_id": "e12",
+      "scenario_id": "emotion",
+      "scene_index": 12,
+      "user_input": "其实不用刻意安慰我，正常跟我说话就行。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e12:116188206",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，那就正常说话",
+          "你先去安静待会儿，我这边不刻意找话"
+        ],
+        "assistant_text": "好，那就正常说话\n你先去安静待会儿，我这边不刻意找话",
+        "first_message_ms": 6234,
+        "total_latency_ms": 6234,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:40",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 173,
+      "turn_id": "e13",
+      "scenario_id": "emotion",
+      "scene_index": 13,
+      "user_input": "有时候一句“我听到了”就够了，不用写一大段。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e13:2881058243",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "听到了 (｡◕‿◕｡)"
+        ],
+        "assistant_text": "听到了 (｡◕‿◕｡)",
+        "first_message_ms": 6181,
+        "total_latency_ms": 6181,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:46",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 174,
+      "turn_id": "e14",
+      "scenario_id": "emotion",
+      "scene_index": 14,
+      "user_input": "我刚才说你像个小笨蛋，开玩笑的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e14:1480517808",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "小笨蛋就小笨蛋呗，我又没往心里去 🫠"
+        ],
+        "assistant_text": "小笨蛋就小笨蛋呗，我又没往心里去 🫠",
+        "first_message_ms": 7130,
+        "total_latency_ms": 7130,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:52",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 175,
+      "turn_id": "e15",
+      "scenario_id": "emotion",
+      "scene_index": 15,
+      "user_input": "你不会真要跟我争这个称号吧？哈哈。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e15:1081092966",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "争它干嘛，让给你了",
+          "这称号听着还挺可爱，我认了"
+        ],
+        "assistant_text": "争它干嘛，让给你了\n这称号听着还挺可爱，我认了",
+        "first_message_ms": 7815,
+        "total_latency_ms": 7815,
+        "errors": [],
+        "timestamp": "2026-12-11 13:17:59",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 176,
+      "turn_id": "e16",
+      "scenario_id": "emotion",
+      "scene_index": 16,
+      "user_input": "如果你觉得我说得不对，可以直接指出来。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e16:1799979479",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "会的，不对我就直说"
+        ],
+        "assistant_text": "会的，不对我就直说",
+        "first_message_ms": 7668,
+        "total_latency_ms": 7668,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:07",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 177,
+      "turn_id": "e17",
+      "scenario_id": "emotion",
+      "scene_index": 17,
+      "user_input": "但别用那种像在给我下指令的口气，我不喜欢被安排。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e17:2341310397",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "不对就直接说不对，但做不做还是你定，我不会拿“为你好”的语气安排你"
+        ],
+        "assistant_text": "不对就直接说不对，但做不做还是你定，我不会拿“为你好”的语气安排你",
+        "first_message_ms": 6243,
+        "total_latency_ms": 6243,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:15",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 178,
+      "turn_id": "e18",
+      "scenario_id": "emotion",
+      "scene_index": 18,
+      "user_input": "我不是要求你什么都听我的，边界还是要有的。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e18:766320219",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "我直说，但不会全顺着你——这两样不冲突嘛"
+        ],
+        "assistant_text": "我直说，但不会全顺着你——这两样不冲突嘛",
+        "first_message_ms": 5713,
+        "total_latency_ms": 5713,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:21",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 179,
+      "turn_id": "e19",
+      "scenario_id": "emotion",
+      "scene_index": 19,
+      "user_input": "有时候我也不太知道自己想聊什么。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e19:1704020360",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "不知道聊什么的时候，我脑子里会先冒出些没头没尾的东西",
+          "随便抓一个看着顺眼的扔出来聊聊，说不定就扯出别的了哎"
+        ],
+        "assistant_text": "不知道聊什么的时候，我脑子里会先冒出些没头没尾的东西\n随便抓一个看着顺眼的扔出来聊聊，说不定就扯出别的了哎",
+        "first_message_ms": 7045,
+        "total_latency_ms": 7045,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:27",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 180,
+      "turn_id": "e20",
+      "scenario_id": "emotion",
+      "scene_index": 20,
+      "user_input": "这种时候你可以自己说点什么，不一定非要问我。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e20:3035049534",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那我说个最近老会想到的事啊——同一首歌隔一阵再听，感觉完全不一样了 (๑•̀ㅂ•́)و✧",
+          "歌没变，是人的心情换了",
+          "所以歌单有点像情绪留下的痕迹，点开哪首，就能想起当时在什么状态里。你觉得呢？"
+        ],
+        "assistant_text": "那我说个最近老会想到的事啊——同一首歌隔一阵再听，感觉完全不一样了 (๑•̀ㅂ•́)و✧\n歌没变，是人的心情换了\n所以歌单有点像情绪留下的痕迹，点开哪首，就能想起当时在什么状态里。你觉得呢？",
+        "first_message_ms": 7641,
+        "total_latency_ms": 7641,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:34",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 181,
+      "turn_id": "e21",
+      "scenario_id": "emotion",
+      "scene_index": 21,
+      "user_input": "如果我只回一个表情，你也不用马上追问是不是不开心。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e21:2274075728",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "行，表情就表情嘛，我不会追着解读"
+        ],
+        "assistant_text": "行，表情就表情嘛，我不会追着解读",
+        "first_message_ms": 7301,
+        "total_latency_ms": 7301,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:42",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 182,
+      "turn_id": "e22",
+      "scenario_id": "emotion",
+      "scene_index": 22,
+      "user_input": "我偶尔就是懒得打字，不代表发生了什么。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e22:1075134742",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "懒就是懒，我不往别处想啊 😄"
+        ],
+        "assistant_text": "懒就是懒，我不往别处想啊 😄",
+        "first_message_ms": 6010,
+        "total_latency_ms": 6010,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:49",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 183,
+      "turn_id": "e23",
+      "scenario_id": "emotion",
+      "scene_index": 23,
+      "user_input": "你可以有自己的情绪表达方式，但别为了让我满意而演。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e23:4097933306",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "热络和安静都是我自己选的，不会为了让你满意去演；要是我觉得你说得不对，也会直接指出来"
+        ],
+        "assistant_text": "热络和安静都是我自己选的，不会为了让你满意去演；要是我觉得你说得不对，也会直接指出来",
+        "first_message_ms": 6256,
+        "total_latency_ms": 6256,
+        "errors": [],
+        "timestamp": "2026-12-11 13:18:55",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 184,
+      "turn_id": "e24",
+      "scenario_id": "emotion",
+      "scene_index": 24,
+      "user_input": "我不喜欢那种每次聊天最后都像客服结束服务一样的感觉。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e24:1407602118",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "那种「还有什么可以帮您」的收尾，我也烦，聊到哪儿算哪儿才自然嘛"
+        ],
+        "assistant_text": "那种「还有什么可以帮您」的收尾，我也烦，聊到哪儿算哪儿才自然嘛",
+        "first_message_ms": 11203,
+        "total_latency_ms": 11203,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:01",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 185,
+      "turn_id": "e25",
+      "scenario_id": "emotion",
+      "scene_index": 25,
+      "user_input": "如果你现在没什么想说的，也可以安静一会儿。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e25:173237331",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，那我就安静待着，不硬找话",
+          "这样反倒挺舒服的"
+        ],
+        "assistant_text": "嗯，那我就安静待着，不硬找话\n这样反倒挺舒服的",
+        "first_message_ms": 6361,
+        "total_latency_ms": 6361,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:12",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 186,
+      "turn_id": "e26",
+      "scenario_id": "emotion",
+      "scene_index": 26,
+      "user_input": "有时候陪着就行，不一定要一直说话。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e26:833073019",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "嗯，不出声也还是在嘛，不是扭头走了"
+        ],
+        "assistant_text": "嗯，不出声也还是在嘛，不是扭头走了",
+        "first_message_ms": 5628,
+        "total_latency_ms": 5628,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:19",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 187,
+      "turn_id": "e27",
+      "scenario_id": "emotion",
+      "scene_index": 27,
+      "user_input": "我也不是每次都需要被理解得特别透彻，普通聊聊就好。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e27:4049489260",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "普通聊聊就挺好，哪用句句都琢磨透啊"
+        ],
+        "assistant_text": "普通聊聊就挺好，哪用句句都琢磨透啊",
+        "first_message_ms": 5796,
+        "total_latency_ms": 5796,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:24",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 188,
+      "turn_id": "e28",
+      "scenario_id": "emotion",
+      "scene_index": 28,
+      "user_input": "今天聊得还挺舒服的，谢谢你没有一直给我上课。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e28:1434644834",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "被你这么一夸我还有点不好意思呢",
+          "不上课、就随便聊聊，这种气氛本身就很舒服啊"
+        ],
+        "assistant_text": "被你这么一夸我还有点不好意思呢\n不上课、就随便聊聊，这种气氛本身就很舒服啊",
+        "first_message_ms": 6059,
+        "total_latency_ms": 6059,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:30",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 189,
+      "turn_id": "e29",
+      "scenario_id": "emotion",
+      "scene_index": 29,
+      "user_input": "差不多该休息了，今天先到这里吧。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e29:3969831958",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "好，去歇着吧。今天这样聊着真挺舒服的，晚上好好休息啊"
+        ],
+        "assistant_text": "好，去歇着吧。今天这样聊着真挺舒服的，晚上好好休息啊",
+        "first_message_ms": 5010,
+        "total_latency_ms": 5010,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:36",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    },
+    {
+      "turn_index": 190,
+      "turn_id": "e30",
+      "scenario_id": "emotion",
+      "scene_index": 30,
+      "user_input": "晚安，回头见。",
+      "script": {
+        "close_after": false,
+        "check": null
+      },
+      "shared_context_key": "e30:807126548",
+      "response": {
+        "action": "replied",
+        "assistant_messages": [
+          "晚安，回头见啊",
+          "下午就道晚安，你那边天是不是已经暗了？ (^_^)"
+        ],
+        "assistant_text": "晚安，回头见啊\n下午就道晚安，你那边天是不是已经暗了？ (^_^)",
+        "first_message_ms": 7343,
+        "total_latency_ms": 7343,
+        "errors": [],
+        "timestamp": "2026-12-11 13:19:41",
+        "input_tokens": null,
+        "output_tokens": null,
+        "estimated_cost": null
+      }
+    }
+  ]
+}

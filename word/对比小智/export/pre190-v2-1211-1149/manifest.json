@@ -1,0 +1,12 @@
+{
+  "run_id": "pre190-v2-1211-1149",
+  "exported_at": "2026-12-11T14:03:06.671143+08:00",
+  "xiaozhi_json": "F:\\newWork\\dialogue-benchmark\\results\\pre190-v2-1211-1149\\export\\xiaozhi_pre190_v2_dialogue.json",
+  "ailove_json": "F:\\newWork\\dialogue-benchmark\\results\\pre190-v2-1211-1149\\export\\ailove_pre190_v2_dialogue.json",
+  "turn_count": 190,
+  "xiaozhi_logged": 190,
+  "ailove_logged": 190,
+  "include_decisions": false,
+  "ailove_decisions_in_db": null,
+  "decision_match_notes": []
+}
