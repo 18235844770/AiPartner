@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,11 +11,24 @@ from app.modules.dialogue.repositories.models import DialogueDecision
 
 
 class DialogueRepository:
-    async def proactive_count(self, session: AsyncSession, companion_id: uuid.UUID, since: datetime) -> int:
-        count = await session.scalar(select(func.count()).select_from(DialogueDecision).where(
-            DialogueDecision.companion_id == companion_id, DialogueDecision.trigger_type == "proactive",
+    async def proactive_count(
+        self,
+        session: AsyncSession,
+        companion_id: uuid.UUID,
+        since: datetime,
+        *,
+        exclude_id: uuid.UUID | None = None,
+    ) -> int:
+        conditions = [
+            DialogueDecision.companion_id == companion_id,
+            DialogueDecision.trigger_type == "proactive",
             DialogueDecision.created_at >= since,
-        ))
+        ]
+        if exclude_id is not None:
+            conditions.append(DialogueDecision.id != exclude_id)
+        count = await session.scalar(
+            select(func.count()).select_from(DialogueDecision).where(*conditions)
+        )
         return count or 0
 
     async def list_recent_proactive(
@@ -103,6 +116,29 @@ class DialogueRepository:
             .limit(1)
         )
         return (await session.execute(statement)).scalar_one_or_none()
+
+    async def has_other_inflight_proactive(
+        self,
+        session: AsyncSession,
+        companion_id: uuid.UUID,
+        exclude_decision_id: uuid.UUID,
+        *,
+        now: datetime,
+    ) -> bool:
+        """别的主动回合已经写出气泡、还没收束。不算当前这条待发送决策。"""
+        statement = (
+            select(DialogueDecision.id)
+            .where(
+                DialogueDecision.companion_id == companion_id,
+                DialogueDecision.trigger_type == "proactive",
+                DialogueDecision.status == DecisionStatus.APPROVED.value,
+                DialogueDecision.id != exclude_decision_id,
+                DialogueDecision.result_message_id.is_not(None),
+                DialogueDecision.created_at >= now - timedelta(minutes=10),
+            )
+            .limit(1)
+        )
+        return (await session.execute(statement)).scalar_one_or_none() is not None
 
     async def get_for_update(
         self,

@@ -88,7 +88,6 @@ _LIVED_EXPERIENCE = (
 )
 _TENDER_FILLERS = ("心疼", "别硬撑", "好好歇", "我陪着你", "我陪你坐")
 _SELF_CLAIM = ("还没散", "完全散", "我自己慢慢", "我还挂着", "那点烦还")
-_SLEEP_WISH = ("还想", "有一点", "舍不得")
 _CLOSE_MARKS = ("我先睡了", "今天就这样", "今天就到这", "今天就到这儿", "先睡了", "晚安")
 _CLOSE_HYPOTHETICAL = ("要是", "如果", "会不会", "会觉得", "要不要")
 
@@ -98,6 +97,11 @@ class TurnShape:
     max_sentences: int
     max_questions: int
     max_chars: int | None = None
+    max_bubbles: int = 3
+    allow_expansion: bool = True
+    allow_decoration: bool = True
+    # 明确不许再问。普通预算恰好是零问时为 false，首句仍可按句检查后先发。
+    questions_forbidden: bool = False
 
 
 def is_bare_acknowledgement(text: str) -> bool:
@@ -129,12 +133,26 @@ def opens_topic(text: str) -> bool:
     return len(_compact(raw)) >= 8
 
 
-def build_turn_shape(primary_action: str, user_text: str) -> TurnShape:
-    """按主要行为和用户这句话定句数、问句上限。
+def build_turn_shape(
+    primary_action: str,
+    user_text: str,
+    *,
+    exchange_mode: str | None = None,
+    listen_confirm: bool = False,
+    forbid_decoration: bool = False,
+) -> TurnShape:
+    """按主要行为和用户这句话定句数、问句上限，再套上这一轮的气泡预算。
 
     放出话题时可以有一个针对内容的问题。用户在问方案时给判断，不再加问句。
-    附和、笑声、打招呼、封口和收束不问。
+    附和、笑声、打招呼、封口和收束不问。短确认、收束和暂停不再展开。
     """
+    base = _base_turn_shape(primary_action, user_text)
+    return _with_budget(
+        base, primary_action, exchange_mode, listen_confirm, forbid_decoration, user_text,
+    )
+
+
+def _base_turn_shape(primary_action: str, user_text: str) -> TurnShape:
     text = user_text.strip()
     asked = _is_question(text)
     if is_bare_acknowledgement(text) and not asked:
@@ -144,15 +162,60 @@ def build_turn_shape(primary_action: str, user_text: str) -> TurnShape:
     if _is_short_greeting(text) and not asked:
         return TurnShape(max_sentences=1, max_questions=0, max_chars=24)
     if asks_for_guidance(text):
-        return TurnShape(max_sentences=4, max_questions=0)
-    questions = 1 if opens_topic(text) or (primary_action == "ask" and not blocks_probe(text)) else 0
+        return TurnShape(max_sentences=4, max_questions=0, questions_forbidden=True)
+    questions = 0
+    if primary_action == "ask" and not blocks_probe(text):
+        questions = 1
+    elif primary_action != "share" and opens_topic(text):
+        questions = 1
     if primary_action in {"share", "ask"} or asked:
-        return TurnShape(max_sentences=4, max_questions=questions)
+        return TurnShape(
+            max_sentences=4,
+            max_questions=questions,
+            questions_forbidden=asked and questions == 0,
+        )
     if primary_action in {"react", "continue", "close", "quiet"} or len(text) <= 12:
         return TurnShape(max_sentences=2, max_questions=questions)
     if primary_action == "respond" and len(text) <= 40:
         return TurnShape(max_sentences=2, max_questions=questions)
     return TurnShape(max_sentences=3, max_questions=questions)
+
+
+def _with_budget(
+    base: TurnShape,
+    primary_action: str,
+    exchange_mode: str | None,
+    listen_confirm: bool,
+    forbid_decoration: bool,
+    user_text: str,
+) -> TurnShape:
+    forbidden = base.questions_forbidden or primary_action == "share" or blocks_probe(user_text)
+    if primary_action == "quiet" or exchange_mode == "pause":
+        return TurnShape(
+            0, 0, 0, max_bubbles=0, allow_expansion=False, allow_decoration=False, questions_forbidden=True,
+        )
+    decoration = not forbid_decoration
+    if exchange_mode == "brief" or listen_confirm:
+        return TurnShape(
+            1, 0, base.max_chars if base.max_chars is not None else 24,
+            max_bubbles=1, allow_expansion=False, allow_decoration=decoration, questions_forbidden=True,
+        )
+    if exchange_mode == "listen":
+        return TurnShape(
+            1, 0, base.max_chars, max_bubbles=1, allow_expansion=False, allow_decoration=False,
+            questions_forbidden=True,
+        )
+    if primary_action == "close":
+        return TurnShape(
+            min(base.max_sentences, 2), 0, base.max_chars,
+            max_bubbles=1, allow_expansion=False, allow_decoration=False, questions_forbidden=True,
+        )
+    questions = 0 if primary_action == "share" else base.max_questions
+    return TurnShape(
+        base.max_sentences, questions, base.max_chars,
+        max_bubbles=3, allow_expansion=True, allow_decoration=decoration,
+        questions_forbidden=forbidden,
+    )
 
 
 def is_user_closing(text: str) -> bool:
@@ -183,7 +246,7 @@ def speech_issues(
         issues.append(f"超过 {shape.max_sentences} 句")
     if shape.max_chars is not None and len(spoken) > shape.max_chars:
         issues.append(f"超过 {shape.max_chars} 字")
-    questions = spoken.count("？") + spoken.count("?")
+    questions = proactive_question_count(spoken)
     if questions > shape.max_questions:
         if shape.max_questions == 0:
             issues.append("这一轮不问")
@@ -222,11 +285,6 @@ def speech_issues(
         for phrase in _SELF_CLAIM:
             if phrase in spoken:
                 issues.append(f"把对方的情绪说成自己还留着「{phrase}」")
-    if is_user_closing(user_text):
-        if not any(mark in spoken for mark in _SLEEP_WISH):
-            issues.append("结束时没有说出自己的一点意愿")
-        if "睡" not in spoken and "晚安" not in spoken:
-            issues.append("结束时没有让对方去睡")
     return issues
 
 
@@ -261,6 +319,18 @@ def current_user_text(
         if isinstance(content, str) and content.strip():
             return content.strip()
     return ""
+
+
+def style_issue(issue: str) -> bool:
+    """套话、附和和默认体贴只记录，不因此再调一次模型。"""
+    return any(mark in issue for mark in ("套话", "附和过多", "默认体贴", "用附和把话铺长"))
+
+
+def prefer_plain_when_hard(plain: str, decorated: str, issues: list[str]) -> str:
+    """装饰后的正文若违反硬约束，退回没有装饰的正文。"""
+    if any(not style_issue(item) for item in issues):
+        return plain
+    return decorated
 
 
 def proactive_question_count(text: str) -> int:

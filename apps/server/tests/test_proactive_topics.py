@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
 from app.modules.dialogue.domain.proactive import ProactiveMessage, frequency_block
@@ -77,7 +78,8 @@ def test_stale_goodnight_allows_fresh_topic_not_close_continuation() -> None:
     candidates = generate_topic_candidates(inp)
     result = select_proactive_topic(inp, candidates, rng=None)
 
-    assert result.previous_topic_rejected is True
+    assert result.episode_closed is True
+    assert result.previous_topic_rejected is False
     assert result.selected_source in {
         ProactiveTopicSource.SPONTANEOUS,
         ProactiveTopicSource.SOCIAL_PING,
@@ -115,7 +117,8 @@ def test_recent_goodnight_only_allows_new_shares_or_greetings() -> None:
     assert ProactiveTopicSource.SPONTANEOUS in sources or ProactiveTopicSource.SOCIAL_PING in sources
 
     result = select_proactive_topic(inp, candidates, rng=None)
-    assert result.previous_topic_rejected
+    assert result.episode_closed
+    assert result.previous_topic_rejected is False
     assert result.selected_source != ProactiveTopicSource.PREVIOUS_CONTEXT
     assert result.recommended_primary_action == DialogueAction.SHARE
     assert result.expression_intent != ExpressionIntent.CASUAL_CHECKIN
@@ -341,6 +344,42 @@ def test_independent_context_mode_after_closed_episode() -> None:
     assert build_proactive_context_mode(continuation_inp) == ProactiveContextMode.CONTINUATION
 
 
+def test_cross_midnight_under_twenty_four_hours_is_a_new_local_day() -> None:
+    zone = ZoneInfo("Asia/Shanghai")
+    spoken = datetime(2026, 12, 11, 23, 30, tzinfo=zone)
+    memory = {
+        "current_topic": "面试准备",
+        "summary": "还在改简历",
+        "open_threads": [{"title": "简历", "status": "open"}],
+    }
+    crossed = _base_input(
+        now=datetime(2026, 12, 12, 0, 10, tzinfo=zone),
+        working_memory=memory,
+        recent_messages=[{
+            "sender_type": "user",
+            "content": "简历还差一段项目介绍。",
+            "created_at": spoken.isoformat(),
+        }],
+    )
+    assert build_proactive_context_mode(crossed) == ProactiveContextMode.INDEPENDENT
+    recall = [
+        item for item in generate_topic_candidates(crossed)
+        if item.source == ProactiveTopicSource.MEMORY_RECALL and item.topic == "简历"
+    ]
+    assert recall and recall[0].relevance == 0.78
+
+    same_evening = _base_input(
+        now=datetime(2026, 12, 11, 23, 50, tzinfo=zone),
+        working_memory=memory,
+        recent_messages=[{
+            "sender_type": "user",
+            "content": "简历还差一段项目介绍。",
+            "created_at": datetime(2026, 12, 11, 23, 20, tzinfo=zone).isoformat(),
+        }],
+    )
+    assert build_proactive_context_mode(same_evening) == ProactiveContextMode.CONTINUATION
+
+
 def test_reconcile_blocks_stale_close_from_model() -> None:
     from app.modules.dialogue.domain.decision import DecisionMotivation, DecisionTopic
     from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion, SelfMotivation, UserNeed
@@ -529,7 +568,8 @@ def test_explicit_topic_end_excludes_matching_new_share() -> None:
     )
     candidates = generate_topic_candidates(inp)
     result = select_proactive_topic(inp, candidates)
-    assert result.previous_topic_rejected
+    assert result.episode_closed
+    assert result.previous_topic_rejected is False
     assert all("面试" not in (item.topic or "") for item in candidates)
     assert result.recommended_primary_action == DialogueAction.SHARE
 

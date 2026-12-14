@@ -105,13 +105,30 @@ def test_identity_emotion_and_sleep_wording_are_checked() -> None:
     tender = speech_issues("听着就让人心疼啊。", build_turn_shape("react", "今天改稿改到眼睛发酸"), "今天改稿改到眼睛发酸")
     assert any("默认体贴" in item for item in tender)
     sleep = speech_issues("好，那就安心睡吧。", build_turn_shape("close", "今天就这样，我先睡了"), "今天就这样，我先睡了")
-    assert any("一点意愿" in item for item in sleep)
+    assert sleep == []
     kept = speech_issues(
         "有一点舍不得，还想再聊会儿。你去睡吧。",
         build_turn_shape("close", "今天就这样，我先睡了"),
         "今天就这样，我先睡了",
     )
     assert kept == []
+
+
+def test_ordinary_zero_question_budget_is_not_an_explicit_ban() -> None:
+    ordinary = build_turn_shape("respond", "锅里的面还热着")
+    assert ordinary.max_questions == 0
+    assert ordinary.questions_forbidden is False
+    assert ordinary.allow_expansion is True
+    assert build_turn_shape("respond", "你是觉得我应该接吗").questions_forbidden is True
+    assert build_turn_shape("respond", "你认不认可这句话？").questions_forbidden is True
+    assert build_turn_shape("share", "家里又来电话了，开口就是催").questions_forbidden is True
+    assert build_turn_shape("close", "今天就这样，我先睡了").questions_forbidden is True
+
+
+def test_unmarked_question_uses_the_same_counter() -> None:
+    shape = build_turn_shape("respond", "嗯")
+    issues = speech_issues("这样好不好", shape, "嗯")
+    assert any("这一轮不问" in item for item in issues)
 
 
 def test_emoji_does_not_count_toward_the_char_cap() -> None:

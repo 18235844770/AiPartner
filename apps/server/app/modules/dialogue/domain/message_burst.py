@@ -25,14 +25,37 @@ def take_completed_sentence(text: str) -> tuple[str, str] | None:
     return None
 
 
-def split_companion_messages(text: str) -> list[str]:
+def adjacent_repeat_code(previous: str, current: str) -> str | None:
+    """相邻气泡如果只是把上一句又说了一遍，记下原因。不合并，避免删掉否定或更正。"""
+    left = strip_non_speech_marks(previous).strip()
+    right = strip_non_speech_marks(current).strip()
+    if len(left) < 6 or len(right) < 6:
+        return None
+    if any(mark in right for mark in ("不是", "其实", "刚才", "更正", "说错", "不对")):
+        return None
+    if right in left or left in right:
+        return "adjacent_repeat"
+    return None
+
+
+def split_companion_messages(
+    text: str,
+    *,
+    max_bubbles: int = MAX_MESSAGES,
+    allow_expansion: bool = True,
+) -> list[str]:
     """短句保持一条。稍长的正文按句子拆开，最多三条。
 
     每条末尾不留句号或逗号。问号和感叹号保留。
+    不允许展开或只要一条时，整段保持一条，不把后句并进前句。
     """
     raw = text.strip()
-    if not raw:
+    if not raw or max_bubbles <= 0:
         return []
+    cap = max(1, min(max_bubbles, MAX_MESSAGES))
+    if not allow_expansion or cap <= 1:
+        presented = present_companion_message(raw)
+        return [presented] if presented else []
     if _spoken_len(raw) < _MIN_SPOKEN:
         presented = present_companion_message(raw)
         return [presented] if presented else []
@@ -44,8 +67,8 @@ def split_companion_messages(text: str) -> list[str]:
     if len(pieces) <= 1:
         presented = present_companion_message(raw)
         return [presented] if presented else []
-    if len(pieces) > MAX_MESSAGES:
-        tail_count = MAX_MESSAGES - 1
+    if len(pieces) > cap:
+        tail_count = cap - 1
         pieces = ["".join(pieces[:-tail_count]).strip(), *pieces[-tail_count:]]
     presented = [item for item in (present_companion_message(part) for part in pieces) if item]
     return presented or [present_companion_message(raw)]

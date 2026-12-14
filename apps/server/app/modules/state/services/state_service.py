@@ -90,6 +90,24 @@ class StateService:
             await self._identity.get_owned_companion(session, user_id, companion_id)
             return await self._require(session, companion_id)
 
+    async def find_companion_state(
+        self,
+        session: AsyncSession,
+        companion_id: uuid.UUID,
+    ) -> CompanionState | None:
+        """已确认范围后的状态读取。不另开事务，没有状态时返回空。"""
+        return await self._states.get_for_companion(session, companion_id)
+
+    async def lock_companion_state(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+    ) -> CompanionState | None:
+        """调用方已在事务中。锁住这一行，供边界写入和发送终检串行使用。"""
+        await self._identity.get_owned_companion(session, user_id, companion_id)
+        return await self._states.get_for_update(session, companion_id)
+
     async def list_active_owners(
         self,
         session: AsyncSession,

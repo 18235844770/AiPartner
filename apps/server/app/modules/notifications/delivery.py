@@ -2,12 +2,17 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import ValidationError
+
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import get_settings
+from app.modules.dialogue.domain.outreach_hold import outreach_block
 from app.modules.notifications import repository
+from app.modules.state.domain.snapshots import InteractionState
+from app.modules.state.services.state_service import StateService
 from app.modules.notifications.models import Notification, NotificationDelivery, NotificationPreference, UserDevice
 from app.modules.notifications.presence import is_chat_active
 from app.modules.notifications.providers import CHAT_BODY, TEST_BODY, TITLE, enabled_providers, send_push
@@ -29,6 +34,21 @@ def quiet_hours(preference: NotificationPreference, now: datetime) -> bool:
     if start < end:
         return start <= local < end
     return local >= start or local < end
+
+
+async def _outreach_blocks_companion_push(session: AsyncSession, notification: Notification, now: datetime) -> bool:
+    if notification.payload.get("test") is True or notification.notification_type != "companion_message":
+        return False
+    if notification.companion_id is None:
+        return False
+    state = await StateService().find_companion_state(session, notification.companion_id)
+    if state is None:
+        return False
+    try:
+        interaction = InteractionState.model_validate(state.interaction)
+    except ValidationError:
+        return False
+    return outreach_block(interaction, now) is not None
 
 
 def can_push(notification: Notification, preference: NotificationPreference | None, now: datetime) -> bool:
@@ -122,6 +142,9 @@ async def deliver_next(session: AsyncSession, providers: set[str]) -> bool:
     elif notification.payload.get("test") is not True and await is_chat_active(device.user_id, device.device_id):
         delivery.status = "failed"
         delivery.error_code = "active_chat"
+    elif await _outreach_blocks_companion_push(session, notification, now):
+        delivery.status = "failed"
+        delivery.error_code = "outreach_hold"
     else:
         result = await send_push(device, notification)
         delivery.attempt_count += 1

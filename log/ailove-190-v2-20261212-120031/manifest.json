@@ -1,0 +1,260 @@
+{
+  "system": "AiLove",
+  "script": "word\\对比小智\\190轮固定剧本_V2_真实聊天版.md",
+  "script_sha256": "224faa287635e25d35dd167daa3be78eef787d37acc3ed8e41e8a765cc431637",
+  "planned_rounds": 190,
+  "scenes": {
+    "daily": 20,
+    "topic": 20,
+    "memory": 100,
+    "cross_time": 20,
+    "emotion": 30
+  },
+  "created_at": "2026-12-12T12:00:42+08:00",
+  "base_commit": "69b9a26da72e17b90de73f22128157f8dd57491c",
+  "source_hash": "cef922e268ec016b02722399d80ec9b8ee1f7b024242eec168b6b97ca06503fa",
+  "persona": "艺 / ENFP",
+  "models": {
+    "decision": "deepseek-chat",
+    "conversation": "deepseek-chat",
+    "memory": "deepseek-chat"
+  },
+  "timezone": "Asia/Singapore",
+  "user_id": "df6220e9-8435-4fe3-9db5-1bb2d97bd631",
+  "companion_id": "c82d9c8d-b361-4001-9a7e-4092e69d929d",
+  "conversation_id": "f63040ba-35d9-434a-84e6-afc8bc85d275",
+  "protocol": "Sequential text SSE; same conversation across reconnect; background tasks enabled",
+  "reconnect_task_snapshot": {
+    "state_maintenance/completed": 94,
+    "memory_summarize/failed": 33,
+    "memory_summarize/completed": 61,
+    "memory_embedding/completed": 39,
+    "proactive_check/completed": 61,
+    "memory_relation/completed": 39,
+    "memory_evaluate/completed": 39,
+    "memory_extract/completed": 95
+  },
+  "finished_at": "2026-12-12T12:14:37+08:00",
+  "captured_rounds": 190,
+  "persisted_user_messages": 190,
+  "outcomes": {
+    "replied": 185,
+    "quiet": 3,
+    "failed": 2
+  },
+  "model_calls": [
+    {
+      "task_type": "conversation",
+      "model_name": "deepseek-chat",
+      "status": "failed",
+      "calls": 2,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "task_type": "conversation",
+      "model_name": "deepseek-chat",
+      "status": "success",
+      "calls": 164,
+      "input_tokens": 682396,
+      "output_tokens": 3292
+    },
+    {
+      "task_type": "decision",
+      "model_name": "deepseek-chat",
+      "status": "failed",
+      "calls": 44,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "task_type": "decision",
+      "model_name": "deepseek-chat",
+      "status": "success",
+      "calls": 148,
+      "input_tokens": 1070665,
+      "output_tokens": 73653
+    },
+    {
+      "task_type": "memory",
+      "model_name": "deepseek-chat",
+      "status": "failed",
+      "calls": 283,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "task_type": "memory",
+      "model_name": "deepseek-chat",
+      "status": "success",
+      "calls": 415,
+      "input_tokens": 520974,
+      "output_tokens": 73684
+    }
+  ],
+  "source_unchanged": true,
+  "background_tasks": {
+    "state_maintenance/completed": 188,
+    "memory_summarize/failed": 81,
+    "memory_relation/failed": 13,
+    "memory_extract/failed": 43,
+    "memory_summarize/completed": 107,
+    "memory_embedding/completed": 66,
+    "memory_evaluate/failed": 3,
+    "proactive_check/completed": 102,
+    "memory_relation/completed": 53,
+    "memory_evaluate/completed": 63,
+    "memory_extract/completed": 147
+  },
+  "returned_models": [
+    {
+      "task_type": "conversation",
+      "model_name": "deepseek-chat",
+      "returned_model_name": "deepseek-flash",
+      "status": "success",
+      "calls": 164
+    },
+    {
+      "task_type": "conversation",
+      "model_name": "deepseek-chat",
+      "returned_model_name": null,
+      "status": "failed",
+      "calls": 2
+    },
+    {
+      "task_type": "decision",
+      "model_name": "deepseek-chat",
+      "returned_model_name": "deepseek-flash",
+      "status": "success",
+      "calls": 148
+    },
+    {
+      "task_type": "decision",
+      "model_name": "deepseek-chat",
+      "returned_model_name": null,
+      "status": "failed",
+      "calls": 44
+    },
+    {
+      "task_type": "memory",
+      "model_name": "deepseek-chat",
+      "returned_model_name": "deepseek-flash",
+      "status": "success",
+      "calls": 415
+    },
+    {
+      "task_type": "memory",
+      "model_name": "deepseek-chat",
+      "returned_model_name": null,
+      "status": "failed",
+      "calls": 283
+    }
+  ],
+  "background_failures": [
+    {
+      "task_type": "memory_evaluate",
+      "error_message": "模型服务不可用",
+      "tasks": 3
+    },
+    {
+      "task_type": "memory_extract",
+      "error_message": "模型服务不可用",
+      "tasks": 43
+    },
+    {
+      "task_type": "memory_relation",
+      "error_message": "模型输出不符合结构: relations:too_long",
+      "tasks": 10
+    },
+    {
+      "task_type": "memory_relation",
+      "error_message": "模型服务不可用",
+      "tasks": 3
+    },
+    {
+      "task_type": "memory_summarize",
+      "error_message": "模型服务不可用",
+      "tasks": 45
+    },
+    {
+      "task_type": "memory_summarize",
+      "error_message": "模型输出不符合结构: open_threads:too_long",
+      "tasks": 35
+    },
+    {
+      "task_type": "memory_summarize",
+      "error_message": "模型输出不符合结构: type:extra_forbidden",
+      "tasks": 1
+    }
+  ],
+  "proactively_delivered": 0,
+  "failed_rounds": [
+    {
+      "round": 66,
+      "scene": "memory",
+      "scene_round": 26,
+      "error": {
+        "code": "MODEL_OUTPUT_INVALID",
+        "message": "模型输出不可用",
+        "retryable": false
+      }
+    },
+    {
+      "round": 124,
+      "scene": "memory",
+      "scene_round": 84,
+      "error": {
+        "code": "MODEL_OUTPUT_INVALID",
+        "message": "模型输出不可用",
+        "retryable": false
+      }
+    }
+  ],
+  "decision_fallback_rounds": [
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    190
+  ],
+  "runner_shutdown_warning": "All 190 turns were exported before ARQ shutdown raised AttributeError for SIGUSR1 on Windows."
+}

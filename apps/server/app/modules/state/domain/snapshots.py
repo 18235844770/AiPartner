@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -144,6 +145,19 @@ class InteractionState(BaseModel):
     consecutive_quiet_turns: int = Field(default=0, ge=0)
     quiet_until: datetime | None = None
     outreach_hold: OutreachHold = OutreachHold.NONE
+    # 接收时写入的明确边界。旧快照缺这些字段时按“没有新边界”解释。
+    boundary_message_id: uuid.UUID | None = None
+    boundary_received_at: datetime | None = None
+    boundary_reply_limit: str | None = None
+
+    @field_validator("boundary_reply_limit")
+    @classmethod
+    def known_reply_limit(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value not in {"none", "this_turn_quiet", "close"}:
+            raise ValueError("无效的回复边界")
+        return value
 
 
 class MotivationState(BaseModel):

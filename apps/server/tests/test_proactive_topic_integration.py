@@ -176,8 +176,10 @@ async def _prepare(name: str) -> dict[str, str]:
     }
 
 
-async def _seed_goodnight(scope: dict[str, str], *, hours_ago: float) -> None:
-    moment = datetime.now(UTC) - timedelta(hours=hours_ago)
+async def _seed_goodnight(
+    scope: dict[str, str], *, hours_ago: float, now: datetime | None = None,
+) -> None:
+    moment = (now or datetime.now(UTC)) - timedelta(hours=hours_ago)
     async with get_engine().begin() as connection:
         for sender, content in (
             (SenderType.USER.value, "今天就这样，我先睡了。"),
@@ -345,7 +347,7 @@ async def test_stale_goodnight_close_is_reconciled_to_new_topic(database_ready: 
                 pass
     validation = await _decision_validation(turn_id)
     audit = validation["proactive_topic_audit"]
-    assert audit.get("previous_topic_rejected") is True
+    assert audit.get("episode_closed") is True
     assert audit.get("blocked_stale_close") or audit.get("corrected_historical_close")
     async with get_engine().connect() as connection:
         action = await connection.scalar(
@@ -674,7 +676,8 @@ async def test_closed_topic_never_delivers_repeated_question(database_ready: Non
     from app.shared.database.session import get_session_factory
 
     scope = await _prepare("结束话题后的问句")
-    await _seed_goodnight(scope, hours_ago=2)
+    moment = datetime(2026, 12, 1, 9, tzinfo=UTC)
+    await _seed_goodnight(scope, hours_ago=2, now=moment)
     suggestion = _share().model_copy(update={"primary_action": DialogueAction.ASK})
     adapter = _Adapter([suggestion], text="后来那件事处理得怎么样")
     async with get_session_factory()() as session:
@@ -684,7 +687,7 @@ async def test_closed_topic_never_delivers_repeated_question(database_ready: Non
                 uuid.UUID(scope["user_id"]),
                 uuid.UUID(scope["companion_id"]),
                 uuid.UUID(scope["conversation_id"]),
-                now=datetime(2026, 12, 1, 9, tzinfo=UTC),
+                now=moment,
             )
         ]
     assert not any(isinstance(event, MessageStarted) for event in events)

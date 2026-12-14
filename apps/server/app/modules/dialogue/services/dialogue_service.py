@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -14,6 +14,9 @@ from app.modules.conversation.services.conversation_service import ConversationS
 from app.modules.dialogue.api.schemas import DecisionResponse, RealizeDecisionRequest, RecordDecisionRequest
 from app.modules.dialogue.domain.decision import DecisionMotivation, DecisionTopic
 from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TriggerType
+from app.modules.dialogue.domain.proactive import ProactiveMessage
+from app.modules.dialogue.domain.send_guard import SendSuppressed, locked_proactive_quota, unsent_bubble_block
+from app.modules.memory.domain.topic_lifecycle import classify_topic_command, explicit_topic_block
 from app.modules.dialogue.repositories.dialogue_repository import DialogueRepository
 from app.modules.dialogue.repositories.models import DialogueDecision
 from app.modules.identity.services.identity_service import IdentityService
@@ -93,10 +96,16 @@ class DialogueService:
             return await self._require(session, decision_id, companion_id)
 
     async def proactive_count(
-        self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, since: datetime,
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        since: datetime,
+        *,
+        exclude_id: uuid.UUID | None = None,
     ) -> int:
         await self._identity.get_owned_companion(session, user_id, companion_id)
-        return await self._decisions.proactive_count(session, companion_id, since)
+        return await self._decisions.proactive_count(session, companion_id, since, exclude_id=exclude_id)
 
     async def list_recent_proactive_decisions(
         self,
@@ -197,6 +206,7 @@ class DialogueService:
     ) -> DialogueDecision:
         async with session.begin():
             await self._identity.get_owned_companion(session, user_id, companion_id)
+            state = await self._states.lock_companion_state(session, user_id, companion_id)
             decision = await self._decisions.get_for_update(session, decision_id, companion_id)
             if decision is None:
                 raise NotFoundError("决策不存在")
@@ -210,6 +220,11 @@ class DialogueService:
                 raise ConflictError("决策已经发送消息")
             if decision.conversation_id is None:
                 raise AppError("发送决策必须关联会话")
+            blocked = await self._send_block(
+                session, user_id, companion_id, decision, state, data.content,
+            )
+            if blocked is not None:
+                raise AppError("当前不能发送这条消息")
             result = await self._conversations.append_message(
                 session,
                 user_id,
@@ -222,6 +237,114 @@ class DialogueService:
             decision.completed_at = datetime.now(UTC)
         logger.info("realized decision %s as message %s", decision.id, decision.result_message_id)
         return decision
+
+    async def _locked_first_bubble_quota(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        decision: DialogueDecision,
+        interaction: InteractionState,
+    ) -> str | None:
+        """调用方已经锁住陪伴者状态。这里只读同一事务里已经提交的消息和决策。"""
+        assert decision.conversation_id is not None
+        rows = await self._conversations.list_messages(
+            session, user_id, companion_id, decision.conversation_id,
+        )
+        visible = [
+            ProactiveMessage(sender_type=item.sender_type, created_at=item.created_at)
+            for item in rows
+            if item.status in {MessageStatus.RECORDED.value, MessageStatus.COMPLETED.value}
+            and item.sender_type in {SenderType.USER.value, SenderType.COMPANION.value}
+        ]
+        settings = get_settings()
+        others = 0
+        if settings.multi_user_enabled:
+            others = await self.proactive_count(
+                session,
+                user_id,
+                companion_id,
+                datetime.now(UTC) - timedelta(days=1),
+                exclude_id=decision.id,
+            )
+        return locked_proactive_quota(
+            visible,
+            datetime.now(UTC),
+            interaction.energy,
+            other_decision_count=others,
+            daily_budget=settings.proactive_daily_budget,
+            budget_enabled=settings.multi_user_enabled,
+        )
+
+    async def _load_trigger(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        decision: DialogueDecision,
+    ) -> tuple[datetime | None, str]:
+        if decision.trigger_message_id is None:
+            return None, ""
+        trigger = await self._conversations.get_owned_message(
+            session, user_id, companion_id, decision.trigger_message_id,
+        )
+        return trigger.created_at, trigger.content
+
+    async def _send_block(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        decision: DialogueDecision,
+        state: object,
+        content: str,
+    ) -> str | None:
+        """状态行已经锁住。主动首泡在这把锁里复查频控和预算，后续气泡只看联系边界。"""
+        proactive = decision.trigger_type == TriggerType.PROACTIVE.value
+        first_bubble = decision.result_message_id is None
+        trigger_at, trigger_text = await self._load_trigger(session, user_id, companion_id, decision)
+        if state is not None:
+            interaction = InteractionState.model_validate(getattr(state, "interaction"))
+            other_proactive = False
+            if proactive and first_bubble:
+                other_proactive = await self._decisions.has_other_inflight_proactive(
+                    session, companion_id, decision.id, now=datetime.now(UTC),
+                )
+            blocked = unsent_bubble_block(
+                interaction,
+                proactive=proactive,
+                first_bubble=first_bubble,
+                other_proactive=other_proactive,
+                trigger_message_id=decision.trigger_message_id,
+                trigger_at=trigger_at,
+                now=datetime.now(UTC),
+            )
+            if blocked is not None:
+                return blocked
+            if proactive and first_bubble and decision.conversation_id is not None:
+                quota = await self._locked_first_bubble_quota(
+                    session, user_id, companion_id, decision, interaction,
+                )
+                if quota is not None:
+                    return quota
+        elif proactive:
+            return "missing_state"
+        if decision.conversation_id is None:
+            return None
+        from app.modules.memory.services.context_service import MemoryContextService
+
+        topics, current_topic = await MemoryContextService().session_topics(
+            session, user_id, companion_id, decision.conversation_id,
+        )
+        command = classify_topic_command(trigger_text, current_topic=current_topic)
+        topic_label = decision.topic.get("topic_id") if isinstance(decision.topic, dict) else None
+        return explicit_topic_block(
+            topics,
+            topic_label if isinstance(topic_label, str) else None,
+            content,
+            authorization=command.authorization,
+            authorized_target=command.target,
+        )
 
     async def record_sent_message(
         self,
@@ -236,7 +359,22 @@ class DialogueService:
         utterance_tone: UtteranceTone | None = None,
     ) -> None:
         async with session.begin():
-            decision = await self._approved_send_decision(session, user_id, companion_id, decision_id)
+            await self._identity.get_owned_companion(session, user_id, companion_id)
+            state = await self._states.lock_companion_state(session, user_id, companion_id)
+            decision = await self._decisions.get_for_update(session, decision_id, companion_id)
+            if decision is None:
+                raise NotFoundError("决策不存在")
+            if decision.status != DecisionStatus.APPROVED.value or decision.conversation_id is None:
+                raise ConflictError("决策当前不能生成消息")
+            blocked = await self._send_block(
+                session, user_id, companion_id, decision, state, content,
+            )
+            if blocked is not None:
+                raise SendSuppressed(blocked)
+            from app.modules.memory.services.context_service import MemoryContextService
+
+            contexts = MemoryContextService()
+            _trigger_at, trigger_text = await self._load_trigger(session, user_id, companion_id, decision)
             message = await self._conversations.record_turn_message(
                 session,
                 user_id,
@@ -253,6 +391,18 @@ class DialogueService:
             )
             if decision.result_message_id is None:
                 decision.result_message_id = message.id
+                topic = decision.topic if isinstance(decision.topic, dict) else {}
+                await contexts.commit_delivered_topic(
+                    session,
+                    user_id,
+                    companion_id,
+                    decision.conversation_id,
+                    decision_id=decision.id,
+                    transition=topic.get("transition") if isinstance(topic.get("transition"), str) else None,
+                    topic_id=topic.get("topic_id") if isinstance(topic.get("topic_id"), str) else None,
+                    content=content,
+                    trigger_text=trigger_text,
+                )
                 if decision.trigger_type == TriggerType.PROACTIVE.value and get_settings().multi_user_enabled:
                     await session.flush()
                     try:

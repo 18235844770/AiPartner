@@ -23,13 +23,22 @@ def decorate_reply(
     recent_messages: list[dict[str, str]] | None = None,
     fact_correct: bool = False,
     strong: bool = False,
+    allow_decoration: bool = True,
+    serious: bool = False,
     catalog: ExpressionCatalog | None = None,
     rng: random.Random | None = None,
 ) -> str:
     """去掉模型自带的表情，再按情绪、人格和上一句决定要不要补。"""
     book = catalog or load_expression_catalog()
     plain = _plain_text(text, book)
-    if not plain or action == "quiet" or fact_correct or asks_for_guidance(user_text):
+    if (
+        not plain
+        or not allow_decoration
+        or serious
+        or action == "quiet"
+        or fact_correct
+        or asks_for_guidance(user_text)
+    ):
         return plain
     style = book.persona_styles.get(mbti_type) or book.persona_styles.get("INFJ")
     if style is None:

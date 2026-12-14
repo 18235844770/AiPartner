@@ -36,25 +36,53 @@ from app.modules.dialogue.domain.memory_evidence import (
     fact_was_spoken,
 )
 from app.modules.dialogue.domain.expression_decoration import decorate_reply
+from app.modules.dialogue.domain.exchange_budget import (
+    ListeningWindow,
+    apply_exchange_budget,
+    detect_listening,
+)
 from app.modules.dialogue.domain.message_burst import (
     MAX_MESSAGES,
+    adjacent_repeat_code,
     present_companion_message,
     split_companion_messages,
     take_completed_sentence,
 )
 from app.modules.dialogue.domain.speech_turn import (
+    TurnShape,
     build_turn_shape,
     current_user_text,
     is_user_closing,
+    prefer_plain_when_hard,
     proactive_question_count,
     speech_issues,
     speech_repair_message,
+    style_issue,
 )
-from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TopicTransition, TriggerType
+from app.modules.dialogue.domain.enums import (
+    DecisionStatus,
+    DialogueAction,
+    SelfMotivationKind,
+    TopicTransition,
+    TriggerType,
+)
 from app.modules.audio.domain.expression import UtteranceTone
-from app.modules.dialogue.domain.outreach_hold import outreach_block
+from app.modules.dialogue.domain.send_guard import SendSuppressed
+from app.modules.dialogue.domain.persona_stance import (
+    apply_boundary_repair,
+    approved_emotional_motivation,
+    reconcile_executed_intent,
+)
+from app.modules.dialogue.domain.persona_topic_affinity import resolve_persona_interests
+from app.modules.dialogue.domain.share_materials import ShareMaterial, align_share_selection, build_share_materials
+from app.modules.dialogue.domain.topic_gate import apply_topic_constraint
+from app.modules.memory.domain.topic_lifecycle import (
+    classify_topic_command,
+    evidence_blocked,
+    restriction_labels,
+)
 from app.modules.dialogue.domain.proactive import (
-    ProactiveMessage, UnansweredOutreachState, proactive_time_block,
+    ProactiveMessage, UnansweredOutreachState,
     speak_when_user_is_absent, unanswered_outreach_state,
 )
 from app.modules.dialogue.domain.proactive_topics import (
@@ -66,7 +94,6 @@ from app.modules.dialogue.services.proactive_topic_reconcile import (
     build_proactive_topic_audit,
     candidates_for_prompt,
     outreach_logs_from_decisions,
-    proactive_topic_transition_should_persist,
     reconcile_proactive_decision,
     resolved_selection_payload,
     working_memory_for_decision,
@@ -77,7 +104,17 @@ from app.modules.dialogue.services.proactive_topic_selection import (
     shortlist_candidates,
     select_proactive_topic,
 )
-from app.modules.dialogue.domain.quiet_policy import align_user_closing, apply_quiet_gate
+from app.modules.dialogue.domain.quiet_policy import (
+    ReplyLimit,
+    align_user_closing,
+    apply_quiet_gate,
+    with_executed_action,
+    boundary_from_metadata,
+    classify_user_boundary,
+    this_turn_quiet_suggestion,
+)
+from app.modules.dialogue.services.proactive_eligibility import evaluate_proactive_eligibility
+from app.modules.dialogue.services.user_boundaries import apply_received_boundary
 from app.modules.dialogue.domain.suggestion import (
     FALLBACK_USER_TEXT,
     ModelDecisionSuggestion,
@@ -103,7 +140,7 @@ from app.modules.persona.domain.archive import AttachmentDisposition, PersonaArc
 from app.modules.persona.services.persona_service import PersonaService
 from app.modules.state.api.schemas import ApplyStateChangeRequest
 from app.modules.state.domain.emotion import levels_summary
-from app.modules.state.domain.enums import InteractionEnergy, InteractionMode, StateSourceType
+from app.modules.state.domain.enums import StateSourceType
 from app.modules.state.domain.snapshots import EmotionState, InteractionState, MotivationState, RelationshipState
 from app.modules.state.services.state_service import StateService
 from app.modules.temporal.domain.consistency import temporal_expression_conflicts
@@ -169,6 +206,10 @@ class TurnContext:
     expression_working_memory: dict[str, object] | None = None
     visual_context: str | None = None
     recent_persona_expressions: list[str] = field(default_factory=list)
+    topic_limits: list[str] = field(default_factory=list)
+    topic_states: list[dict[str, object]] = field(default_factory=list)
+    current_topic: str | None = None
+    share_materials: list[dict[str, object]] = field(default_factory=list)
 
     def _with_visual(self, messages: list[ChatMessage]) -> list[ChatMessage]:
         if self.visual_context is None:
@@ -215,10 +256,30 @@ class TurnContext:
             proactive_topic_selection=self.proactive_topic_selection,
             proactive_topic_previous_rejected=self.proactive_topic_previous_rejected,
             recent_persona_expressions=self.recent_persona_expressions,
+            share_materials=None if self.turn_kind == "proactive" else self.share_materials,
         ))
 
-    def realization_input(self, suggestion: ModelDecisionSuggestion) -> list[ChatMessage]:
+    def realization_input(
+        self,
+        suggestion: ModelDecisionSuggestion,
+        shape: TurnShape | None = None,
+    ) -> list[ChatMessage]:
         working = self.expression_working_memory if self.turn_kind == "proactive" else self.working_memory
+        material = next(
+            (item for item in self.share_materials if item.get("material_id") == suggestion.share_material_id),
+            None,
+        )
+        evidence = self.memory_evidence
+        approved: dict[str, object] | None = None
+        if material is not None:
+            allowed = {str(item) for item in material.get("evidence_ids") or []}
+            evidence = [item for item in evidence if str(item.get("memory_id")) in allowed]
+            approved = {
+                "material_id": material.get("material_id"),
+                "source": material.get("source"),
+                "summary": material.get("summary"),
+                "opens_topic": bool(material.get("opens_topic")),
+            }
         return self._with_visual(realization_messages(
             suggestion,
             self.recent_messages,
@@ -241,10 +302,13 @@ class TurnContext:
             emotion_detail=self.emotion_detail,
             relationship_detail=self.relationship_detail,
             turn_kind=self.turn_kind,
-            memory_evidence=self.memory_evidence,
+            memory_evidence=evidence,
             adopted_evidence=self.adopted_evidence,
             proactive_topic_resolved=self.proactive_topic_resolved,
             proactive_context_mode=self.proactive_context_mode,
+            topic_limits=self.topic_limits,
+            share_material=approved,
+            turn_shape=shape,
         ))
 
 
@@ -319,7 +383,12 @@ class DialogueTurnService:
             settled = True
 
         try:
+            received_at = datetime.now(UTC)
+            user = await IdentityService().get_user(session, user_id)
+            incoming = classify_user_boundary(content, now=received_at, timezone=user.timezone)
             async with session.begin():
+                if incoming.explicit:
+                    await self._states.lock_companion_state(session, user_id, companion_id)
                 appended = await self._conversations.append_message(
                     session,
                     user_id,
@@ -331,6 +400,22 @@ class DialogueTurnService:
                         client_message_id=client_message_id,
                     ),
                 )
+                if incoming.explicit and (
+                    appended.created or boundary_from_metadata(appended.message.metadata_) is None
+                ):
+                    await apply_received_boundary(
+                        session,
+                        user_id=user_id,
+                        companion_id=companion_id,
+                        conversation_id=conversation_id,
+                        message=appended.message,
+                        boundary=incoming,
+                        received_at=received_at,
+                        states=self._states,
+                    )
+                await self._contexts.apply_received_topic(
+                    session, user_id, companion_id, conversation_id, appended.message, content,
+                )
                 await self._schedule_memory_extract(
                     session,
                     user_id,
@@ -338,6 +423,7 @@ class DialogueTurnService:
                     conversation_id,
                     appended.message.id,
                 )
+            saved_boundary = boundary_from_metadata(appended.message.metadata_) or incoming
             if not appended.created:
                 if managed_decision_id is None:
                     existing = await self._dialogue.find_by_trigger_message(
@@ -353,6 +439,56 @@ class DialogueTurnService:
                         yield event
                     return
             yield TurnStarted(turn_id=turn_id, conversation_id=conversation_id, sequence=sequence.next())
+            if saved_boundary.reply_limit == ReplyLimit.THIS_TURN_QUIET:
+                suggestion = this_turn_quiet_suggestion()
+                validation = {
+                    "accepted": True,
+                    "fallback": False,
+                    "source": "boundary",
+                    "quiet_gate": "allowed_silence_request",
+                    "original_action": DialogueAction.QUIET.value,
+                    "final_action": DialogueAction.QUIET.value,
+                    "should_send": False,
+                    "boundary": saved_boundary.public_dict(),
+                    "rewrite_reason": "this_turn_silence",
+                }
+                decision = await self._save(
+                    session,
+                    user_id,
+                    companion_id,
+                    TriggerType.USER_MESSAGE,
+                    conversation_id,
+                    appended.message.id,
+                    suggestion,
+                    DialogueAction.QUIET,
+                    False,
+                    validation,
+                    decision_id=turn_id,
+                )
+                decision_id = decision.id
+                await self._schedule_memory_summary(
+                    session, user_id, companion_id, conversation_id, appended.message.id,
+                )
+                await self._schedule_state_maintenance(
+                    session, user_id, companion_id, conversation_id, appended.message.id,
+                )
+                await self._record_executed_state(
+                    session,
+                    user_id,
+                    companion_id,
+                    conversation_id,
+                    decision.id,
+                    appended.message.id,
+                    suggestion,
+                    DialogueAction.QUIET,
+                    False,
+                    validation,
+                    user_spoke=True,
+                    user_message=content,
+                )
+                settled = True
+                yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                return
             context_options = {"through_user_sequence": appended.message.sequence_number} if managed_decision_id else {}
             context = await self._context(session, user_id, companion_id, conversation_id, content, **context_options)
             if visual_context is not None:
@@ -381,11 +517,39 @@ class DialogueTurnService:
                 user_message=content,
                 consecutive_quiet=context.consecutive_quiet_turns,
                 user_triggered=True,
+                boundary=saved_boundary,
+                now=received_at,
+                timezone=user.timezone,
             )
             suggestion, aligned = align_user_closing(suggestion, content)
-            suggestion, intent_audit = _align_resolved_intent(planned, suggestion)
-            validation = {**validation, **gate, **aligned, **intent_audit}
+            suggestion, topic_audit = apply_topic_constraint(
+                suggestion,
+                context.topic_states,
+                content,
+                current_topic=context.current_topic,
+                evidence=context.memory_evidence,
+            )
+            suggestion, share_audit = align_share_selection(
+                suggestion,
+                _share_material_objects(context.share_materials),
+                user_text=content,
+                evidence=context.memory_evidence,
+                topic_states=context.topic_states,
+            )
+            suggestion, persona_audit = apply_boundary_repair(suggestion, content)
+            listening = detect_listening(context.recent_messages, received_at)
+            suggestion, exchange_shape, exchange_audit = apply_exchange_budget(
+                suggestion, content, listening=listening,
+            )
+            suggestion, intent_audit = _align_resolved_intent(
+                planned, suggestion, evidence=context.memory_evidence,
+            )
+            validation = {
+                **validation, **gate, **aligned, **topic_audit, **share_audit,
+                **persona_audit, **exchange_audit, **intent_audit,
+            }
             action, should_send = final_send(suggestion)
+            validation = with_executed_action(validation, action)
             decision = await self._save(
                 session,
                 user_id,
@@ -401,16 +565,6 @@ class DialogueTurnService:
             )
             decision_id = decision.id
             await self._link_calls(trace_id, decision.id)
-            await self._contexts.record_topic_transition(
-                session,
-                user_id,
-                companion_id,
-                conversation_id,
-                suggestion.topic.transition.value if suggestion.topic.transition is not None else None,
-                suggestion.topic.topic_id,
-                user_spoke=True,
-                rejected=bool(suggestion.topic.rejected),
-            )
             if not should_send:
                 await self._schedule_memory_summary(
                     session,
@@ -453,14 +607,66 @@ class DialogueTurnService:
                 user_triggered=True,
                 decision_fallback=bool(validation.get("fallback")),
                 strict_model=managed_decision_id is not None,
+                shape=exchange_shape,
             )
             delivery_options = {"public_turn_id": public_turn_id} if public_turn_id is not None else {}
-            async with aclosing(self._deliver_reply(
-                session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
-                suggestion=suggestion, **delivery_options,
-            )) as events:
-                async for event in events:
-                    yield event
+            try:
+                async with aclosing(self._deliver_reply(
+                    session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
+                    suggestion=suggestion, **delivery_options,
+                )) as events:
+                    async for event in events:
+                        yield event
+            except SendSuppressed as exc:
+                if delivery.last_sent_at is None:
+                    await self._dialogue.suppress_unsent(session, user_id, companion_id, decision.id, exc.reason)
+                    await self._schedule_memory_summary(
+                        session, user_id, companion_id, conversation_id, appended.message.id,
+                    )
+                    await self._schedule_state_maintenance(
+                        session, user_id, companion_id, conversation_id, appended.message.id,
+                    )
+                    await self._record_executed_state(
+                        session,
+                        user_id,
+                        companion_id,
+                        conversation_id,
+                        decision.id,
+                        appended.message.id,
+                        suggestion,
+                        DialogueAction.QUIET,
+                        False,
+                        {**validation, "should_send": False, "suppressed": exc.reason},
+                        user_spoke=True,
+                        user_message=content,
+                    )
+                    settled = True
+                    yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                    return
+                await self._dialogue.finish_sent_turn(session, user_id, companion_id, decision.id)
+                settled = True
+                await self._schedule_memory_summary(
+                    session, user_id, companion_id, conversation_id, appended.message.id,
+                )
+                await self._schedule_state_maintenance(
+                    session, user_id, companion_id, conversation_id, appended.message.id,
+                )
+                await self._record_executed_state(
+                    session,
+                    user_id,
+                    companion_id,
+                    conversation_id,
+                    decision.id,
+                    delivery.first_message_id,
+                    suggestion,
+                    action,
+                    True,
+                    {**validation, "suppressed": exc.reason},
+                    user_spoke=True,
+                    user_message=content,
+                )
+                yield TurnCompleted(turn_id=turn_id, outcome="replied", sequence=sequence.next())
+                return
             if delivery.last_sent_at is None:
                 raise ModelOutputError("empty realization")
             await self._dialogue.finish_sent_turn(session, user_id, companion_id, decision.id)
@@ -617,29 +823,32 @@ class DialogueTurnService:
         user_triggered: bool = False,
         decision_fallback: bool = False,
         strict_model: bool = False,
+        shape: TurnShape | None = None,
     ) -> AsyncGenerator[str, None]:
         if decision_fallback:
             yield present_companion_message(FALLBACK_USER_TEXT)
             return
-        messages = context.realization_input(suggestion)
         proactive = context.turn_kind == "proactive"
         user_text = "" if proactive else current_user_text(context.immediate_facts, context.recent_messages)
         action = suggestion.primary_action.value
-        shape = build_turn_shape(action, user_text)
-        ownership = (
-            suggestion.emotional_motivation.ownership.value if suggestion.emotional_motivation is not None else None
-        )
+        if shape is None:
+            shape = build_turn_shape(action, user_text)
+        messages = context.realization_input(suggestion, shape)
+        approved_emotion = approved_emotional_motivation(suggestion)
+        ownership = approved_emotion.ownership.value if approved_emotion is not None else None
+        serious = _serious_friction(suggestion)
 
         def check(text: str) -> list[str]:
             issues = speech_issues(text, shape, user_text, emotion_ownership=ownership)
-            if proactive and proactive_question_count(text) > shape.max_questions:
-                issues.append("遵守主动消息的问句上限，省略问号的问句也计入")
             if context.temporal is not None:
                 issues.extend(temporal_expression_conflicts(text, context.temporal))
             return issues
 
         def decorate(text: str) -> str:
-            return decorate_reply(
+            plain = strip_non_speech_marks(text)
+            if not shape.allow_decoration:
+                return plain
+            decorated = decorate_reply(
                 text,
                 mbti_type=context.mbti_type,
                 emotion=context.emotion_primary,
@@ -648,15 +857,28 @@ class DialogueTurnService:
                 recent_messages=context.recent_messages,
                 fact_correct=suggestion.fact_check.should_correct,
                 strong=_emotion_is_strong(context.emotion_detail, context.emotion_primary, suggestion),
+                allow_decoration=shape.allow_decoration,
+                serious=serious,
             )
+            return prefer_plain_when_hard(plain, decorated, check(decorated))
 
         sent: list[str] = []
         pending = ""
-        early_message_limit = min(MAX_MESSAGES - 1, shape.max_sentences - 1)
+        early_message_limit = min(
+            MAX_MESSAGES - 1,
+            max(shape.max_sentences - 1, 0),
+            max(shape.max_bubbles - 1, 0),
+        )
+        high_risk = (
+            shape.questions_forbidden
+            or is_user_closing(user_text)
+            or suggestion.fact_check.should_correct
+            or not shape.allow_expansion
+        )
         can_split = (
             getattr(self._adapter, "stream_text", None) is not None
             and not proactive
-            and not is_user_closing(user_text)
+            and not high_risk
         )
         try:
             async with aclosing(self._stream_realization(messages, scope)) as stream:
@@ -667,7 +889,7 @@ class DialogueTurnService:
                         if segment is None:
                             break
                         sentence, rest = segment
-                        if check("".join(sent) + sentence):
+                        if any(not style_issue(item) for item in check("".join(sent) + sentence)):
                             can_split = False
                             break
                         spoken = decorate(sentence) if not sent else strip_non_speech_marks(sentence)
@@ -678,9 +900,12 @@ class DialogueTurnService:
                         pending = rest
                         yield bubble
         except ModelAdapterError as exc:
-            if pending.strip() and not sent:
+            # 已成句但还没通过检查的缓存不能送出。没成句的残片仍按未完成片段记录。
+            if sent or (pending.strip() and take_completed_sentence(pending) is not None):
+                raise
+            if pending.strip():
                 raise _PartialRealization(pending.strip(), exc) from exc
-            if sent or not user_triggered or strict_model:
+            if not user_triggered or strict_model:
                 raise
             yield present_companion_message(FALLBACK_USER_TEXT)
             return
@@ -692,9 +917,13 @@ class DialogueTurnService:
         prefix = "".join(sent)
         text = pending.strip()
         issues = check(prefix + pending)
-        if issues:
-            logger.info("speech rewrite issues=%s", issues)
-            repair = speech_repair_message(issues, sent_prefix=prefix)
+        hard = [item for item in issues if not style_issue(item)]
+        stylistic = [item for item in issues if style_issue(item)]
+        if stylistic and not hard:
+            logger.info("speech style kept issues=%s", stylistic)
+        elif hard:
+            logger.info("speech rewrite issues=%s", hard)
+            repair = speech_repair_message(hard, sent_prefix=prefix)
             repaired = [
                 *messages,
                 ChatMessage(role="assistant", content=prefix + pending),
@@ -706,14 +935,16 @@ class DialogueTurnService:
             except ModelAdapterError:
                 logger.info("speech rewrite failed")
                 second = ""
-            if sent and (not second or check(prefix + second)):
-                raise ModelOutputError("reply continuation did not pass speech checks")
+            continued = check(prefix + second) if second else hard
+            hard_left = [item for item in continued if not style_issue(item)]
+            if hard_left:
+                logger.info("speech turn blocked after rewrite issues=%s", hard_left)
+                if sent:
+                    raise ModelOutputError("reply continuation did not pass speech checks")
+                raise ModelOutputError("reply did not pass speech checks")
             if second:
                 text = second
-                again = check(prefix + second)
-                if again:
-                    logger.info("speech turn kept after rewrite issues=%s", again)
-        if proactive and proactive_question_count(text) > shape.max_questions:
+        if proactive and proactive_question_count(prefix + text) > shape.max_questions:
             return
         self._log_memory_consistency(prefix + text, context)
         if suggestion.resolved_intent is not None and action == DialogueAction.ASK.value:
@@ -723,9 +954,18 @@ class DialogueTurnService:
         if sent:
             remaining = present_companion_message(strip_non_speech_marks(text))
             if remaining:
+                _note_adjacent_repeat(sent[-1], remaining)
                 yield remaining
         else:
-            for bubble in split_companion_messages(decorate(text)):
+            previous = ""
+            for bubble in split_companion_messages(
+                decorate(text),
+                max_bubbles=shape.max_bubbles,
+                allow_expansion=shape.allow_expansion,
+            ):
+                if previous:
+                    _note_adjacent_repeat(previous, bubble)
+                previous = bubble
                 yield bubble
 
     def _log_memory_consistency(self, reply: str, context: TurnContext) -> None:
@@ -866,20 +1106,19 @@ class DialogueTurnService:
                     async for event in self._replay_turn(session, user_id, companion_id, conversation_id, existing):
                         yield event
                     return
-            state = await self._states.get_current(session, user_id, companion_id)
-            interaction = InteractionState.model_validate(state.interaction)
+            eligibility = await evaluate_proactive_eligibility(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                now=now,
+            )
+            if eligibility.reason == "missing":
+                await self._states.get_current(session, user_id, companion_id)
+            if eligibility.conversation_id is not None:
+                conversation_id = eligibility.conversation_id
             yield TurnStarted(turn_id=turn_id, conversation_id=conversation_id, sequence=sequence.next())
-            blocked = outreach_block(interaction, now or datetime.now(UTC))
-            if blocked is None and (
-                not interaction.proactive_allowed
-                or interaction.mode not in _PROACTIVE_MODES
-                or interaction.energy == InteractionEnergy.QUIET
-            ):
-                blocked = "proactive_not_allowed"
-            if blocked is None:
-                user = await IdentityService().get_user(session, user_id)
-                emotion = EmotionState.model_validate(state.emotion)
-                blocked = proactive_time_block(now or datetime.now(UTC), user.timezone, emotion.primary)
+            blocked = None if eligibility.allowed else (eligibility.reason or "missing_conversation")
             if blocked is not None:
                 suggestion = blocked_proactive()
                 decision = await self._save(
@@ -911,6 +1150,17 @@ class DialogueTurnService:
                 now=now,
                 **context_options,
             )
+            if detect_listening(context.recent_messages, now or datetime.now(UTC)).active:
+                decision = await self._save(
+                    session, user_id, companion_id, TriggerType.PROACTIVE, conversation_id, None,
+                    blocked_proactive(), DialogueAction.QUIET, False,
+                    {"accepted": True, "blocked": "listening"},
+                    proposal={}, decision_id=turn_id,
+                )
+                decision_id = decision.id
+                settled = True
+                yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                return
             proactive_bundle = await self._prepare_proactive_topics(
                 session,
                 user_id,
@@ -973,8 +1223,13 @@ class DialogueTurnService:
                 planned, suggestion,
                 accepted_candidate=bool(reconcile_patches.get("model_candidate_accepted")),
                 resolved_topic_label=resolved_selection.topic,
+                evidence=context.memory_evidence,
+            )
+            suggestion, proactive_shape, exchange_audit = apply_exchange_budget(
+                suggestion, "", listening=ListeningWindow(False, False),
             )
             validation.update(intent_audit)
+            validation.update(exchange_audit)
             context = replace(
                 context,
                 proactive_topic_resolved=resolved_selection_payload(resolved_selection),
@@ -1023,6 +1278,7 @@ class DialogueTurnService:
                     scope.model_copy(update={"usage_task": ModelUsageTask.PROACTIVE_RESPONSE}),
                     decision.id,
                 ),
+                shape=proactive_shape,
             )
             unsent_reason = "empty_realization"
             try:
@@ -1032,6 +1288,9 @@ class DialogueTurnService:
                 )) as events:
                     async for event in events:
                         yield event
+            except SendSuppressed as exc:
+                if delivery.last_sent_at is None:
+                    unsent_reason = exc.reason
             except ModelAdapterError:
                 if delivery.last_sent_at is not None:
                     raise
@@ -1044,27 +1303,6 @@ class DialogueTurnService:
             await self._dialogue.finish_sent_turn(session, user_id, companion_id, decision.id)
             settled = True
             message_id = delivery.first_message_id
-            if (
-                conversation_id is not None
-                and proactive_topic_transition_should_persist(suggestion, resolved_selection)
-            ):
-                transition = resolved_selection.topic_transition or suggestion.topic.transition
-                topic_id = resolved_selection.selected_topic_id or suggestion.topic.topic_id
-                if (
-                    topic_id is None
-                    and resolved_selection.topic
-                    and resolved_selection.previous_topic_rejected
-                    and transition == TopicTransition.NEW_TOPIC
-                ):
-                    topic_id = resolved_selection.topic[:64]
-                await self._contexts.record_topic_transition(
-                    session,
-                    user_id,
-                    companion_id,
-                    conversation_id,
-                    transition.value if transition is not None else None,
-                    topic_id,
-                )
             if conversation_id is not None:
                 await self._schedule_memory_summary(
                     session,
@@ -1173,8 +1411,31 @@ class DialogueTurnService:
         evidence = [item for item in combined if str(item["memory_id"]) in current_ids]
         adopted = [item for item in combined if fact_was_spoken(str(item["fact"]), spoken)]
         working = None
+        topic_states: list[dict[str, object]] = []
+        current_topic: str | None = None
         if conversation_id is not None:
             working = await self._contexts.working_for_turn(session, user_id, companion_id, conversation_id)
+            topic_states, current_topic = await self._contexts.session_topics(
+                session, user_id, companion_id, conversation_id,
+            )
+        command = classify_topic_command(current, current_topic=current_topic)
+        evidence = [item for item in evidence if not evidence_blocked(str(item.get("fact") or ""), topic_states, command)]
+        limits = restriction_labels(topic_states)
+        share_materials = _user_share_materials(
+            turn_kind=turn_kind,
+            user_text=current,
+            current_topic=current_topic if isinstance(current_topic, str) else None,
+            evidence=evidence,
+            topic_states=topic_states,
+            recent=recent,
+            archive=dict(version.archive) if isinstance(version.archive, dict) else None,
+            core_traits=core_traits,
+        )
+        if limits:
+            if working is None:
+                working = {"topic_states": topic_states, "topic_limits": limits}
+            else:
+                working = {**working, "topic_states": topic_states, "topic_limits": limits}
         recent_persona_expressions = await self._dialogue.recent_persona_expressions(
             session, companion_id,
             [item.id for item in timeline_messages[-18:] if item.sender_type == SenderType.COMPANION.value],
@@ -1240,6 +1501,10 @@ class DialogueTurnService:
             memory_evidence=evidence,
             adopted_evidence=adopted,
             recent_persona_expressions=recent_persona_expressions,
+            topic_limits=limits,
+            topic_states=topic_states,
+            current_topic=current_topic if isinstance(current_topic, str) else None,
+            share_materials=share_materials,
         )
         if with_timeline:
             return built, timeline_messages
@@ -1277,14 +1542,6 @@ class DialogueTurnService:
             value = context.relationship_detail.get("closeness_desire")
             if isinstance(value, (int, float)):
                 closeness = float(value)
-        spontaneous_boost = 0.0
-        if context.interaction_energy == InteractionEnergy.LOW.value and context.temporal is not None:
-            payload = temporal_context_payload(context.temporal)
-            tendency = payload.get("activity_tendency")
-            if isinstance(tendency, dict):
-                marker = tendency.get("spontaneous_expression")
-                if marker in {True, "high", "elevated", "strong"}:
-                    spontaneous_boost = 0.12
         selection_input = ProactiveTopicSelectionInput.from_dialogue_fields(
             now=now,
             mbti_type=context.mbti_type,
@@ -1300,7 +1557,7 @@ class DialogueTurnService:
             recent_proactive_outreach=recent_proactive,
             proactive_message_history=proactive_history,
             interaction_energy=context.interaction_energy,
-            temporal_spontaneous_boost=spontaneous_boost,
+            temporal_spontaneous_boost=0.0,
         )
         outreach_state = unanswered_outreach_state(proactive_history, [row.created_at for row in rows], now)
         candidates = shortlist_candidates(
@@ -1311,12 +1568,12 @@ class DialogueTurnService:
         decision_working = working_memory_for_decision(
             context.working_memory,
             mode_value=mode.value,
-            previous_topic_rejected=selection.previous_topic_rejected,
+            previous_topic_rejected=selection.episode_closed,
         )
         expression_working = working_memory_for_expression(
             context.working_memory,
             mode_value=mode.value,
-            previous_topic_rejected=selection.previous_topic_rejected,
+            previous_topic_rejected=selection.episode_closed,
         )
         recommended_id = _recommended_candidate_id(candidates, selection)
         selection_payload = {
@@ -1326,6 +1583,7 @@ class DialogueTurnService:
             "topic_transition": selection.topic_transition.value if selection.topic_transition else None,
             "selection_reason": selection.selection_reason,
             "previous_topic_rejected": selection.previous_topic_rejected,
+            "episode_closed": selection.episode_closed,
             "topic": selection.topic,
             "recommended_primary_action": (
                 selection.recommended_primary_action.value if selection.recommended_primary_action else None
@@ -1338,7 +1596,7 @@ class DialogueTurnService:
             proactive_topic_selection=selection_payload,
             decision_working_memory=decision_working,
             expression_working_memory=expression_working,
-            proactive_topic_previous_rejected=selection.previous_topic_rejected,
+            proactive_topic_previous_rejected=selection.episode_closed,
         )
         return _ProactiveTopicBundle(
             context=enriched,
@@ -1441,6 +1699,7 @@ class DialogueTurnService:
             relationship_kind = None
             if suggestion.relationship_motivation is not None:
                 relationship_kind = suggestion.relationship_motivation.kind
+            approved_emotion = approved_emotional_motivation(suggestion)
             plan = plan_turn_state(
                 action=action,
                 secondary_actions=list(suggestion.secondary_actions),
@@ -1459,11 +1718,7 @@ class DialogueTurnService:
                 self_motivation_kind=suggestion.self_motivation.kind,
                 relationship_motivation_kind=relationship_kind,
                 user_message=user_message,
-                emotion_ownership=(
-                    suggestion.emotional_motivation.ownership.value
-                    if suggestion.emotional_motivation is not None
-                    else None
-                ),
+                emotion_ownership=None if approved_emotion is None else approved_emotion.ownership.value,
             )
             if plan is None:
                 return
@@ -1544,7 +1799,6 @@ class DialogueTurnService:
             logger.exception("failed to link model calls trace_id=%s decision_id=%s", trace_id, decision_id)
 
 
-_PROACTIVE_MODES = {InteractionMode.AVAILABLE, InteractionMode.WAITING}
 _MIN_MESSAGE_GAP_SECONDS = 0.65
 
 
@@ -1562,43 +1816,86 @@ class _PartialRealization(Exception):
         self.cause = cause
 
 
+def _user_share_materials(
+    *,
+    turn_kind: str,
+    user_text: str,
+    current_topic: str | None,
+    evidence: list[dict[str, object]],
+    topic_states: list[dict[str, object]],
+    recent: list[dict[str, str]],
+    archive: dict[str, object] | None,
+    core_traits: dict[str, object],
+) -> list[dict[str, object]]:
+    if turn_kind != "user":
+        return []
+    interests: list[str] = []
+    raw = None if archive is None else archive.get("interests")
+    if isinstance(raw, list):
+        interests.extend(str(item).strip() for item in raw if str(item).strip())
+    for label in resolve_persona_interests(core_traits, archive):
+        if label not in interests:
+            interests.append(label)
+    companion = [
+        item["content"] for item in recent if item.get("sender_type") == "companion" and item.get("content")
+    ]
+    return [
+        item.as_dict()
+        for item in build_share_materials(
+            user_text=user_text,
+            current_topic=current_topic,
+            evidence=evidence,
+            interests=interests,
+            recent_companion_texts=companion,
+            topic_states=topic_states,
+        )
+    ]
+
+
+def _share_material_objects(rows: list[dict[str, object]]) -> list[ShareMaterial]:
+    materials: list[ShareMaterial] = []
+    for row in rows:
+        evidence_ids = row.get("evidence_ids")
+        materials.append(ShareMaterial(
+            material_id=str(row.get("material_id") or ""),
+            source=str(row.get("source") or ""),
+            topic_key=str(row.get("topic_key") or ""),
+            summary=str(row.get("summary") or ""),
+            evidence_ids=tuple(str(item) for item in evidence_ids) if isinstance(evidence_ids, list) else (),
+            opens_topic=bool(row.get("opens_topic")),
+        ))
+    return materials
+
+
 def _align_resolved_intent(
     planned: ModelDecisionSuggestion,
     executed: ModelDecisionSuggestion,
     *,
     accepted_candidate: bool = False,
     resolved_topic_label: str | None = None,
+    evidence: list[dict[str, object]] | None = None,
 ) -> tuple[ModelDecisionSuggestion, dict[str, object]]:
-    intent = planned.resolved_intent
-    if intent is None:
-        return executed, {"intent_consistency": "legacy"}
-    if not executed.should_send or executed.primary_action == DialogueAction.QUIET:
-        return executed.model_copy(update={"resolved_intent": None}), {"intent_consistency": "suppressed"}
-    topic_conflicts = planned.topic != executed.topic
-    if accepted_candidate and planned.topic.topic_id in {None, executed.topic.topic_id, resolved_topic_label}:
-        topic_conflicts = False
-    if (
-        planned.primary_action != executed.primary_action
-        or planned.secondary_actions != executed.secondary_actions
-        or topic_conflicts
-    ):
-        # The business gate chose a different action/topic. Do not carry competing motives into it.
-        resolved = intent.model_copy(update={
-            "communicative_goal": executed.primary_action.value,
-            "content_focus": (resolved_topic_label or executed.topic.topic_id or "当前交流内容")[:240],
-            "selected_motivation": "遵循本轮交流状态",
-            "supporting_motivations": [],
-            "deferred_motivations": [],
-            "discarded_motivations": [],
-            "expression_tendency": "",
-            "utterance_tone": UtteranceTone.NEUTRAL,
-            "explicit_persona_expression": None,
-        })
-        return executed.model_copy(update={"resolved_intent": resolved}), {
-            "intent_consistency": "reconciled",
-            "proposed_intent": intent.model_dump(mode="json"),
-        }
-    return executed, {"intent_consistency": "validated"}
+    return reconcile_executed_intent(
+        planned,
+        executed,
+        accepted_candidate=accepted_candidate,
+        resolved_topic_label=resolved_topic_label,
+        evidence=evidence,
+    )
+
+
+def _serious_friction(suggestion: ModelDecisionSuggestion) -> bool:
+    tone = suggestion.resolved_intent.utterance_tone if suggestion.resolved_intent is not None else None
+    return tone in {UtteranceTone.FIRM, UtteranceTone.SUBDUED} and suggestion.self_motivation.kind in {
+        SelfMotivationKind.ASSERT_STANCE,
+        SelfMotivationKind.EXPRESS_GRIEVANCE,
+    }
+
+
+def _note_adjacent_repeat(previous: str, current: str) -> None:
+    code = adjacent_repeat_code(previous, current)
+    if code:
+        logger.info("bubble_repeat reason=%s", code)
 
 
 def _emotion_is_strong(

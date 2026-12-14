@@ -148,5 +148,7 @@ class ProactiveTopicSelectionResult(BaseModel):
     topic_transition: TopicTransition | None = None
     selection_reason: str
     previous_topic_rejected: bool = False
+    episode_closed: bool = False
+    candidate_blocked: bool = False
     recommended_primary_action: DialogueAction | None = None
     recommended_secondary_actions: list[DialogueAction] = Field(default_factory=list)

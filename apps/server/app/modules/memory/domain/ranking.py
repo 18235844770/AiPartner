@@ -125,6 +125,14 @@ _WEAK_TERMS = frozenset({"喜欢", "觉得", "最爱", "有意思", "什么", "�
 _FILM = ("电影", "片子", "恐怖", "喜剧", "剧情")
 
 
+def mentions_query(query: str, memory: str) -> bool:
+    """问句和一条记忆有没有具体重合。只重合通用词时不算。"""
+    if not query.strip() or not memory.strip():
+        return False
+    terms = specific_terms(query)
+    return _overlaps(query, terms, specific_terms(memory), memory, False, 0.5, set(), set())
+
+
 def _overlaps(
     query: str,
     focus: set[str],

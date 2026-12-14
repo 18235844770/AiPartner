@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -132,6 +133,17 @@ class UserNeed(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     summary: str = Field(min_length=1, max_length=200)
+    exchange_mode: Literal["normal", "brief", "listen", "pause"] | None = None
+
+    @field_validator("exchange_mode", mode="before")
+    @classmethod
+    def known_exchange_mode(cls, value: object) -> object:
+        if value is None or value == "":
+            return None
+        text = str(value).strip().lower()
+        if text in {"normal", "brief", "listen", "pause"}:
+            return text
+        return None
 
     @field_validator("summary")
     @classmethod
@@ -345,6 +357,7 @@ class ModelDecisionSuggestion(BaseModel):
     topic: DecisionTopic = Field(default_factory=DecisionTopic)
     fact_check: FactCheckResult = Field(default_factory=FactCheckResult)
     proactive_topic_candidate_id: str | None = Field(default=None, max_length=32)
+    share_material_id: str | None = Field(default=None, max_length=16)
     confidence: Decimal = Field(ge=0, le=1)
     reasoning_summary: str = Field(min_length=1)
     memory_references: list[str] = Field(default_factory=list)
@@ -366,7 +379,7 @@ class ModelDecisionSuggestion(BaseModel):
                 kept.append(text)
         return kept
 
-    @field_validator("proactive_topic_candidate_id")
+    @field_validator("proactive_topic_candidate_id", "share_material_id")
     @classmethod
     def strip_candidate_id(cls, value: str | None) -> str | None:
         if value is None:

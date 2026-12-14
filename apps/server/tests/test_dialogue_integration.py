@@ -165,3 +165,65 @@ async def test_quiet_is_recorded_without_a_message_and_realization_keeps_the_act
         outsider = await client.post("/api/users", json={"display_name": "其他用户"})
         foreign = await client.get(f"/api/users/{outsider.json()['id']}/companions/{companion_id}/decisions")
         assert foreign.status_code == 404
+
+
+async def test_realization_reuses_the_send_check_after_stop_contact(database_ready: None) -> None:
+    app = create_app()
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        user = await client.post("/api/users", json={"display_name": "停止联系用户"})
+        user_id = user.json()["id"]
+        companion = await client.post(f"/api/users/{user_id}/companions", json={"name": "停止联系陪伴"})
+        companion_id = companion.json()["id"]
+        conversation = await client.post(
+            f"/api/users/{user_id}/companions/{companion_id}/conversations",
+            json={"title": "停止联系会话"},
+        )
+        conversation_id = conversation.json()["id"]
+        message = await client.post(
+            f"/api/users/{user_id}/companions/{companion_id}/conversations/{conversation_id}/messages",
+            json={"sender_type": "user", "content": "我今天先这样"},
+        )
+        message_id = message.json()["id"]
+        decisions = f"/api/users/{user_id}/companions/{companion_id}/decisions"
+        state_url = f"/api/users/{user_id}/companions/{companion_id}/state"
+        created_state = await client.post(state_url, json={})
+        assert created_state.status_code == 201
+        stopped = await client.post(
+            f"{state_url}/changes",
+            json={
+                "expected_version": created_state.json()["version"],
+                "source_type": "system",
+                "reason": "用户明确要求停止主动联系",
+                "interaction": {
+                    **created_state.json()["interaction"],
+                    "outreach_hold": "stop_contact",
+                },
+            },
+        )
+        assert stopped.status_code == 200
+        proactive = await client.post(
+            decisions,
+            json=_decision("proactive", "share", conversation_id=conversation_id),
+        )
+        assert proactive.status_code == 201
+        blocked = await client.post(
+            f"{decisions}/{proactive.json()['id']}/realization",
+            json={"content": "我来找你了"},
+        )
+        assert blocked.status_code == 400
+        messages = await client.get(
+            f"/api/users/{user_id}/companions/{companion_id}/conversations/{conversation_id}/messages"
+        )
+        assert [item["sender_type"] for item in messages.json()] == ["user"]
+        answered = await client.post(
+            decisions,
+            json=_decision("user_message", "respond", message_id),
+        )
+        assert answered.status_code == 201
+        realized = await client.post(
+            f"{decisions}/{answered.json()['id']}/realization",
+            json={"content": "听到了，今天先到这里。"},
+        )
+        assert realized.status_code == 200
+        assert realized.json()["result_message_id"] is not None

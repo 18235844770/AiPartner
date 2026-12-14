@@ -5,7 +5,7 @@
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.modules.dialogue.domain.attachment_progress import (
     AttachmentProgress,
@@ -13,7 +13,7 @@ from app.modules.dialogue.domain.attachment_progress import (
     plan_attachment_progress,
 )
 from app.modules.dialogue.domain.enums import DialogueAction, SelfMotivationKind
-from app.modules.dialogue.domain.outreach_hold import classify_outreach_hold, hold_reason
+from app.modules.dialogue.domain.outreach_hold import hold_reason
 from app.modules.dialogue.domain.relationship_assertion import (
     build_relationship_assertion,
     confrontation_persona_factor,
@@ -181,7 +181,10 @@ def plan_turn_state(
         if emotion_ownership:
             reason += f"。情绪归属：{emotion_ownership}"
         if next_interaction is not None and next_interaction.outreach_hold != interaction.outreach_hold:
-            reason += "。" + hold_reason(next_interaction.outreach_hold)
+            if next_interaction.outreach_hold == OutreachHold.NONE and interaction.quiet_until is not None:
+                reason += "。主动联系限制已到期"
+            else:
+                reason += "。" + hold_reason(next_interaction.outreach_hold)
     return TurnStateUpdate(
         reason=reason,
         emotion=next_emotion,
@@ -237,6 +240,8 @@ def _interaction(
 ) -> InteractionState | None:
     if not user_spoke and not should_send:
         return None
+    # 联系限制只在接收事务里写入。这里保留已生效的 hold，普通开口不能解除。
+    del user_message
     updated = current.model_copy(deep=True)
     if user_spoke:
         updated.last_user_response_at = now
@@ -246,16 +251,10 @@ def _interaction(
             updated.consecutive_quiet_turns = 0
         else:
             updated.consecutive_quiet_turns = current.consecutive_quiet_turns + 1
-        decision = classify_outreach_hold(user_message, now)
-        if decision.kind == OutreachHold.NONE:
-            updated.outreach_hold = OutreachHold.NONE
-            if current.mode == InteractionMode.QUIET or current.outreach_hold != OutreachHold.NONE:
-                updated.mode = InteractionMode.AVAILABLE if current.mode == InteractionMode.QUIET else updated.mode
-                updated.quiet_until = None
-        else:
-            updated.outreach_hold = decision.kind
-            updated.mode = InteractionMode.QUIET
-            updated.quiet_until = decision.until
+        _release_expired_hold(updated, now)
+        if updated.outreach_hold == OutreachHold.NONE and current.mode == InteractionMode.QUIET:
+            updated.mode = InteractionMode.AVAILABLE
+            updated.quiet_until = None
         if current.energy == InteractionEnergy.QUIET:
             updated.energy = InteractionEnergy.NORMAL
     if should_send:
@@ -267,6 +266,26 @@ def _interaction(
     if updated == current:
         return None
     return updated
+
+
+def _release_expired_hold(interaction: InteractionState, now: datetime) -> None:
+    """到期的短时或当天限制在这里解除。无期限停止只留给明确恢复命令。"""
+    hold = interaction.outreach_hold
+    if hold in {OutreachHold.NONE, OutreachHold.STOP_CONTACT}:
+        return
+    until = interaction.quiet_until
+    if until is not None and _aware(until) > _aware(now):
+        return
+    interaction.outreach_hold = OutreachHold.NONE
+    interaction.quiet_until = None
+    if interaction.mode == InteractionMode.QUIET:
+        interaction.mode = InteractionMode.AVAILABLE
+
+
+def _aware(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value
 
 
 def _emotion(

@@ -38,5 +38,5 @@ def next_topic_label(
         return None
     if transition == "new_topic":
         label = (topic_id or "").strip()
-        return label or current_topic
+        return label or None
     return current_topic

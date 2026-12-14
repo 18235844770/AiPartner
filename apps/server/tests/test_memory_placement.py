@@ -22,7 +22,7 @@ def test_topic_transition_updates_the_live_label() -> None:
     assert next_topic_label("架构", "continue", None) == "架构"
     assert next_topic_label("架构", "close", "别的") is None
     assert next_topic_label("架构", "new_topic", "记忆检索") == "记忆检索"
-    assert next_topic_label("架构", "new_topic", "  ") == "架构"
+    assert next_topic_label("架构", "new_topic", "  ") is None
     assert parse_topic_id("不是编号") is None
     parsed = parse_topic_id(str(uuid.uuid4()))
     assert parsed is not None

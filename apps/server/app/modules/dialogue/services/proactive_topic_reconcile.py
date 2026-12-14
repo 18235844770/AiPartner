@@ -20,6 +20,7 @@ from app.modules.dialogue.services.proactive_topic_selection import (
     proactive_followup_block,
     proactive_repeat_block,
 )
+from app.modules.memory.domain.topic_lifecycle import TopicAuthorization, topic_admission
 
 _TOPIC_MARKERS = ("道别", "晚安", "收束")
 
@@ -125,13 +126,21 @@ def resolve_proactive_topic_selection(
     by_id = {item.candidate_id: item for item in candidates}
     if model_id and model_id in by_id:
         candidate = by_id[model_id]
-        if _model_candidate_allowed(candidate, inp, rule_selection.previous_topic_rejected):
+        if not _candidate_admitted(candidate, inp):
+            return rule_selection.model_copy(update={
+                "candidate_blocked": True,
+                "topic": None,
+                "selected_topic_id": None,
+                "topic_transition": TopicTransition.NONE,
+                "selection_reason": "候选触及已拒绝话题，不改换到其他主题",
+            })
+        if _model_candidate_allowed(candidate, inp, rule_selection.episode_closed):
             return _selection_from_candidate(candidate, rule_selection, source="model")
     inferred = _infer_candidate_from_model_output(
         suggestion,
         candidates,
         inp,
-        rule_selection.previous_topic_rejected,
+        rule_selection.episode_closed,
     )
     if inferred is not None and (
         rule_selection.selected_source != inferred.source
@@ -169,7 +178,7 @@ def reconcile_proactive_decision(
     model_valid = bool(
         model_id
         and model_id in by_id
-        and _model_candidate_allowed(by_id[model_id], inp, rule_selection.previous_topic_rejected)
+        and _model_candidate_allowed(by_id[model_id], inp, rule_selection.episode_closed)
     )
     patches["model_candidate_accepted"] = model_valid
     if not model_valid:
@@ -177,7 +186,7 @@ def reconcile_proactive_decision(
             suggestion,
             candidates,
             inp,
-            rule_selection.previous_topic_rejected,
+            rule_selection.episode_closed,
         )
         if (
             inferred_pick is not None
@@ -205,10 +214,22 @@ def reconcile_proactive_decision(
         patches["respected_model_quiet"] = True
         return suggestion, resolved, patches
 
-    updated = deepcopy(suggestion)
-    followup_blocked = resolved.previous_topic_rejected or proactive_followup_block(inp) is not None
+    if resolved.candidate_blocked:
+        patches["blocked_refused_topic"] = True
+        blocked = suggestion.model_copy(update={
+            "should_send": False,
+            "primary_action": DialogueAction.QUIET,
+            "secondary_actions": [],
+            "resolved_intent": None,
+            "proactive_topic_candidate_id": None,
+            "topic": DecisionTopic(transition=TopicTransition.NONE),
+        })
+        return blocked, resolved, patches
 
-    if resolved.previous_topic_rejected:
+    updated = deepcopy(suggestion)
+    followup_blocked = resolved.episode_closed or proactive_followup_block(inp) is not None
+
+    if resolved.episode_closed:
         if updated.primary_action == DialogueAction.CLOSE:
             patches["blocked_stale_close"] = True
         greeting = resolved.expression_intent == ExpressionIntent.CASUAL_GREETING
@@ -226,7 +247,7 @@ def reconcile_proactive_decision(
                 "secondary_actions": [],
                 "self_motivation": motivation,
                 "topic": DecisionTopic(
-                    topic_id=resolved.selected_topic_id,
+                    topic_id=_approved_label(resolved),
                     transition=resolved.topic_transition,
                 ),
             },
@@ -254,17 +275,22 @@ def reconcile_proactive_decision(
         )
         patches["dropped_emotional_followup_question"] = True
 
-    if resolved.topic_transition is not None and not resolved.previous_topic_rejected:
+    if resolved.topic_transition is not None and not resolved.episode_closed:
         updated = updated.model_copy(
             update={
                 "topic": DecisionTopic(
-                    topic_id=resolved.selected_topic_id or updated.topic.topic_id,
+                    topic_id=_approved_label(resolved) or updated.topic.topic_id,
                     transition=resolved.topic_transition,
                 )
             },
         )
 
     return updated, resolved, patches
+
+
+def _approved_label(resolved: ProactiveTopicSelectionResult) -> str | None:
+    label = (resolved.selected_topic_id or resolved.topic or "").strip()
+    return label[:64] or None
 
 
 def proactive_topic_transition_should_persist(
@@ -301,6 +327,7 @@ def build_proactive_topic_audit(
         "topic_transition": resolved.topic_transition.value if resolved.topic_transition else None,
         "selection_reason": resolved.selection_reason,
         "previous_topic_rejected": resolved.previous_topic_rejected,
+        "episode_closed": resolved.episode_closed,
         "recommended_primary_action": (
             resolved.recommended_primary_action.value if resolved.recommended_primary_action else None
         ),
@@ -330,7 +357,7 @@ def _selection_from_candidate(
     source: str,
 ) -> ProactiveTopicSelectionResult:
     transition = candidate.topic_transition or rule_selection.topic_transition
-    if rule_selection.previous_topic_rejected and transition in {TopicTransition.CONTINUE, TopicTransition.CLOSE}:
+    if rule_selection.episode_closed and transition in {TopicTransition.CONTINUE, TopicTransition.CLOSE}:
         transition = TopicTransition.NEW_TOPIC
     primary = candidate.suggested_primary_action or rule_selection.recommended_primary_action
     secondary = list(candidate.suggested_secondary_actions or rule_selection.recommended_secondary_actions)
@@ -349,15 +376,25 @@ def _selection_from_candidate(
         topic_transition=transition,
         selection_reason=reason,
         previous_topic_rejected=rule_selection.previous_topic_rejected,
+        episode_closed=rule_selection.episode_closed,
         recommended_primary_action=primary,
         recommended_secondary_actions=secondary,
     )
 
 
+def _candidate_admitted(candidate: ProactiveTopicCandidate, inp: ProactiveTopicSelectionInput) -> bool:
+    states = (inp.working_memory or {}).get("topic_states")
+    if not isinstance(states, list):
+        return True
+    return topic_admission(
+        states, candidate.topic, authorization=TopicAuthorization.NONE, topic_id=candidate.topic_id,
+    ).allowed
+
+
 def _model_candidate_allowed(
     candidate: ProactiveTopicCandidate,
     inp: ProactiveTopicSelectionInput,
-    previous_topic_rejected: bool,
+    episode_closed: bool,
 ) -> bool:
     if proactive_followup_block(inp) is not None:
         if candidate.expression_intent == ExpressionIntent.CASUAL_CHECKIN:
@@ -366,11 +403,11 @@ def _model_candidate_allowed(
             return False
     if proactive_repeat_block(inp, topic=candidate.topic or "", source=candidate.source) == "topic_repeat":
         return False
-    if previous_topic_rejected and candidate.source == ProactiveTopicSource.PREVIOUS_CONTEXT:
+    if episode_closed and candidate.source == ProactiveTopicSource.PREVIOUS_CONTEXT:
         return False
-    if previous_topic_rejected and candidate.topic_transition == TopicTransition.CLOSE:
+    if episode_closed and candidate.topic_transition == TopicTransition.CLOSE:
         return False
-    if previous_topic_rejected and candidate.expression_intent == ExpressionIntent.TOPIC_CONTINUATION:
+    if episode_closed and candidate.expression_intent == ExpressionIntent.TOPIC_CONTINUATION:
         if candidate.source == ProactiveTopicSource.PREVIOUS_CONTEXT:
             return False
     return True
@@ -395,7 +432,8 @@ def _infer_candidate_from_model_output(
     compatible = [
         item
         for item in candidates
-        if _model_candidate_allowed(item, inp, previous_topic_rejected)
+        if _candidate_admitted(item, inp)
+        and _model_candidate_allowed(item, inp, previous_topic_rejected)
         and _action_compatible_with_candidate(suggestion, item)
     ]
     if not compatible:

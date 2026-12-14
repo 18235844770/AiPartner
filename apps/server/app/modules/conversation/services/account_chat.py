@@ -2,6 +2,7 @@ import asyncio
 import logging
 import uuid
 from contextlib import aclosing
+from datetime import UTC, datetime
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -16,8 +17,12 @@ from app.modules.conversation.repositories.message_repository import MessageRepo
 from app.modules.conversation.repositories.models import ChatTurn, Message
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.api.stream_schemas import MessageDelta, MessageStarted, TurnCompleted, encode_sse
+from app.modules.dialogue.domain.quiet_policy import classify_user_boundary
 from app.modules.dialogue.services.turn_service import DialogueTurnService
+from app.modules.dialogue.services.user_boundaries import apply_received_boundary
 from app.modules.identity.services.companion_setup import CompanionSetupService
+from app.modules.identity.services.identity_service import IdentityService
+from app.modules.state.services.state_service import StateService
 from app.modules.model_adapter.services.model_adapter import ModelAdapter
 from app.shared.database.companion_lock import try_companion_lock
 from app.shared.database.session import get_session_factory
@@ -46,6 +51,11 @@ class AccountChatService:
         image_only = jpeg is not None and not content
         async with session.begin():
             companion = await self._companions.get_ready(session, user_id)
+            user = await IdentityService().get_user(session, user_id)
+            received_at = datetime.now(UTC)
+            boundary = classify_user_boundary(content, now=received_at, timezone=user.timezone)
+            if boundary.explicit:
+                await StateService().lock_companion_state(session, user_id, companion.id)
             thread = await self._conversations.get_managed_thread(session, user_id, companion.id)
             appended = await self._conversations.append_message(
                 session, user_id, companion.id, thread.id,
@@ -61,6 +71,23 @@ class AccountChatService:
                 existing = await self._messages.get_image(session, appended.message.id)
                 if existing is None or existing.jpeg != jpeg or appended.message.metadata_.get("image_only") != image_only:
                     raise ConflictError("消息标识已被用于不同图片")
+            if boundary.explicit and (
+                appended.created or not (appended.message.metadata_ or {}).get("user_boundary")
+            ):
+                await apply_received_boundary(
+                    session,
+                    user_id=user_id,
+                    companion_id=companion.id,
+                    conversation_id=thread.id,
+                    message=appended.message,
+                    boundary=boundary,
+                    received_at=received_at,
+                )
+            from app.modules.memory.services.context_service import MemoryContextService
+
+            await MemoryContextService().apply_received_topic(
+                session, user_id, companion.id, thread.id, appended.message, content,
+            )
             turn = await self._turns.get_for_message(session, thread.id, appended.message.sequence_number)
             if turn is None:
                 turn = await self._turns.add(session, thread, appended.message)

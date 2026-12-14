@@ -16,7 +16,12 @@ from app.modules.dialogue.api.turn_router import _event_response, get_turn_servi
 from app.modules.dialogue.domain.context import decision_messages, final_send
 from app.modules.dialogue.domain.decision import DecisionMotivation, DecisionTopic
 from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
-from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion, SelfMotivation, UserNeed
+from app.modules.dialogue.domain.suggestion import (
+    FactCheckResult,
+    ModelDecisionSuggestion,
+    SelfMotivation,
+    UserNeed,
+)
 from app.modules.dialogue.services.turn_service import (
     _MIN_MESSAGE_GAP_SECONDS,
     DialogueTurnService,
@@ -25,6 +30,7 @@ from app.modules.dialogue.services.turn_service import (
     _Sequence,
 )
 from app.modules.model_adapter.domain.errors import ModelOutputError, ModelTimeoutError
+from app.modules.temporal.services.context_builder import TemporalContext
 from app.modules.model_adapter.domain.messages import TextCompletion
 from app.modules.model_adapter.services.model_adapter import ModelCallScope
 from app.shared.database.session import dispose_engine, get_engine
@@ -121,6 +127,18 @@ class _PartialStream(_Adapter):
         self.calls.append(("stream", messages))
         yield "半句"
         raise ModelTimeoutError("表达模型超时")
+
+
+class _ScriptedStream:
+    def __init__(self, chunks: list[str], *, fail_after: bool = False) -> None:
+        self._chunks = chunks
+        self._fail_after = fail_after
+
+    async def stream_text(self, *_args: object):
+        for chunk in self._chunks:
+            yield chunk
+        if self._fail_after:
+            raise ModelTimeoutError("表达模型超时")
 
 
 def _suggestion(action: DialogueAction, should_send: bool, secondary: list[DialogueAction] | None = None) -> ModelDecisionSuggestion:
@@ -230,14 +248,22 @@ async def test_quiet_does_not_generate_a_message(database_ready: None) -> None:
         assert decision.json()["status"] == "completed"
         assert decision.json()["result_message_id"] is None
         messages = await client.get(scope.messages)
-        assert [item["sender_type"] for item in messages.json()] == ["user"]
+        body = messages.json()
+        assert [item["sender_type"] for item in body] == ["user"]
+        boundary = body[0]["metadata"]["user_boundary"]
+        assert boundary["reply_limit"] == "this_turn_quiet"
+        assert boundary["contact_change"] == "temporary"
         state = await client.get(scope.state)
-        assert state.json()["version"] == 2
-        assert state.json()["emotion"]["cause_summary"] == "这一轮选择不发消息"
-        assert state.json()["motivation"]["primary"] == "rest"
+        assert state.json()["interaction"]["outreach_hold"] == "temporary"
         assert state.json()["interaction"]["last_companion_message_at"] is None
         assert state.json()["relationship"]["closeness"] == 0
-    assert [name for name, _messages in adapter.calls] == ["structured"]
+        history = await client.get(f"{scope.state}/events")
+        assert history.status_code == 200
+        received = [item for item in history.json() if item["source_type"] == "user_message"]
+        assert received
+        assert received[0]["message_id"] == body[0]["id"]
+        assert all(item["source_type"] != "system" for item in received)
+    assert adapter.calls == []
 
 
 @pytest.mark.asyncio
@@ -363,6 +389,85 @@ async def test_first_bubble_is_recorded_and_sent_while_model_is_still_generating
     assert isinstance(second[2], MessageCompleted)
     assert record.await_count == 2
     assert delivery.last_sent_at - first_sent_at >= _MIN_MESSAGE_GAP_SECONDS - 0.01
+
+
+def _turn_context(text: str, temporal: TemporalContext | None = None) -> TurnContext:
+    return TurnContext(
+        mbti_type="INFJ",
+        core_traits={},
+        communication_preferences={},
+        emotion_primary="calm",
+        emotion_cause="",
+        relationship_summary="",
+        interaction_mode="available",
+        proactive_allowed=True,
+        recent_messages=[{"sender_type": "user", "content": text}],
+        memories=[],
+        immediate_facts=[],
+        temporal=temporal,
+    )
+
+
+async def _realized(service: DialogueTurnService, suggestion: ModelDecisionSuggestion, context: TurnContext) -> list[str]:
+    return [
+        item async for item in service._realize_bubbles(
+            suggestion, context, ModelCallScope(trace_id=uuid.uuid4()), user_triggered=True,
+        )
+    ]
+
+
+@pytest.mark.asyncio
+async def test_failed_speech_check_does_not_deliver() -> None:
+    from datetime import UTC, datetime
+
+    from app.modules.temporal.domain.clock import ContinuityState, DayPart
+    from app.modules.temporal.domain.routine import RoutineSegment
+
+    unmarked = DialogueTurnService(adapter=_ScriptedStream(["这样好不好。"]))
+    with pytest.raises(ModelOutputError):
+        await _realized(unmarked, _suggestion(DialogueAction.RESPOND, True), _turn_context("锅里的面还热着"))
+
+    closing = DialogueTurnService(adapter=_ScriptedStream(["我跟着哼了一段。"]))
+    with pytest.raises(ModelOutputError):
+        await _realized(closing, _suggestion(DialogueAction.RESPOND, True), _turn_context("今天就这样，我先睡了"))
+
+    conflict = _suggestion(DialogueAction.RESPOND, True).model_copy(update={
+        "fact_check": FactCheckResult(
+            has_conflict=True,
+            conflict_summary="间隔已经很久，不是刚刚",
+            should_correct=True,
+        ),
+    })
+    temporal = TemporalContext(
+        now=datetime(2026, 12, 12, 1, tzinfo=UTC),
+        timezone="Asia/Shanghai",
+        routine_timezone="Asia/Shanghai",
+        weekday=4,
+        daypart=DayPart.LATE_NIGHT,
+        last_user_message_at=None,
+        last_assistant_message_at=None,
+        last_interaction_at=None,
+        last_proactive_message_at=None,
+        elapsed_since_last_interaction=None,
+        gap_phrase=None,
+        continuity=ContinuityState(active=False, short_gap=False, long_gap=True, new_day=True),
+        crossed_midnight=True,
+        current_routine_segment=RoutineSegment.LATE_NIGHT,
+        activity_tendency=0.2,
+        routine_confidence=Decimal("0.5"),
+    )
+    factual = DialogueTurnService(adapter=_ScriptedStream(["我们刚刚还聊过这件事。"]))
+    with pytest.raises(ModelOutputError):
+        await _realized(
+            factual, conflict, _turn_context("锅里的面还热着", temporal=temporal),
+        )
+
+
+@pytest.mark.asyncio
+async def test_timeout_does_not_leak_a_cached_first_bubble() -> None:
+    service = DialogueTurnService(adapter=_ScriptedStream(["好，那就安心睡吧。"], fail_after=True))
+    with pytest.raises(ModelTimeoutError):
+        await _realized(service, _suggestion(DialogueAction.RESPOND, True), _turn_context("今天就这样，我先睡了"))
 
 
 @pytest.mark.asyncio

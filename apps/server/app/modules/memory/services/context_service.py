@@ -16,7 +16,17 @@ from app.modules.memory.api.context_schemas import (
     WorkingMemoryResponse,
 )
 from app.modules.memory.domain.enums import AttentionStatus, OpenThreadStatus
-from app.modules.memory.domain.topic_lifecycle import same_topic, semantic_key, transition_topics
+from app.modules.memory.domain.topic_lifecycle import (
+    classify_topic_command,
+    named_topics,
+    note_user_mention,
+    same_topic,
+    semantic_key,
+    topic_expressed,
+    topic_admission,
+    transition_topics,
+    apply_topic_command,
+)
 from app.modules.memory.domain.placement import next_topic_label, parse_topic_id
 from app.modules.memory.repositories.context_repository import ContextRepository
 from app.modules.memory.repositories.memory_repository import MemoryRepository
@@ -62,6 +72,70 @@ class MemoryContextService:
         if row is None or not _usable(row, datetime.now(UTC)):
             return None
         return _working_context(row)
+
+    async def session_topics(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+    ) -> tuple[list[dict[str, object]], str | None]:
+        """同一会话的话题限制。工作摘要过期或归档后仍然可读，清空聊天才会一起清掉。"""
+        row = await self.get_working(session, user_id, companion_id, conversation_id)
+        if row is None or row.companion_id != companion_id:
+            return [], None
+        return list(row.topic_states or []), row.current_topic
+
+    async def apply_received_topic(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        message: object,
+        text: str,
+    ) -> None:
+        """接收事务内记录明确拒绝、恢复和用户点名。调用方需已处于事务中。"""
+        metadata = getattr(message, "metadata_", None) or {}
+        if isinstance(metadata, dict) and "topic_boundary" in metadata:
+            return
+        await self._conversations.get_owned_conversation(session, user_id, companion_id, conversation_id)
+        row = await self._contexts.lock_working(session, conversation_id)
+        now = datetime.now(UTC)
+        original: list[dict[str, object]] = [] if row is None else [dict(item) for item in row.topic_states or []]
+        current = None if row is None else row.current_topic
+        command = classify_topic_command(text, current_topic=current if isinstance(current, str) else None)
+        states = apply_topic_command(original, command, now)
+        skip = semantic_key(command.target) if command.explicit and command.target else None
+        for label in named_topics(text, states, skip_key=skip):
+            states = note_user_mention(states, label, now, locked_key=skip)
+        if states == original:
+            _mark_topic_boundary(message, command)
+            return
+        if row is None:
+            await self._contexts.add_working(
+                session,
+                WorkingMemory(
+                    companion_id=companion_id,
+                    conversation_id=conversation_id,
+                    current_topic=current,
+                    topic_states=states,
+                    open_threads=[],
+                    version=1,
+                ),
+            )
+        elif row.companion_id == companion_id:
+            row.topic_states = states
+            if (
+                isinstance(current, str)
+                and command.kind in {"user_only", "close_topic", "reject", "answer_once", "shelve"}
+                and semantic_key(current) == semantic_key(command.target or "")
+            ):
+                row.current_topic = None
+            row.version += 1
+            row.updated_at = now
+            await session.flush()
+        _mark_topic_boundary(message, command)
 
     async def save_working(
         self,
@@ -112,16 +186,46 @@ class MemoryContextService:
         *,
         user_spoke: bool = False,
         rejected: bool = False,
+        authorization: str = "none",
+        source_decision_id: str | None = None,
     ) -> WorkingMemory:
         if session.in_transaction():
             return await self._record_topic(
                 session, user_id, companion_id, conversation_id, transition, topic_id,
-                user_spoke=user_spoke, rejected=rejected,
+                user_spoke=user_spoke, rejected=rejected, authorization=authorization,
+                source_decision_id=source_decision_id,
             )
         async with session.begin():
             return await self._record_topic(
                 session, user_id, companion_id, conversation_id, transition, topic_id,
-                user_spoke=user_spoke, rejected=rejected,
+                user_spoke=user_spoke, rejected=rejected, authorization=authorization,
+                source_decision_id=source_decision_id,
+            )
+
+    async def commit_delivered_topic(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        *,
+        decision_id: uuid.UUID,
+        transition: str | None,
+        topic_id: str | None,
+        content: str,
+        trigger_text: str | None,
+    ) -> None:
+        """首个已落库气泡才迁移陪伴者新题。同一决策只写一次，空标签不改旧话题。"""
+        if session.in_transaction():
+            await self._commit_delivered_topic(
+                session, user_id, companion_id, conversation_id, decision_id=decision_id,
+                transition=transition, topic_id=topic_id, content=content, trigger_text=trigger_text,
+            )
+            return
+        async with session.begin():
+            await self._commit_delivered_topic(
+                session, user_id, companion_id, conversation_id, decision_id=decision_id,
+                transition=transition, topic_id=topic_id, content=content, trigger_text=trigger_text,
             )
 
     async def add_open_thread(
@@ -275,6 +379,40 @@ class MemoryContextService:
         await session.flush()
         return row
 
+    async def _commit_delivered_topic(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        *,
+        decision_id: uuid.UUID,
+        transition: str | None,
+        topic_id: str | None,
+        content: str,
+        trigger_text: str | None,
+    ) -> None:
+        if transition not in {"new_topic", "close"}:
+            return
+        label = (topic_id or "").strip()
+        if transition == "new_topic" and (not label or not topic_expressed(label, content)):
+            return
+        states, current = await self.session_topics(session, user_id, companion_id, conversation_id)
+        if any(isinstance(row, dict) and row.get("source_decision_id") == str(decision_id) for row in states):
+            return
+        command = classify_topic_command(trigger_text or "", current_topic=current)
+        if transition == "new_topic":
+            admission = topic_admission(
+                states, label, authorization=command.authorization, topic_id=label,
+            )
+            if not admission.allowed or admission.reason == "answer_once":
+                return
+        await self._record_topic(
+            session, user_id, companion_id, conversation_id, transition, label or None,
+            user_spoke=False, rejected=False, authorization=command.authorization.value,
+            source_decision_id=str(decision_id),
+        )
+
     async def _record_topic(
         self,
         session: AsyncSession,
@@ -286,11 +424,27 @@ class MemoryContextService:
         *,
         user_spoke: bool,
         rejected: bool,
+        authorization: str = "none",
+        source_decision_id: str | None = None,
     ) -> WorkingMemory:
         await self._conversations.get_owned_conversation(session, user_id, companion_id, conversation_id)
         row = await self._contexts.lock_working(session, conversation_id)
         now = datetime.now(UTC)
         current = None if row is None else row.current_topic
+        if transition == "new_topic" and not (topic_id or "").strip():
+            if row is not None:
+                return row
+            return await self._contexts.add_working(
+                session,
+                WorkingMemory(
+                    companion_id=companion_id,
+                    conversation_id=conversation_id,
+                    current_topic=current,
+                    topic_states=[],
+                    open_threads=[],
+                    version=1,
+                ),
+            )
         closing = transition == "close"
         if rejected and transition not in {"new_topic", "close"}:
             transition = "close"
@@ -298,8 +452,16 @@ class MemoryContextService:
         label = next_topic_label(current, transition, topic_id)
         states = transition_topics(
             [] if row is None else row.topic_states or [], current, label, transition, now,
-            user_spoke=user_spoke, rejected=rejected,
+            user_spoke=user_spoke, rejected=rejected, authorization=authorization,
         )
+        if source_decision_id:
+            stamp = semantic_key(label or "") or semantic_key(current or "")
+            if stamp:
+                states = [
+                    {**item, "source_decision_id": source_decision_id, "source": item.get("source") or "companion_delivery"}
+                    if item.get("semantic_key") == stamp else item
+                    for item in states
+                ]
         linked = None if closing else await self._matching_topic(session, companion_id, topic_id)
         if row is None:
             row = await self._contexts.add_working(
@@ -358,7 +520,7 @@ class MemoryContextService:
         if row.companion_id != companion_id:
             raise NotFoundError("工作记忆不存在")
         existing = list(row.open_threads)
-        row.open_threads = _merge_threads(existing, [thread])
+        row.open_threads = _merge_threads(existing, [thread], list(row.topic_states or []))
         row.archived_at = None
         row.version += 1
         row.updated_at = now
@@ -377,9 +539,11 @@ class MemoryContextService:
         await self._conversations.get_owned_conversation(session, user_id, companion_id, conversation_id)
         row = await self._contexts.lock_working(session, conversation_id)
         now = datetime.now(UTC)
+        # 摘要只改正文和开放线索，不覆盖 topic_states 里的拒绝。
         if row is not None and row.archived_at is not None:
             return None
-        merged = _merge_threads([] if row is None else list(row.open_threads), threads)
+        states = [] if row is None else list(row.topic_states or [])
+        merged = _merge_threads([] if row is None else list(row.open_threads), threads, states)
         if row is None:
             return await self._contexts.add_working(
                 session,
@@ -529,6 +693,21 @@ class MemoryContextService:
         return await self._contexts.get_topic(session, topic_id)
 
 
+def _mark_topic_boundary(message: object, command: object) -> None:
+    metadata = getattr(message, "metadata_", None)
+    if not isinstance(metadata, dict):
+        return
+    target = getattr(command, "target", None)
+    message.metadata_ = {
+        **metadata,
+        "topic_boundary": {
+            "kind": getattr(command, "kind", "none"),
+            "key": semantic_key(target) if isinstance(target, str) else None,
+            "reason": getattr(command, "reason", "none"),
+        },
+    }
+
+
 def to_working_response(row: WorkingMemory) -> WorkingMemoryResponse:
     return WorkingMemoryResponse(
         id=row.id,
@@ -544,7 +723,11 @@ def to_working_response(row: WorkingMemory) -> WorkingMemoryResponse:
     )
 
 
-def _merge_threads(existing: list[object], updates: list[OpenThreadInput]) -> list[dict[str, object]]:
+def _merge_threads(
+    existing: list[object],
+    updates: list[OpenThreadInput],
+    states: list[dict[str, object]] | None = None,
+) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for item in existing:
         if not isinstance(item, dict) or not isinstance(item.get("title"), str):
@@ -556,8 +739,12 @@ def _merge_threads(existing: list[object], updates: list[OpenThreadInput]) -> li
             match["status"] = OpenThreadStatus.CLOSED.value
     for update in updates:
         payload = update.model_dump(mode="json", exclude={"semantic_key"} if not update.semantic_key else None)
+        if update.status == OpenThreadStatus.OPEN and not topic_admission(states or [], update.title).allowed:
+            continue
         match = next((row for row in rows if _same_thread(row, payload)), None)
         if match is not None:
+            if update.status == OpenThreadStatus.OPEN and match.get("status") == OpenThreadStatus.CLOSED.value:
+                continue
             match["status"] = update.status.value
             if update.semantic_key and not match.get("semantic_key"):
                 match["semantic_key"] = update.semantic_key

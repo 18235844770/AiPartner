@@ -4,60 +4,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from app.modules.state.domain.enums import OutreachHold
+from app.modules.state.domain.enums import InteractionMode, OutreachHold
 from app.modules.state.domain.snapshots import InteractionState
+from app.modules.temporal.domain.timezone_util import resolve_timezone
 
 TEMPORARY_HOLD = timedelta(hours=3)
 _LOCAL_DAY = ZoneInfo("Asia/Shanghai")
 
-_STOP_CONTACT = (
-    "先别理我",
-    "别再理我",
-    "不要再理我",
-    "别再联系",
-    "不要再联系",
-    "别再找我",
-    "不要再找我",
-    "停止联系",
-    "别联系我",
-    "不要联系我",
-)
-
-_REST_OF_DAY = (
-    "今天不想聊",
-    "今天不想说话",
-    "今天别聊",
-    "今天别找我",
-    "今天先别联系",
-    "今天不想说话了",
-)
-
-_TEMPORARY = (
-    "安静一会儿",
-    "安静一下",
-    "想安静",
-    "让我安静",
-    "自己安静",
-    "先安静",
-    "我想静静",
-    "让我静静",
-    "需要安静",
-    "先别回",
-    "别回了",
-    "不用回",
-    "不必回",
-    "不用回复",
-    "先别说话",
-    "别说话",
-    "稍后说",
-    "一会儿再说",
-)
-
 _REASONS = {
     OutreachHold.TEMPORARY: "用户明确要求暂时安静，暂停主动联系",
     OutreachHold.REST_OF_DAY: "用户明确表示今天不想聊天，暂停当天主动联系",
-    OutreachHold.STOP_CONTACT: "用户明确要求停止联系，在用户再次开口前暂停主动联系",
-    OutreachHold.NONE: "用户再次开口，恢复主动联系",
+    OutreachHold.STOP_CONTACT: "用户明确要求停止主动联系，仅由明确恢复命令解除",
+    OutreachHold.NONE: "用户明确恢复主动联系",
 }
 
 
@@ -68,24 +26,60 @@ class OutreachDecision:
     reason: str
 
 
-def classify_outreach_hold(text: str | None, now: datetime) -> OutreachDecision:
-    """只认明确说法。去倒水、先这样、空消息都保持 none。"""
-    lowered = (text or "").strip().lower()
-    if not lowered:
-        return OutreachDecision(OutreachHold.NONE, None, "")
-    if any(phrase in lowered for phrase in _STOP_CONTACT):
+def classify_outreach_hold(text: str | None, now: datetime, timezone: str | None = None) -> OutreachDecision:
+    """只认明确的联系限制。本轮不回复和普通开口都不在这里解除或设置限制。"""
+    from app.modules.dialogue.domain.quiet_policy import ContactChange, classify_user_boundary
+
+    boundary = classify_user_boundary(text, now=now, timezone=timezone or "Asia/Shanghai")
+    if boundary.contact_change == ContactChange.STOP_CONTACT:
         return _decision(OutreachHold.STOP_CONTACT, None)
-    if any(phrase in lowered for phrase in _REST_OF_DAY):
-        return _decision(OutreachHold.REST_OF_DAY, end_of_local_day(now))
-    if any(phrase in lowered for phrase in _TEMPORARY):
-        return _decision(OutreachHold.TEMPORARY, _aware(now) + TEMPORARY_HOLD)
+    if boundary.contact_change == ContactChange.REST_OF_DAY:
+        return _decision(OutreachHold.REST_OF_DAY, boundary.until)
+    if boundary.contact_change == ContactChange.TEMPORARY:
+        return _decision(OutreachHold.TEMPORARY, boundary.until)
+    if boundary.contact_change == ContactChange.RESUME:
+        return OutreachDecision(OutreachHold.NONE, None, _REASONS[OutreachHold.NONE])
     return OutreachDecision(OutreachHold.NONE, None, "")
 
 
-def end_of_local_day(now: datetime) -> datetime:
-    local = _aware(now).astimezone(_LOCAL_DAY)
+def end_of_local_day(now: datetime, timezone: str | None = None) -> datetime:
+    zone = _LOCAL_DAY if not timezone else resolve_timezone(timezone)
+    local = _aware(now).astimezone(zone)
     midnight = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     return midnight.astimezone(UTC)
+
+
+_PROACTIVE_MODES = {InteractionMode.AVAILABLE, InteractionMode.WAITING}
+
+
+def project_expired_outreach(interaction: InteractionState, now: datetime) -> InteractionState:
+    """到期的短时或当天限制不再占用 Quiet。没有这种限制时，原有 Quiet 保持不动。"""
+    hold = interaction.outreach_hold
+    if hold not in {OutreachHold.TEMPORARY, OutreachHold.REST_OF_DAY}:
+        return interaction
+    until = interaction.quiet_until
+    if until is not None and _aware(until) > _aware(now):
+        return interaction
+    mode = InteractionMode.AVAILABLE if interaction.mode == InteractionMode.QUIET else interaction.mode
+    return interaction.model_copy(update={
+        "mode": mode,
+        "quiet_until": None,
+        "outreach_hold": OutreachHold.NONE,
+    })
+
+
+def proactive_status_block(interaction: InteractionState, now: datetime) -> str | None:
+    """主动资格先看到期后的联系限制。其他原因留下的 Quiet 仍然不允许主动开口。"""
+    current = project_expired_outreach(interaction, now)
+    held = outreach_block(current, now)
+    if held is not None:
+        return held
+    if not current.proactive_allowed or current.mode not in _PROACTIVE_MODES:
+        return "proactive_not_allowed"
+    until = current.quiet_until
+    if until is not None and _aware(until) > _aware(now):
+        return "quiet_until"
+    return None
 
 
 def outreach_block(interaction: InteractionState, now: datetime) -> str | None:

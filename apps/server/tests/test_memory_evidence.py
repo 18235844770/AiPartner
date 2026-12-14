@@ -17,7 +17,7 @@ from app.modules.dialogue.domain.memory_evidence import (
     fact_was_spoken,
 )
 from app.modules.dialogue.domain.speech_turn import speech_repair_message
-from app.modules.dialogue.domain.suggestion import FactCheckResult, ModelDecisionSuggestion
+from app.modules.dialogue.domain.suggestion import FactCheckResult, ModelDecisionSuggestion, ResolvedIntent
 
 
 def _fact(memory_id: str, fact: str, status: str = "valid", subject: str = "") -> dict[str, object]:
@@ -169,6 +169,120 @@ def test_decision_and_realization_receive_the_same_evidence() -> None:
     assert "不能说它们没有依据" in realization_system_prompt()
     assert "memory_references" in decision_system_prompt()
     assert "不要否定已经采用的记忆" in speech_repair_message(["把对方的话又说了一遍「车」"])
+
+
+def test_a_specific_question_does_not_reuse_an_unrelated_adopted_fact() -> None:
+    cat = {"memory_id": "cat", "fact": "用户家的猫叫核桃", "status": "valid"}
+    window = {"memory_id": "window", "fact": "今天下午核桃一直趴在窗台上看云", "status": "valid"}
+    asked = [
+        {"sender_type": "user", "content": "我家的猫叫什么"},
+        {"sender_type": "companion", "content": "叫核桃。"},
+    ]
+    working = {
+        "summary": "刚才说到用户家的猫叫核桃",
+        "current_topic": "猫",
+        "topic_states": [{"summary": "猫", "status": "active"}],
+        "open_threads": [{"title": "核桃", "status": "open"}],
+    }
+    focus = "说明我没有关于车颜色的记忆，但承认记得他说过的其他细节"
+    car = "我家的车是什么颜色"
+    decision = _context_body(
+        decision_messages,
+        car,
+        asked + [{"sender_type": "user", "content": car}],
+        [cat, window],
+        working,
+    )
+    assert decision["memory_evidence"] == []
+    assert decision["adopted_evidence"] == []
+    assert decision["immediate_facts"] == [{"content": car, "source": "current_message"}]
+    assert _without_cat(decision.get("working_memory"))
+
+    expressed = json.loads(realization_messages(
+        _focused(focus),
+        asked + [{"sender_type": "user", "content": car}],
+        immediate_facts=[{"content": car, "source": "current_message"}],
+        memory_evidence=[],
+        adopted_evidence=[cat, window],
+        working_memory=working,
+    )[1].content)
+    assert expressed["decision"]["content_focus"] == focus
+    assert expressed["memory_evidence"] == []
+    assert expressed["adopted_evidence"] == []
+    assert "核桃" not in focus
+    assert _without_cat(expressed.get("working_memory"))
+
+    follow = "它下午在干什么"
+    pronoun = _context_body(
+        decision_messages,
+        follow,
+        asked + [{"sender_type": "user", "content": follow}],
+        [cat, window],
+        working,
+    )
+    assert [item["memory_id"] for item in pronoun["adopted_evidence"]] == ["cat", "window"]
+    spoken = json.loads(realization_messages(
+        _focused("回答它下午在做什么"),
+        asked + [{"sender_type": "user", "content": follow}],
+        immediate_facts=[{"content": follow, "source": "current_message"}],
+        memory_evidence=[],
+        adopted_evidence=[cat, window],
+        working_memory=working,
+    )[1].content)
+    assert [item["memory_id"] for item in spoken["adopted_evidence"]] == ["cat", "window"]
+    assert spoken["decision"]["content_focus"] == "回答它下午在做什么"
+
+    chat = "我家的车停好了"
+    ordinary = _context_body(
+        decision_messages,
+        chat,
+        asked + [{"sender_type": "user", "content": chat}],
+        [cat],
+        working,
+    )
+    assert [item["memory_id"] for item in ordinary["adopted_evidence"]] == ["cat"]
+    assert ordinary["working_memory"]["current_topic"] == "猫"
+
+
+def _context_body(builder, text: str, recent: list[dict[str, str]], adopted: list[dict[str, object]], working: dict[str, object]) -> dict[str, object]:
+    messages = builder(
+        mbti_type="INFJ",
+        core_traits={},
+        communication_preferences={},
+        emotion_primary="calm",
+        emotion_cause="",
+        relationship_summary="",
+        interaction_mode="available",
+        proactive_allowed=True,
+        recent_messages=recent,
+        repair=False,
+        immediate_facts=[{"content": text, "source": "current_message"}],
+        memory_evidence=[],
+        adopted_evidence=adopted,
+        working_memory=working,
+    )
+    body = json.loads(messages[1].content)
+    assert isinstance(body, dict)
+    return body
+
+
+def _focused(focus: str) -> ModelDecisionSuggestion:
+    suggestion = _suggestion()
+    return suggestion.model_copy(update={
+        "resolved_intent": ResolvedIntent(
+            communicative_goal="回应",
+            selected_motivation="回答当前问题",
+            content_focus=focus,
+        ),
+        "memory_references": [],
+    })
+
+
+def _without_cat(working: object) -> bool:
+    if not isinstance(working, dict):
+        return True
+    blob = json.dumps(working, ensure_ascii=False)
+    return "核桃" not in blob and working.get("current_topic") != "猫"
 
 
 def test_unfounded_conflict_is_cleared_without_another_model_call() -> None:

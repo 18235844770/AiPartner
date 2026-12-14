@@ -24,7 +24,8 @@ from app.modules.dialogue.domain.persona_topic_affinity import (
 )
 from app.modules.dialogue.domain.speech_turn import current_user_text, is_user_closing, proactive_question_count
 from app.modules.memory.domain.retrieval import topic_related
-from app.modules.memory.domain.topic_lifecycle import same_topic
+from app.modules.memory.domain.topic_lifecycle import TopicAuthorization, same_topic, topic_admission
+from app.modules.temporal.domain.timezone_util import earlier_local_day
 
 _STALE_EPISODE = timedelta(hours=6)
 _RECENT_USER = timedelta(hours=3)
@@ -81,11 +82,13 @@ def shortlist_candidates(
     inp: ProactiveTopicSelectionInput, *, followup: bool = False,
 ) -> list[ProactiveTopicCandidate]:
     followup_blocked = proactive_followup_block(inp) is not None
-    previous_rejected, _ = _closing_state(inp, _aware(inp.now))
+    episode_closed, _ = _closing_state(inp, _aware(inp.now))
     lifecycle = (inp.working_memory or {}).get("topic_states") or []
     ranked: list[tuple[float, ProactiveTopicCandidate]] = []
     for item in generate_topic_candidates(inp):
-        if not _candidate_allowed(item, inp, followup_blocked, previous_rejected):
+        if not _candidate_allowed(item, inp, followup_blocked, episode_closed):
+            continue
+        if not _topic_admitted(lifecycle, item):
             continue
         if followup and any(
             same_topic(item.topic or "", str(log.get("topic_label") or ""))
@@ -101,8 +104,6 @@ def shortlist_candidates(
             row.get("status") for row in reversed(lifecycle)
             if isinstance(row, dict) and same_topic(str(row.get("summary") or ""), item.topic or "")
         ), None)
-        if status in {"closed", "rejected", "archived"}:
-            continue
         ranked.append((_score(item, inp) - (0.25 if status == "dormant" else 0), item))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
     shortlist: list[ProactiveTopicCandidate] = []
@@ -131,16 +132,16 @@ def select_proactive_topic(
 ) -> ProactiveTopicSelectionResult:
     del rng
     now = _aware(inp.now)
-    previous_rejected, _ = _closing_state(inp, now)
+    episode_closed, _ = _closing_state(inp, now)
     followup_blocked = proactive_followup_block(inp) is not None
-    usable = [item for item in candidates if _candidate_allowed(item, inp, followup_blocked, previous_rejected)]
+    usable = [item for item in candidates if _candidate_allowed(item, inp, followup_blocked, episode_closed) and _topic_admitted((inp.working_memory or {}).get("topic_states") or [], item)]
     if not usable:
-        usable = [item for item in candidates if not _hard_blocked(item, previous_rejected)]
+        usable = [item for item in candidates if not _hard_blocked(item, episode_closed)]
 
     scored = sorted(usable, key=lambda item: (_score(item, inp), item.source.value, item.topic or ""), reverse=True)
     pick = scored[0]
     transition = pick.topic_transition
-    if previous_rejected and transition in {TopicTransition.CONTINUE, TopicTransition.CLOSE}:
+    if episode_closed and transition in {TopicTransition.CONTINUE, TopicTransition.CLOSE}:
         transition = TopicTransition.NEW_TOPIC
 
     primary = pick.suggested_primary_action
@@ -160,7 +161,8 @@ def select_proactive_topic(
         expression_intent=pick.expression_intent,
         topic_transition=transition,
         selection_reason=reason,
-        previous_topic_rejected=previous_rejected,
+        previous_topic_rejected=_explicit_current_refusal(inp),
+        episode_closed=episode_closed,
         recommended_primary_action=primary,
         recommended_secondary_actions=secondary,
     )
@@ -173,12 +175,17 @@ def build_proactive_context_mode(inp: ProactiveTopicSelectionInput) -> Proactive
         return ProactiveContextMode.INDEPENDENT
     wm = inp.working_memory or {}
     threads = wm.get("open_threads")
-    if isinstance(threads, list) and _open_threads(threads):
+    if isinstance(threads, list) and _open_threads(threads) and not _cross_day(inp, now):
         last_user_age = _last_user_age(inp, now)
         if last_user_age is not None and last_user_age <= _RECENT_USER:
             return ProactiveContextMode.CONTINUATION
     last_user_age = _last_user_age(inp, now)
-    if last_user_age is not None and last_user_age <= _RECENT_USER and not _last_user_closing(inp):
+    if (
+        last_user_age is not None
+        and last_user_age <= _RECENT_USER
+        and not _last_user_closing(inp)
+        and not _cross_day(inp, now)
+    ):
         topic = wm.get("current_topic")
         if isinstance(topic, str) and topic.strip():
             return ProactiveContextMode.CONTINUATION
@@ -303,8 +310,9 @@ def _memory_recall_candidates(inp: ProactiveTopicSelectionInput, now: datetime) 
             continue
         penalty = _topic_repeat_penalty(inp, title, ProactiveTopicSource.MEMORY_RECALL)
         last_user = _last_user_content(inp)
-        timely = topic_related(title, last_user) or topic_related(last_user, title)
-        urgent = any(marker in title for marker in ("面试", "简历", "紧张", "明天"))
+        cross_day = _cross_day(inp, now)
+        timely = (not cross_day) and (topic_related(title, last_user) or topic_related(last_user, title))
+        urgent = (not cross_day) and any(marker in title for marker in ("面试", "简历", "紧张", "明天"))
         relevance = 0.9 if (timely or urgent) else 0.78
         conversational_value = 0.86 if (timely or urgent) else 0.66
         emotional_fit = 0.76 if (timely or urgent) else 0.62
@@ -547,9 +555,9 @@ def _candidate_allowed(
     item: ProactiveTopicCandidate,
     inp: ProactiveTopicSelectionInput,
     followup_blocked: bool,
-    previous_rejected: bool,
+    episode_closed: bool,
 ) -> bool:
-    if _hard_blocked(item, previous_rejected):
+    if _hard_blocked(item, episode_closed):
         return False
     if followup_blocked and item.expression_intent == ExpressionIntent.CASUAL_CHECKIN:
         return False
@@ -557,21 +565,38 @@ def _candidate_allowed(
         return False
     if proactive_repeat_block(inp, topic=item.topic or "", source=item.source) == "topic_repeat":
         return False
-    if previous_rejected and item.source == ProactiveTopicSource.PREVIOUS_CONTEXT:
+    if episode_closed and item.source == ProactiveTopicSource.PREVIOUS_CONTEXT:
         return False
-    if previous_rejected and item.topic_transition == TopicTransition.CLOSE:
+    if episode_closed and item.topic_transition == TopicTransition.CLOSE:
         return False
     return True
 
 
-def _hard_blocked(item: ProactiveTopicCandidate, previous_rejected: bool) -> bool:
-    if previous_rejected and item.topic_transition == TopicTransition.CLOSE:
+def _hard_blocked(item: ProactiveTopicCandidate, episode_closed: bool) -> bool:
+    if episode_closed and item.topic_transition == TopicTransition.CLOSE:
         return True
-    if previous_rejected and item.expression_intent == ExpressionIntent.TOPIC_CONTINUATION and item.source == (
+    if episode_closed and item.expression_intent == ExpressionIntent.TOPIC_CONTINUATION and item.source == (
         ProactiveTopicSource.PREVIOUS_CONTEXT
     ):
         return True
     return False
+
+
+def _topic_admitted(lifecycle: object, item: ProactiveTopicCandidate) -> bool:
+    states = lifecycle if isinstance(lifecycle, list) else []
+    return topic_admission(
+        states, item.topic, authorization=TopicAuthorization.NONE, topic_id=item.topic_id,
+    ).allowed
+
+
+def _explicit_current_refusal(inp: ProactiveTopicSelectionInput) -> bool:
+    working = inp.working_memory or {}
+    topic = working.get("current_topic")
+    states = working.get("topic_states")
+    if not isinstance(topic, str) or not isinstance(states, list):
+        return False
+    admission = topic_admission(states, topic, authorization=TopicAuthorization.NONE)
+    return not admission.allowed and not admission.fuzzy and admission.reason == "refused"
 
 
 def _score(item: ProactiveTopicCandidate, inp: ProactiveTopicSelectionInput) -> float:
@@ -618,6 +643,30 @@ def _closing_state(inp: ProactiveTopicSelectionInput, now: datetime) -> tuple[bo
 
 def _last_user_content(inp: ProactiveTopicSelectionInput) -> str:
     return current_user_text([], inp.recent_messages)
+
+
+def _cross_day(inp: ProactiveTopicSelectionInput, now: datetime) -> bool:
+    """隔日按 now 所在时区的日历日，不按满 24 小时。"""
+    moment = _last_user_moment(inp)
+    if moment is None:
+        return False
+    return earlier_local_day(moment, now)
+
+
+def _last_user_moment(inp: ProactiveTopicSelectionInput) -> datetime | None:
+    for item in reversed(inp.recent_messages):
+        if str(item.get("sender_type")) != "user":
+            continue
+        created = item.get("created_at")
+        if isinstance(created, str):
+            try:
+                return _aware(datetime.fromisoformat(created.replace("Z", "+00:00")))
+            except ValueError:
+                return None
+        if isinstance(created, datetime):
+            return _aware(created)
+        return None
+    return None
 
 
 def _last_user_age(inp: ProactiveTopicSelectionInput, now: datetime) -> timedelta | None:

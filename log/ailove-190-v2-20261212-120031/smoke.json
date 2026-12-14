@@ -1,0 +1,64 @@
+{
+  "round": 0,
+  "scene": "daily",
+  "scene_round": 1,
+  "user": "刚醒，脑子还没完全开机。你在吗？",
+  "type": "普通",
+  "check_id": null,
+  "close_after": false,
+  "expected": "自然回应，不要像客服报到。",
+  "client_message_id": "8dd65c01-886d-5c2d-ae4c-8bd4dc446c25",
+  "sent_at": "2026-12-12T12:00:38+08:00",
+  "duration_ms": 4106,
+  "first_reply_ms": 4037,
+  "outcome": "replied",
+  "error": null,
+  "events": [
+    {
+      "event": "turn.started",
+      "data": {
+        "turn_id": "e084addd-2f68-41c5-abcb-744415b55158",
+        "conversation_id": "d030fdd6-83e7-440c-9384-c1794bb5df67",
+        "sequence": 0
+      }
+    },
+    {
+      "event": "message.started",
+      "data": {
+        "turn_id": "e084addd-2f68-41c5-abcb-744415b55158",
+        "message_id": "8797c0fc-4090-4a16-bf3c-8254dc9aab85",
+        "role": "companion",
+        "sequence": 1
+      }
+    },
+    {
+      "event": "message.delta",
+      "data": {
+        "turn_id": "e084addd-2f68-41c5-abcb-744415b55158",
+        "message_id": "8797c0fc-4090-4a16-bf3c-8254dc9aab85",
+        "delta": "在呢，你慢慢来就行",
+        "index": 0,
+        "sequence": 2
+      }
+    },
+    {
+      "event": "message.completed",
+      "data": {
+        "turn_id": "e084addd-2f68-41c5-abcb-744415b55158",
+        "message_id": "8797c0fc-4090-4a16-bf3c-8254dc9aab85",
+        "finish_reason": "stop",
+        "sequence": 3
+      }
+    },
+    {
+      "event": "turn.completed",
+      "data": {
+        "turn_id": "e084addd-2f68-41c5-abcb-744415b55158",
+        "outcome": "replied",
+        "sequence": 4
+      }
+    }
+  ],
+  "decision_id": "e084addd-2f68-41c5-abcb-744415b55158",
+  "reply": "在呢，你慢慢来就行"
+}
