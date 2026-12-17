@@ -4,7 +4,7 @@
 
 ## 启动
 
-1. 复制 `infrastructure/docker/beta.env.example` 为仓库根目录的 `.env.beta`。填入正式 `DEEPSEEK_API_KEY`、仅含字母和数字的随机 `BETA_DB_PASSWORD`，以及 `BETA_INVITE_HASH`。用 `docker run --rm -it caddy:2-alpine caddy hash-password` 交互生成邀请密码哈希，保留配置示例中的单引号。
+1. 复制 `infrastructure/docker/beta.env.example` 为仓库根目录的 `.env.beta`。填入 `DEEPSEEK_API_KEY`，或设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_MODEL=gpt-4o-mini` 切换决策、回复、记忆和识图。另填入仅含字母和数字的随机 `BETA_DB_PASSWORD` 以及 `BETA_INVITE_HASH`。用 `docker run --rm -it caddy:2-alpine caddy hash-password` 交互生成邀请密码哈希，保留配置示例中的单引号。
 2. 本地使用示例的回环地址和端口。对外邀请时，将 `BETA_SITE_ADDRESS` 设为已解析到部署机的域名，将 `BETA_BIND_HOST` 及 HTTP/HTTPS 端口设为服务器实际入口，确保 Caddy 能签发证书。只对外暴露网关端口。
 3. 从仓库根目录执行以下命令。首次启动会构建移动端和后端镜像、迁移数据库，并初始化决策、对话、记忆和本地向量模型的默认配置。重复启动保留数据库中的现有默认模型。
 

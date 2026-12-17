@@ -28,7 +28,7 @@ class ConversationRepository:
             Conversation.companion_id == companion_id,
         )
         if for_update:
-            statement = statement.with_for_update()
+            statement = statement.with_for_update().execution_options(populate_existing=True)
         result = await session.scalars(statement)
         return result.one_or_none()
 

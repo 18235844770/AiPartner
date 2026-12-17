@@ -234,9 +234,16 @@ class DialogueService:
         content: str,
         public_turn_id: uuid.UUID | None = None,
         utterance_tone: UtteranceTone | None = None,
-    ) -> None:
+        expected_sequence: int | None = None,
+    ) -> bool:
         async with session.begin():
             decision = await self._approved_send_decision(session, user_id, companion_id, decision_id)
+            if expected_sequence is not None:
+                conversation = await self._conversations.get_owned_conversation(
+                    session, user_id, companion_id, decision.conversation_id, for_update=True,
+                )
+                if conversation.next_sequence_number != expected_sequence:
+                    return False
             message = await self._conversations.record_turn_message(
                 session,
                 user_id,
@@ -259,6 +266,7 @@ class DialogueService:
                         await queue_notification(session, user_id, companion_id=companion_id, message_id=message.id)
                     except Exception:
                         logger.exception("proactive notification enqueue failed for message %s", message.id)
+        return True
 
     async def finish_sent_turn(
         self,

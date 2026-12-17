@@ -25,8 +25,6 @@ from app.modules.dialogue.services.proactive_topic_selection import (  # noqa: E
 
 _BLOCKED = {
     UnansweredOutreachState.AWAITING_REPLY,
-    UnansweredOutreachState.FOLLOWUP_SENT,
-    UnansweredOutreachState.SUSPENDED,
 }
 
 
@@ -68,7 +66,7 @@ def replay(records: list[dict]) -> dict:
             continue
         audit = (decision.get("validation_result") or {}).get("proactive_topic_audit") or {}
         counts["logged_candidates"].append(len(audit.get("candidate_ids") or []))
-        state = unanswered_outreach_state(timelines[key], deliveries[key], now)
+        state = unanswered_outreach_state(timelines[key], deliveries[key])
         eligibility[state.value] += 1
         if state not in _BLOCKED and row.get("reply_message"):
             deliveries[key].append(now)

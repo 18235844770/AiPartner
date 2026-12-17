@@ -74,6 +74,10 @@ _BLOCK_PROBE = (
 )
 # 用户在问该怎么做。
 _GUIDANCE_MARKS = ("应该", "要不要", "怎么办", "怎么做", "该不该", "拿个主意", "给个方案", "给个建议")
+_TOPIC_REJECTIONS = (
+    "不想再聊", "不想聊这个", "不聊这个了", "不聊这件事了", "这个话题到此为止",
+    "别再聊", "别再提", "别提了", "别再说了", "不要再提", "不要在提", "以后别提", "以后不要提",
+)
 _DODGE_GUIDANCE = ("没替你做决定", "不替你拿主意", "不替你决定", "没替你决定")
 _LIVED_EXPERIENCE = (
     "跟着哼",
@@ -109,7 +113,11 @@ def is_social_signal(text: str) -> bool:
 
 
 def blocks_probe(text: str) -> bool:
-    return any(mark in text for mark in _BLOCK_PROBE)
+    return rejects_current_topic(text) or any(mark in text for mark in _BLOCK_PROBE)
+
+
+def rejects_current_topic(text: str) -> bool:
+    return any(mark in text for mark in _TOPIC_REJECTIONS)
 
 
 def asks_for_guidance(text: str) -> bool:

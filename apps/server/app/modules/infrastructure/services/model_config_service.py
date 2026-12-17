@@ -103,22 +103,39 @@ class ModelConfigService:
             return await self._configs.list_all(session)
 
     async def activate_chatanywhere_decision(self, session: AsyncSession, model_name: str) -> ModelConfig:
-        key = ModelConfigKey.DECISION
+        async with session.begin():
+            return await self._activate_chatanywhere(session, ModelConfigKey.DECISION, model_name)
+
+    async def activate_chatanywhere_text(
+        self, session: AsyncSession, model_name: str, *, decision_model: str = "",
+    ) -> list[ModelConfig]:
+        async with session.begin():
+            return [
+                await self._activate_chatanywhere(session, key, name)
+                for key, name in (
+                    (ModelConfigKey.DECISION, decision_model or model_name),
+                    (ModelConfigKey.CONVERSATION, model_name),
+                    (ModelConfigKey.MEMORY, model_name),
+                )
+            ]
+
+    async def _activate_chatanywhere(
+        self, session: AsyncSession, key: ModelConfigKey, model_name: str,
+    ) -> ModelConfig:
         data = CreateModelConfigRequest(
             config_key=key, provider=ModelProvider.CHATANYWHERE, model_name=model_name,
-            parameters={"temperature": 0, "max_tokens": 2048},
+            parameters={"temperature": 0.7 if key == ModelConfigKey.CONVERSATION else 0, "max_tokens": 2048},
         )
-        async with session.begin():
-            latest = await self._configs.lock_latest(session, key.value)
-            current = await self._configs.lock_default(session, CONFIG_TASK_TYPES[key].value)
-            if (current is not None and current.provider == data.provider
-                and current.model_name == data.model_name and current.parameters == data.parameters):
-                return current
-            version = latest.version + 1 if latest is not None else 1
-            config = self._new_row(key, data, version=version, now=datetime.now(UTC))
-            await self._replace_default(session, config)
-            await self._configs.add(session, config)
-        logger.info("activated %s as decision model version %s", data.model_name, config.version)
+        latest = await self._configs.lock_latest(session, key.value)
+        current = await self._configs.lock_default(session, CONFIG_TASK_TYPES[key].value)
+        if (current is not None and current.provider == data.provider
+            and current.model_name == data.model_name and current.parameters == data.parameters):
+            return current
+        version = latest.version + 1 if latest is not None else 1
+        config = self._new_row(key, data, version=version, now=datetime.now(UTC))
+        await self._replace_default(session, config)
+        await self._configs.add(session, config)
+        logger.info("activated %s for %s, version %s", data.model_name, key.value, config.version)
         return config
 
     async def _ensure_local_config(self, config_key: ModelConfigKey, model_name: str) -> ModelConfig:
@@ -184,7 +201,9 @@ class ModelConfigService:
     ) -> ModelConfig:
         default_provider = ModelProvider.LOCAL if config_key in LOCAL_MODEL_CONFIG_KEYS else ModelProvider.DEEPSEEK
         provider = data.provider or default_provider
-        if provider != default_provider and not (config_key == ModelConfigKey.DECISION and provider == ModelProvider.CHATANYWHERE):
+        if provider != default_provider and not (
+            config_key not in LOCAL_MODEL_CONFIG_KEYS and provider == ModelProvider.CHATANYWHERE
+        ):
             raise AppError("该模型任务不支持指定的供应商")
         return ModelConfig(
             config_key=config_key.value,

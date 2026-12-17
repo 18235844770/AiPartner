@@ -2,9 +2,12 @@
 
 import argparse
 import asyncio
+import json
 import os
 import sys
 from pathlib import Path
+
+import httpx
 
 _SERVER_ROOT = Path(__file__).resolve().parents[1]
 if str(_SERVER_ROOT) not in sys.path:
@@ -15,14 +18,18 @@ from app.config.settings import get_settings
 from app.modules.infrastructure.api.schemas import AddModelConfigVersionRequest, CreateModelConfigRequest
 from app.modules.infrastructure.services.model_config_service import ModelConfigService
 from app.modules.model_adapter.domain.embedding import LOCAL_EMBEDDING_MODEL
+from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelHttpError
+from app.modules.model_adapter.services.deepseek_client import DeepSeekHttpClient
+from app.modules.model_adapter.services.model_adapter import CHATANYWHERE_BASE_URL
 from app.shared.database.session import dispose_engine, get_session_factory
 from app.shared.exceptions.errors import ConflictError
 
 
 async def init_beta() -> None:
     settings = get_settings()
-    if not settings.deepseek_api_key.strip():
-        raise SystemExit("DEEPSEEK_API_KEY is required for beta deployment")
+    chatanywhere_model = settings.chatanywhere_model.strip()
+    if not chatanywhere_model and not settings.deepseek_api_key.strip():
+        raise SystemExit("DEEPSEEK_API_KEY or CHATANYWHERE_MODEL is required for beta deployment")
     models = {
         ModelConfigKey.DECISION: os.getenv("DEEPSEEK_DECISION_MODEL", "deepseek-v4-pro"),
         ModelConfigKey.CONVERSATION: os.getenv("DEEPSEEK_CONVERSATION_MODEL", "deepseek-flash"),
@@ -30,7 +37,10 @@ async def init_beta() -> None:
     }
     service = ModelConfigService()
     try:
-        if settings.chatanywhere_decision_model.strip():
+        if chatanywhere_model:
+            await activate_chatanywhere_text()
+            models.clear()
+        elif settings.chatanywhere_decision_model.strip():
             await activate_chatanywhere_decision()
             del models[ModelConfigKey.DECISION]
         async with get_session_factory()() as session:
@@ -67,9 +77,45 @@ async def activate_chatanywhere_decision() -> None:
     print(f"Active decision model: {config.provider}/{config.model_name} (version {config.version})")
 
 
-async def activate_local() -> None:
+async def activate_chatanywhere_text(*, probe: bool = False) -> None:
+    settings = get_settings()
+    model = settings.chatanywhere_model.strip()
+    key = settings.chatanywhere_api_key.get_secret_value().strip()
+    if not model or not key:
+        raise SystemExit("CHATANYWHERE_MODEL and CHATANYWHERE_API_KEY are required")
+    decision_model = settings.chatanywhere_decision_model.strip()
+    if probe:
+        client = DeepSeekHttpClient(base_url=CHATANYWHERE_BASE_URL, api_key=key)
+        for name in dict.fromkeys([model, decision_model or model]):
+            try:
+                result = await client.complete({
+                    "model": name,
+                    "messages": [{"role": "user", "content": 'Return exactly this JSON object: {"ok":true}'}],
+                    "response_format": {"type": "json_object"},
+                    "temperature": 0,
+                    "max_tokens": 128,
+                }, settings.deepseek_timeout_seconds)
+                if json.loads(result["choices"][0]["message"]["content"]) != {"ok": True}:
+                    raise ValueError("unexpected probe response")
+            except ModelHttpError as exc:
+                raise SystemExit(f"ChatAnywhere probe failed for {name}: HTTP {exc.http_status}") from None
+            except (ModelAdapterError, httpx.RequestError, KeyError, IndexError, TypeError, ValueError):
+                raise SystemExit(f"ChatAnywhere probe failed for {name}: no valid JSON response") from None
+            print(f"ChatAnywhere JSON probe passed: {name}")
+    async with get_session_factory()() as session:
+        configs = await ModelConfigService().activate_chatanywhere_text(
+            session, model, decision_model=decision_model,
+        )
+    for config in configs:
+        print(f"Active {config.config_key}: {config.provider}/{config.model_name} (version {config.version})")
+
+
+async def activate_local(*, all_text: bool = False) -> None:
     try:
-        await activate_chatanywhere_decision()
+        if all_text:
+            await activate_chatanywhere_text(probe=True)
+        else:
+            await activate_chatanywhere_decision()
     finally:
         await dispose_engine()
 
@@ -79,12 +125,13 @@ def main() -> None:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--beta", action="store_true")
     modes.add_argument("--activate-decision", action="store_true")
+    modes.add_argument("--activate-chatanywhere", action="store_true")
     args = parser.parse_args()
     if args.beta:
         asyncio.run(init_beta())
         return
-    if args.activate_decision:
-        asyncio.run(activate_local())
+    if args.activate_decision or args.activate_chatanywhere:
+        asyncio.run(activate_local(all_text=args.activate_chatanywhere))
         return
     pairs = ", ".join(f"{key.value}->{task.value}" for key, task in CONFIG_TASK_TYPES.items())
     print(f"model config keys ok: {len(ModelConfigKey)} ({pairs})")

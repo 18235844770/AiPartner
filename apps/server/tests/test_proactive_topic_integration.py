@@ -260,6 +260,48 @@ async def _decision_validation(decision_id: uuid.UUID) -> dict[str, object]:
 
 
 @pytest.mark.asyncio
+async def test_proactive_waits_for_user_after_a_delivered_message(database_ready: None) -> None:
+    from app.modules.conversation.api.schemas import CreateMessageRequest
+    from app.modules.conversation.services.conversation_service import ConversationService
+    from app.shared.database.session import get_session_factory
+
+    scope = await _prepare("等待回复")
+    user_id, companion_id, conversation_id = (
+        uuid.UUID(scope[key]) for key in ("user_id", "companion_id", "conversation_id")
+    )
+    daytime = datetime.now(UTC).replace(hour=13)
+
+    async def run_proactive(now: datetime) -> tuple[uuid.UUID, _Adapter]:
+        turn_id = uuid.uuid4()
+        adapter = _Adapter([_share()], text="想你了。")
+        async with get_session_factory()() as session:
+            async with aclosing(DialogueTurnService(adapter=adapter).iter_proactive_turn(
+                session, user_id, companion_id, conversation_id, managed_decision_id=turn_id, now=now,
+            )) as stream:
+                async for _ in stream:
+                    pass
+        return turn_id, adapter
+
+    first, first_adapter = await run_proactive(daytime)
+    blocked, blocked_adapter = await run_proactive(daytime + timedelta(days=2))
+    assert first_adapter.calls.count("structured") == 1
+    assert blocked_adapter.calls == []
+    assert (await _decision_validation(blocked))["blocked"] == "unanswered_outreach"
+
+    async with get_session_factory()() as session:
+        await ConversationService().append_message(
+            session, user_id, companion_id, conversation_id,
+            CreateMessageRequest(sender_type=SenderType.USER, content="我回来啦"),
+        )
+    resumed, _ = await run_proactive(daytime + timedelta(days=2))
+    async with get_session_factory()() as session:
+        delivered = await DialogueService().list_recent_proactive_for_turn(
+            session, user_id, companion_id, conversation_id=conversation_id,
+        )
+    assert {row.id for row in delivered} == {first, resumed}
+
+
+@pytest.mark.asyncio
 async def test_proactive_sse_order_starts_before_reply(database_ready: None) -> None:
     from app.modules.dialogue.api.stream_schemas import MessageCompleted, TurnCompleted, TurnStarted
 

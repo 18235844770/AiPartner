@@ -49,16 +49,53 @@ def test_lifecycle_keeps_old_topic_dormant_and_allows_user_reopening():
     assert {row["summary"]: row["status"] for row in topics} == {"语音反馈": "dormant", "游泳安排": "active"}
 
 
-def test_outreach_state_counts_deliveries_independently_of_topic():
+def test_outreach_waits_for_user_without_a_timeout():
     from datetime import UTC, datetime, timedelta
     from app.modules.dialogue.domain.proactive import ProactiveMessage, unanswered_outreach_state
 
     now = datetime.now(UTC)
-    first, second = now - timedelta(hours=2), now - timedelta(hours=1)
-    assert unanswered_outreach_state([], [first], now).value == "followup_eligible"
-    assert unanswered_outreach_state([], [first, second], now).value == "suspended"
-    assert unanswered_outreach_state([], [first - timedelta(hours=9), second], now).value == "followup_eligible"
-    assert unanswered_outreach_state([ProactiveMessage("user", now)], [first, second], now).value == "idle"
+    first, second = now - timedelta(days=2), now - timedelta(hours=1)
+    assert unanswered_outreach_state([], []).value == "idle"
+    assert unanswered_outreach_state([], [first]).value == "awaiting_reply"
+    assert unanswered_outreach_state([ProactiveMessage("user", first)], [second]).value == "awaiting_reply"
+    assert unanswered_outreach_state([ProactiveMessage("user", now)], [first, second]).value == "idle"
+
+
+def test_user_topic_rejection_overrides_planned_continuation_and_reworded_outreach():
+    from datetime import UTC, datetime
+
+    from app.modules.dialogue.domain.proactive_topics import ProactiveTopicSelectionInput
+    from app.modules.dialogue.domain.quiet_policy import align_user_closing
+    from app.modules.dialogue.services.proactive_topic_selection import (
+        mentions_rejected_topic, rejected_topic_labels, shortlist_candidates,
+    )
+    from app.modules.dialogue.services.turn_service import _align_resolved_intent
+    from app.modules.memory.domain.topic_lifecycle import transition_topics
+
+    rejection = "以后也不要在提起了"
+    planned = user_fallback()
+    executed, _ = align_user_closing(planned, rejection)
+    resolved, _ = _align_resolved_intent(planned, executed)
+    assert resolved.primary_action.value == "close"
+    assert resolved.topic.transition.value == "close"
+    assert resolved.topic.rejected
+    assert resolved.resolved_intent.content_focus == "到此为止，不复述旧话题，不追问"
+
+    now = datetime.now(UTC)
+    states = transition_topics([], "长期方向", None, "close", now, user_spoke=True, rejected=True)
+    inp = ProactiveTopicSelectionInput(
+        now=now, mbti_type="INTJ",
+        recent_messages=[{"sender_type": "user", "content": rejection}],
+        working_memory={
+            "topic_states": states,
+            "open_threads": [{"title": "长期方向最小验证点", "status": "open"}],
+        },
+    )
+    assert states[0]["status"] == "rejected"
+    assert all(c.topic != "长期方向最小验证点" for c in shortlist_candidates(inp))
+    labels = rejected_topic_labels(inp)
+    assert mentions_rejected_topic("我觉得长期方向不必提前定下来。", labels)
+    assert not mentions_rejected_topic("想你了。", labels)
 
 
 def test_shortlist_is_bounded_and_deduplicated():

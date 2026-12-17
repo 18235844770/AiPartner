@@ -74,6 +74,8 @@ from app.modules.dialogue.services.proactive_topic_reconcile import (
 )
 from app.modules.dialogue.services.proactive_topic_selection import (
     build_proactive_context_mode,
+    mentions_rejected_topic,
+    rejected_topic_labels,
     shortlist_candidates,
     select_proactive_topic,
 )
@@ -584,10 +586,14 @@ class DialogueTurnService:
         *,
         suggestion: ModelDecisionSuggestion | None = None,
         public_turn_id: uuid.UUID | None = None,
+        rejected_topics: tuple[str, ...] = (),
     ) -> AsyncGenerator[TurnStreamEvent, None]:
         loop = asyncio.get_running_loop()
         async with aclosing(bubbles):
             async for bubble in bubbles:
+                if rejected_topics and mentions_rejected_topic(bubble, rejected_topics):
+                    delivery.blocked_reason = "rejected_topic"
+                    break
                 if delivery.last_sent_at is None:
                     message_id = delivery.first_message_id
                 else:
@@ -596,14 +602,21 @@ class DialogueTurnService:
                         await asyncio.sleep(remaining)
                     message_id = uuid.uuid4()
                 options = {"public_turn_id": public_turn_id} if public_turn_id is not None else {}
+                if delivery.expected_sequence is not None:
+                    options["expected_sequence"] = delivery.expected_sequence
                 if suggestion is not None and suggestion.resolved_intent is not None:
                     tone = suggestion.resolved_intent.utterance_tone
                     if tone == UtteranceTone.NEUTRAL and proactive_question_count(bubble):
                         tone = UtteranceTone.CURIOUS
                     options["utterance_tone"] = tone
-                await self._dialogue.record_sent_message(
+                sent = await self._dialogue.record_sent_message(
                     session, user_id, companion_id, turn_id, message_id=message_id, content=bubble, **options,
                 )
+                if not sent:
+                    delivery.blocked_reason = "conversation_advanced"
+                    break
+                if delivery.expected_sequence is not None:
+                    delivery.expected_sequence += 1
                 delivery.last_sent_at = loop.time()
                 for event in sequence.message_events(turn_id, message_id, bubble):
                     yield event
@@ -911,6 +924,7 @@ class DialogueTurnService:
                 now=now,
                 **context_options,
             )
+            delivery.expected_sequence = timeline_messages[-1].sequence_number + 1 if timeline_messages else 1
             proactive_bundle = await self._prepare_proactive_topics(
                 session,
                 user_id,
@@ -921,10 +935,7 @@ class DialogueTurnService:
             )
             context = proactive_bundle.context
             outreach_state = proactive_bundle.outreach_state
-            if outreach_state in {
-                UnansweredOutreachState.AWAITING_REPLY, UnansweredOutreachState.FOLLOWUP_SENT,
-                UnansweredOutreachState.SUSPENDED,
-            }:
+            if outreach_state == UnansweredOutreachState.AWAITING_REPLY:
                 decision = await self._save(
                     session, user_id, companion_id, TriggerType.PROACTIVE, conversation_id, None,
                     blocked_proactive(), DialogueAction.QUIET, False,
@@ -1029,6 +1040,7 @@ class DialogueTurnService:
                 async with aclosing(self._deliver_reply(
                     session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
                     suggestion=suggestion,
+                    rejected_topics=rejected_topic_labels(proactive_bundle.selection_input),
                 )) as events:
                     async for event in events:
                         yield event
@@ -1037,7 +1049,9 @@ class DialogueTurnService:
                     raise
                 unsent_reason = "realization_failed"
             if delivery.last_sent_at is None:
-                await self._dialogue.suppress_unsent(session, user_id, companion_id, decision.id, unsent_reason)
+                await self._dialogue.suppress_unsent(
+                    session, user_id, companion_id, decision.id, delivery.blocked_reason or unsent_reason,
+                )
                 settled = True
                 yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
                 return
@@ -1143,11 +1157,6 @@ class DialogueTurnService:
                 timeline_messages = await self._conversations.list_turn_context(
                     session, user_id, companion_id, conversation_id, through_user_sequence,
                 )
-            if turn_kind == "proactive":
-                timeline_messages = [
-                    item for item in timeline_messages
-                    if item.status in {MessageStatus.RECORDED.value, MessageStatus.COMPLETED.value}
-                ]
             recent = [
                 {
                     "sender_type": item.sender_type,
@@ -1155,6 +1164,8 @@ class DialogueTurnService:
                     "created_at": item.created_at.isoformat(),
                 }
                 for item in timeline_messages
+                if turn_kind != "proactive"
+                or item.status in {MessageStatus.RECORDED.value, MessageStatus.COMPLETED.value}
             ]
         current = (current_message or "").strip()
         immediate = [{"content": current, "source": "current_message"}] if current else []
@@ -1271,6 +1282,7 @@ class DialogueTurnService:
             ProactiveMessage(sender_type=item.sender_type, created_at=item.created_at)
             for item in timeline_messages
             if item.sender_type in {SenderType.USER.value, SenderType.COMPANION.value}
+            and item.status in {MessageStatus.RECORDED.value, MessageStatus.COMPLETED.value}
         ]
         closeness = 0.0
         if context.relationship_detail:
@@ -1302,10 +1314,15 @@ class DialogueTurnService:
             interaction_energy=context.interaction_energy,
             temporal_spontaneous_boost=spontaneous_boost,
         )
-        outreach_state = unanswered_outreach_state(proactive_history, [row.created_at for row in rows], now)
-        candidates = shortlist_candidates(
-            selection_input, followup=outreach_state == UnansweredOutreachState.FOLLOWUP_ELIGIBLE,
+        message_times = {item.id: item.created_at for item in timeline_messages}
+        delivery_times = [message_times.get(row.result_message_id, row.created_at) for row in rows]
+        delivery_times.extend(
+            item.created_at for item in timeline_messages
+            if item.sender_type == SenderType.COMPANION.value and item.status == MessageStatus.COMPLETED.value
+            and (item.metadata_ or {}).get("is_proactive") is True
         )
+        outreach_state = unanswered_outreach_state(proactive_history, delivery_times)
+        candidates = shortlist_candidates(selection_input)
         selection: ProactiveTopicSelectionResult = select_proactive_topic(selection_input, candidates)
         mode = build_proactive_context_mode(selection_input)
         decision_working = working_memory_for_decision(
@@ -1552,6 +1569,8 @@ _MIN_MESSAGE_GAP_SECONDS = 0.65
 class _ReplyDelivery:
     first_message_id: uuid.UUID
     last_sent_at: float | None = None
+    blocked_reason: str | None = None
+    expected_sequence: int | None = None
 
 
 class _PartialRealization(Exception):
@@ -1570,6 +1589,18 @@ def _align_resolved_intent(
     resolved_topic_label: str | None = None,
 ) -> tuple[ModelDecisionSuggestion, dict[str, object]]:
     intent = planned.resolved_intent
+    if executed.topic.rejected and executed.topic.transition == TopicTransition.CLOSE and executed.should_send:
+        resolved = ResolvedIntent(
+            communicative_goal="简短回应用户结束当前话题的请求",
+            selected_motivation="尊重用户停止当前话题的要求",
+            content_focus="到此为止，不复述旧话题，不追问",
+        )
+        return executed.model_copy(update={
+            "resolved_intent": resolved,
+            "memory_references": [],
+            "emotional_motivation": None,
+            "relationship_motivation": None,
+        }), {"intent_consistency": "reconciled_topic_rejection"}
     if intent is None:
         return executed, {"intent_consistency": "legacy"}
     if not executed.should_send or executed.primary_action == DialogueAction.QUIET:

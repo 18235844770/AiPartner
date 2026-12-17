@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     deepseek_max_retries: int = Field(default=1, ge=0)
     deepseek_vision_model: str = Field(default="deepseek-flash", min_length=1, max_length=128)
     chatanywhere_api_key: SecretStr = SecretStr("")
+    chatanywhere_model: str = Field(default="", max_length=128)
     chatanywhere_decision_model: str = Field(default="", max_length=128)
     embedding_model_name: str = Field(default=LOCAL_EMBEDDING_MODEL, min_length=1, max_length=64)
     audio_worker_url: str = Field(default="http://127.0.0.1:8100", min_length=1)

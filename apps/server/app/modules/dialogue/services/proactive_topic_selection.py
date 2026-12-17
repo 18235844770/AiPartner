@@ -22,16 +22,18 @@ from app.modules.dialogue.domain.persona_topic_affinity import (
     preferred_greeting_action,
     resolve_persona_interests,
 )
-from app.modules.dialogue.domain.speech_turn import current_user_text, is_user_closing, proactive_question_count
+from app.modules.dialogue.domain.speech_turn import (
+    current_user_text, is_user_closing, proactive_question_count, rejects_current_topic,
+)
 from app.modules.memory.domain.retrieval import topic_related
-from app.modules.memory.domain.topic_lifecycle import same_topic
+from app.modules.memory.domain.topic_lifecycle import same_topic, semantic_key
 
 _STALE_EPISODE = timedelta(hours=6)
 _RECENT_USER = timedelta(hours=3)
 _REPEAT_LOOKBACK = timedelta(hours=48)
 _TENDER_EMOTIONS = frozenset({"tender", "warm", "soft", "missing", "lonely", "依恋", "想念"})
 
-_CLOSING_PHRASES = ("就聊到这", "这个话题到此为止", "不聊这个了", "先不聊了", "下次再聊")
+_CLOSING_PHRASES = ("就聊到这", "先不聊了", "下次再聊")
 _CLOSING_TOPIC_MARKERS = frozenset({"道别", "晚安", "收束", "结束对话"})
 
 
@@ -77,25 +79,16 @@ def generate_topic_candidates(inp: ProactiveTopicSelectionInput) -> list[Proacti
     return stamped
 
 
-def shortlist_candidates(
-    inp: ProactiveTopicSelectionInput, *, followup: bool = False,
-) -> list[ProactiveTopicCandidate]:
+def shortlist_candidates(inp: ProactiveTopicSelectionInput) -> list[ProactiveTopicCandidate]:
     followup_blocked = proactive_followup_block(inp) is not None
     previous_rejected, _ = _closing_state(inp, _aware(inp.now))
     lifecycle = (inp.working_memory or {}).get("topic_states") or []
+    rejected = rejected_topic_labels(inp)
     ranked: list[tuple[float, ProactiveTopicCandidate]] = []
     for item in generate_topic_candidates(inp):
         if not _candidate_allowed(item, inp, followup_blocked, previous_rejected):
             continue
-        if followup and any(
-            same_topic(item.topic or "", str(log.get("topic_label") or ""))
-            for log in inp.recent_proactive_outreach[:2]
-        ):
-            continue
-        if followup and item.source in {
-            ProactiveTopicSource.PREVIOUS_CONTEXT, ProactiveTopicSource.MEMORY_RECALL,
-            ProactiveTopicSource.ATTENTION_TOPICS,
-        }:
+        if mentions_rejected_topic(item.topic or "", rejected):
             continue
         status = next((
             row.get("status") for row in reversed(lifecycle)
@@ -642,7 +635,30 @@ def _last_user_age(inp: ProactiveTopicSelectionInput, now: datetime) -> timedelt
 
 def _last_user_closing(inp: ProactiveTopicSelectionInput) -> bool:
     text = _last_user_content(inp)
-    return bool(text and (is_user_closing(text) or any(phrase in text for phrase in _CLOSING_PHRASES)))
+    return bool(text and (
+        is_user_closing(text) or rejects_current_topic(text) or any(phrase in text for phrase in _CLOSING_PHRASES)
+    ))
+
+
+def rejected_topic_labels(inp: ProactiveTopicSelectionInput) -> tuple[str, ...]:
+    working = inp.working_memory or {}
+    labels = [
+        row["summary"] for row in working.get("topic_states") or []
+        if isinstance(row, dict) and row.get("status") == "rejected" and isinstance(row.get("summary"), str)
+    ]
+    current = working.get("current_topic")
+    if isinstance(current, str) and rejects_current_topic(_last_user_content(inp)):
+        labels.append(current)
+    return tuple(dict.fromkeys(labels))
+
+
+def mentions_rejected_topic(text: str, labels: tuple[str, ...]) -> bool:
+    content = semantic_key(text)
+    for label in labels:
+        key = semantic_key(label)
+        if same_topic(label, text) or (len(key) >= 4 and key in content):
+            return True
+    return False
 
 
 def _freshness_from_age(age: timedelta | None) -> float:

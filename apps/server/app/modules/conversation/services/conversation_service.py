@@ -295,11 +295,17 @@ class ConversationService:
         user_id: uuid.UUID,
         companion_id: uuid.UUID,
         conversation_id: uuid.UUID,
+        *,
+        for_update: bool = False,
     ) -> Conversation:
         if session.in_transaction():
-            return await self._require_conversation(session, user_id, companion_id, conversation_id)
+            return await self._require_conversation(
+                session, user_id, companion_id, conversation_id, for_update=for_update,
+            )
         async with session.begin():
-            return await self._require_conversation(session, user_id, companion_id, conversation_id)
+            return await self._require_conversation(
+                session, user_id, companion_id, conversation_id, for_update=for_update,
+            )
 
     async def get_owned_message(
         self,

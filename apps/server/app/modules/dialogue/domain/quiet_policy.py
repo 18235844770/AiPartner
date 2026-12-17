@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
-from app.modules.dialogue.domain.speech_turn import is_bare_acknowledgement, is_social_signal, is_user_closing
+from app.modules.dialogue.domain.speech_turn import (
+    is_bare_acknowledgement, is_social_signal, is_user_closing, rejects_current_topic,
+)
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion
 
 # 同会话连续 Quiet 达到该次数后，下一轮用户消息禁止再 Quiet（除非用户明确要求沉默）。
@@ -185,7 +187,17 @@ def align_user_closing(
     user_message: str | None,
 ) -> tuple[ModelDecisionSuggestion, dict[str, object]]:
     """用户在结束对话时，主行为用 close。反应和回应不拿来标收束。"""
-    if not user_message or not is_user_closing(user_message):
+    if not user_message:
+        return suggestion, {}
+    if rejects_current_topic(user_message):
+        return suggestion.model_copy(update={
+            "primary_action": DialogueAction.CLOSE if suggestion.should_send else DialogueAction.QUIET,
+            "secondary_actions": [],
+            "topic": suggestion.topic.model_copy(update={
+                "topic_id": None, "transition": TopicTransition.CLOSE, "rejected": True,
+            }),
+        }), {"action_alignment": "user_rejected_topic"}
+    if not is_user_closing(user_message):
         return suggestion, {}
     if suggestion.primary_action in {DialogueAction.QUIET, DialogueAction.CLOSE}:
         return suggestion, {"action_alignment": suggestion.primary_action.value}

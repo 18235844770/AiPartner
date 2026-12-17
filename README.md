@@ -86,6 +86,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 本地启用 ChatAnywhere 时，在 `apps/server/.env.local` 设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_DECISION_MODEL`，然后在 `apps/server` 执行 `uv run alembic upgrade head` 和 `uv run python scripts/init_model_configs.py --activate-decision`。激活会创建一个新的默认决策版本，保留历史版本供回滚。正在运行的 API 和 Worker 要重新启动才能读取本地密钥。
 
+要切换决策、回复、记忆和识图，在同一个文件设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_MODEL=gpt-4o-mini`，再执行 `uv run python scripts/init_model_configs.py --activate-chatanywhere`。命令先发送一条合成 JSON 验证请求，成功后一次切换三个文本模型的默认版本，供 API 和 Worker 重启后使用。识图读取 `CHATANYWHERE_MODEL`，模型需要支持图片输入。保留的 `CHATANYWHERE_DECISION_MODEL` 可单独覆盖决策模型。
+
 在 `apps/server` 运行 `uv run python scripts/decision_model_ab.py --conversation-model smoke-expression`，可以离线检查成对回放和连续对话流程。场景使用合成对话，报告里的定性标准需要人工核对。
 
 实测时传入 `--live --baseline` 和 `--candidate` 的实际模型 ID，并通过 `DECISION_EVAL_DEEPSEEK_API_KEY` 提供基线凭据。跨供应商测试还需指定 `--candidate-endpoint` 和 `DECISION_EVAL_CANDIDATE_API_KEY`。如需连续回放，用 `--conversation-model` 为两组指定同一个表达模型。

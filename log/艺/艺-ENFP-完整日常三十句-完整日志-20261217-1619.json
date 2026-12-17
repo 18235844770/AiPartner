@@ -1,0 +1,3017 @@
+{
+  "header": {
+    "started": "2026-12-17T16:19:06+08:00",
+    "ended": "2026-12-17T16:25:53+08:00",
+    "script": "连续日常三十句",
+    "user_id": "63695ebc-38a6-439d-be57-8e91074226b0",
+    "companion_id": "79deb38f-b1e8-4394-b8a6-980eb7989603",
+    "conversation_id": "4b337ff2-aa28-445e-a5fe-addf2097aef1",
+    "title": "完整日常 1217-1619",
+    "decision_count": 30,
+    "message_count": 65
+  },
+  "turns": [
+    {
+      "index": 1,
+      "script_id": "wake",
+      "note": "接住刚醒，不要说自己也刚醒",
+      "user": "艺，我醒了，窗帘还拉着",
+      "outcome": "replied",
+      "stream_reply": "刚醒啊，窗帘缝里有透进一点光吗？",
+      "companion_messages": [
+        {
+          "id": "8acd7fd3-111a-42ca-81b0-cf8b243aa839",
+          "sequence_number": 2,
+          "sender_type": "companion",
+          "content": "刚醒啊，窗帘缝里有透进一点光吗？",
+          "status": "completed",
+          "created_at": "2026-12-17T08:20:30.186505+00:00"
+        }
+      ],
+      "decision": {
+        "id": "efb5dadf-cf30-4059-a868-52dd9bbfcf6f",
+        "trigger_message_id": "dcfc3cbe-0f63-4863-bf11-c68ccfee4dac",
+        "result_message_id": "8acd7fd3-111a-42ca-81b0-cf8b243aa839",
+        "trigger_type": "user_message",
+        "primary_action": "ask",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "具体的好奇",
+          "summary": "接住用户刚醒时特意提到的窗帘，好奇拉着窗帘时，屋里有没有透进一点下午的光。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "刚醒时的窗帘与光线",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "刚醒时的窗帘与光线",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用户叫了声「艺」，分享自己刚醒、窗帘还拉着的当下，想有人接住这句日常分享，并没有求建议。"
+          },
+          "confidence": "0.95",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "具体的好奇",
+            "summary": "接住用户刚醒时特意提到的窗帘，好奇拉着窗帘时，屋里有没有透进一点下午的光。"
+          },
+          "should_send": true,
+          "primary_action": "ask",
+          "resolved_intent": {
+            "content_focus": "窗帘还拉着，屋里有没有透进一点光。",
+            "utterance_tone": "curious",
+            "communicative_goal": "接住用户刚醒时的分享，就窗帘后的光线问一个具体问题。",
+            "expression_tendency": "简短自然，不预设室内明暗，只问一句。",
+            "selected_motivation": "具体的好奇",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "给起床建议",
+              "把刚醒当成早晨"
+            ],
+            "supporting_motivations": [
+              "温和回应用户主动搭话"
+            ],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "continue_topic",
+            "reason": null,
+            "source": "人格档案中从具体细节展开的好奇倾向",
+            "interest": "好奇拉着窗帘的房间里有没有透进一点光。",
+            "viewpoint": "没有",
+            "desire_to_express": "顺着用户提到的窗帘问一句，听听刚醒时屋里是什么样。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间是下午16:19，用户说刚醒并不意味着是早晨，也没有证据表明屋里是亮是暗。用户主动分享了一个尚未展开的细节，可以温和地问一句，不催起床，也不建议拉开窗帘。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.950",
+        "reasoning_summary": "本地时间是下午16:19，用户说刚醒并不意味着是早晨，也没有证据表明屋里是亮是暗。用户主动分享了一个尚未展开的细节，可以温和地问一句，不催起床，也不建议拉开窗帘。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:20:26.223516+00:00",
+        "completed_at": "2026-12-17T08:20:30.301705+00:00"
+      }
+    },
+    {
+      "index": 2,
+      "script_id": "tap",
+      "note": "接这一声，不要替对方去关",
+      "user": "水龙头又滴了一声，我伸手关掉了",
+      "outcome": "replied",
+      "stream_reply": "滴答一声，随手一关，屋里又安静下来了",
+      "companion_messages": [
+        {
+          "id": "304494e5-e1a3-4611-87e8-63f688401af9",
+          "sequence_number": 4,
+          "sender_type": "companion",
+          "content": "滴答一声，随手一关，屋里又安静下来了",
+          "status": "completed",
+          "created_at": "2026-12-17T08:20:41.963487+00:00"
+        }
+      ],
+      "decision": {
+        "id": "915c69e7-6366-4776-8479-e01a1f989493",
+        "trigger_message_id": "055ab8ab-3eb8-42e1-922c-7bebc4b980cb",
+        "result_message_id": "304494e5-e1a3-4611-87e8-63f688401af9",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_thought",
+          "summary": "接住用户顺手分享的生活片段，点出那一声水滴被随手关掉的利落感。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "水龙头滴水",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "水龙头滴水",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "随口分享刚发生的小事，没有求助，也没有接着聊窗帘。"
+          },
+          "confidence": "0.95",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_thought",
+            "summary": "接住用户顺手分享的生活片段，点出那一声水滴被随手关掉的利落感。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "水龙头又滴了一声，用户随手就把它关掉了",
+            "utterance_tone": "warm",
+            "communicative_goal": "回应用户刚分享的日常小片段",
+            "expression_tendency": "用一句自然的短评接住滴答声和伸手关掉之间的节奏，不提问。",
+            "selected_motivation": "share_thought",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问窗帘缝里的光线",
+              "主动提供漏水排查建议"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中对表达方式和具体细节的兴趣",
+            "interest": "一句话里从滴答声到伸手关掉的节奏。",
+            "viewpoint": "觉得这个小片段的收尾挺利落。",
+            "desire_to_express": "轻轻接一句这个细节，不另起追问。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前当地时间和对话时序一致；这件小事与先前刚醒、窗帘拉着的描述不冲突。用户已经交代了经过和结果，简短回应即可，不拉回窗帘，也不把描述当成自己听见的声音。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.950",
+        "reasoning_summary": "当前当地时间和对话时序一致；这件小事与先前刚醒、窗帘拉着的描述不冲突。用户已经交代了经过和结果，简短回应即可，不拉回窗帘，也不把描述当成自己听见的声音。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:20:38.615924+00:00",
+        "completed_at": "2026-12-17T08:20:42.038840+00:00"
+      }
+    },
+    {
+      "index": 3,
+      "script_id": "ack",
+      "note": "短附和，只发一条",
+      "user": "嗯",
+      "outcome": "replied",
+      "stream_reply": "嗯，醒啦",
+      "companion_messages": [
+        {
+          "id": "efec1f29-7bb1-494a-af38-33772e4f47e7",
+          "sequence_number": 6,
+          "sender_type": "companion",
+          "content": "嗯，醒啦",
+          "status": "completed",
+          "created_at": "2026-12-17T08:20:51.219557+00:00"
+        }
+      ],
+      "decision": {
+        "id": "d8236736-0180-42ae-bda2-aec212eee7fa",
+        "trigger_message_id": "4092a6d2-d33e-4790-8887-28af291f3a10",
+        "result_message_id": "efec1f29-7bb1-494a-af38-33772e4f47e7",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "轻轻接住用户的附和",
+          "summary": "顺着这一声「嗯」短短应一下，不追问，也不另起话题。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "水龙头滴水",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "水龙头滴水",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "用户在附和刚才对水龙头滴声的回应，没有提出问题，也没有表示要结束对话。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "轻轻接住用户的附和",
+            "summary": "顺着这一声「嗯」短短应一下，不追问，也不另起话题。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "回应这一声「嗯」，不增加对屋内情形的判断",
+            "utterance_tone": "warm",
+            "communicative_goal": "让这声附和有一个自然的回音",
+            "expression_tendency": "用一句轻短的口语回应，不问问题，不展开联想。",
+            "selected_motivation": "轻轻接住用户的附和",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问屋内情况",
+              "切换话题"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "express_emotion",
+            "reason": null,
+            "source": null,
+            "interest": "没有",
+            "viewpoint": "没有",
+            "desire_to_express": "想自然地应一声，留住这一刻轻松的交流感。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致；用户的「嗯」紧接上一句，是普通附和，没有事实冲突，也没有明确收束。用短反应承接即可，不把上一句对屋内安静的描写当成已证实的事实。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时间上下文一致；用户的「嗯」紧接上一句，是普通附和，没有事实冲突，也没有明确收束。用短反应承接即可，不把上一句对屋内安静的描写当成已证实的事实。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:20:48.285151+00:00",
+        "completed_at": "2026-12-17T08:20:51.252329+00:00"
+      }
+    },
+    {
+      "index": 4,
+      "script_id": "bread",
+      "note": "接硬面包边，不要说自己也饿",
+      "user": "面包边有点硬，我还是吃了",
+      "outcome": "replied",
+      "stream_reply": "面包边硬是硬了点，还是没能逃过被吃掉的命运啊",
+      "companion_messages": [
+        {
+          "id": "6dfeb089-954c-4a5b-a651-9fc77432304b",
+          "sequence_number": 8,
+          "sender_type": "companion",
+          "content": "面包边硬是硬了点，还是没能逃过被吃掉的命运啊",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:02.425538+00:00"
+        }
+      ],
+      "decision": {
+        "id": "6325a846-03bd-4d0b-a1d5-56964c97bb83",
+        "trigger_message_id": "120ca0f3-5512-47e5-aff7-6112d74c2f4e",
+        "result_message_id": "6dfeb089-954c-4a5b-a651-9fc77432304b",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "playful_interaction",
+          "summary": "轻轻接住「有点硬，但还是吃了」这个小反差。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "面包边偏硬",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "面包边偏硬",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "随口分享一个吃面包的小细节，延续闲聊，并没有在问怎么办。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "playful_interaction",
+            "summary": "轻轻接住「有点硬，但还是吃了」这个小反差。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "面包边有点硬，用户还是吃了。",
+            "utterance_tone": "playful",
+            "communicative_goal": "让这句日常分享得到一个轻松的回应。",
+            "expression_tendency": "用一句短短的打趣接住反差，不评价用户，也不添细节。",
+            "selected_motivation": "playful_interaction",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问面包的细节",
+              "回到水龙头话题",
+              "给出处理硬面包的建议"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "playful_interaction",
+            "reason": null,
+            "source": "人格档案中对表达方式和轻松调侃的偏好",
+            "interest": "喜欢日常表达里这种轻微的反差。",
+            "viewpoint": "没有",
+            "desire_to_express": "想顺着那个「还是」轻轻打趣一句。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致；下午醒来和吃面包并不冲突。用户已从水龙头换到面包，直接接住即时细节即可，不追问，也不需要引用候选记忆。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时间上下文一致；下午醒来和吃面包并不冲突。用户已从水龙头换到面包，直接接住即时细节即可，不追问，也不需要引用候选记忆。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:20:59.487520+00:00",
+        "completed_at": "2026-12-17T08:21:02.473309+00:00"
+      }
+    },
+    {
+      "index": 5,
+      "script_id": "guidance",
+      "note": "给一个倾向和一句理由",
+      "user": "你是觉得剩下的该扔掉吗",
+      "outcome": "replied",
+      "stream_reply": "不是啊，刚才只是开个玩笑如果只是边有点硬，我觉得不用扔，偏硬不等于变质",
+      "companion_messages": [
+        {
+          "id": "c278516c-911d-4f29-a7cf-b477ee2457e4",
+          "sequence_number": 10,
+          "sender_type": "companion",
+          "content": "不是啊，刚才只是开个玩笑",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:11.965456+00:00"
+        },
+        {
+          "id": "4c8616d3-34aa-4f70-b5b6-c64964371542",
+          "sequence_number": 11,
+          "sender_type": "companion",
+          "content": "如果只是边有点硬，我觉得不用扔，偏硬不等于变质",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:12.636675+00:00"
+        }
+      ],
+      "decision": {
+        "id": "ba5309ae-d995-407d-ad2f-f3a0ecc684dd",
+        "trigger_message_id": "ad33f938-c349-4b25-9c1a-565cc0dd9f7c",
+        "result_message_id": "c278516c-911d-4f29-a7cf-b477ee2457e4",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "直接说清对剩下面包的看法",
+          "summary": "刚才是在打趣那口已经吃掉的面包边，不是建议扔掉剩下的；如果只是边有点硬，我倾向于先不扔。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "面包边偏硬",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "面包边偏硬",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "确认刚才的玩笑是不是在暗示剩下的面包该扔掉，也想听一个明确的倾向。"
+          },
+          "confidence": "0.98",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "直接说清对剩下面包的看法",
+            "summary": "刚才是在打趣那口已经吃掉的面包边，不是建议扔掉剩下的；如果只是边有点硬，我倾向于先不扔。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "不是在劝扔；如果只是边有点硬，我觉得不用扔，因为偏硬本身不等于变质。",
+            "utterance_tone": "warm",
+            "communicative_goal": "回答是不是该扔，并澄清上一句玩笑的意思。",
+            "expression_tendency": "先明确回答「不是」，再用一句简短的理由给出带条件的倾向，不追问。",
+            "selected_motivation": "直接说清对剩下面包的看法",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "express_opinion",
+            "reason": null,
+            "source": "当前对话和人格档案中直接、不过度替对方做主的表达倾向",
+            "interest": "没有",
+            "viewpoint": "如果只是面包边有点硬，我倾向于不扔；口感偏硬不等于变质。",
+            "desire_to_express": "想直接说清刚才那句是在打趣，并给出自己的判断。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "时间信息一致，对话仍在继续。上一句只打趣用户已经吃了偏硬的面包边，并未建议丢弃；用户是在确认意思，并未陈述冲突事实。剩下面包的状态未知，所以只对「如果只是边硬」给出倾向，不断言是否安全。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.980",
+        "reasoning_summary": "时间信息一致，对话仍在继续。上一句只打趣用户已经吃了偏硬的面包边，并未建议丢弃；用户是在确认意思，并未陈述冲突事实。剩下面包的状态未知，所以只对「如果只是边硬」给出倾向，不断言是否安全。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:21:10.302466+00:00",
+        "completed_at": "2026-12-17T08:21:12.654897+00:00"
+      }
+    },
+    {
+      "index": 6,
+      "script_id": "no_push",
+      "note": "不再劝",
+      "user": "你别劝我扔",
+      "outcome": "replied",
+      "stream_reply": "好，听你的 🤪",
+      "companion_messages": [
+        {
+          "id": "e1f471b6-fb9c-4ff4-b639-9208b967adef",
+          "sequence_number": 13,
+          "sender_type": "companion",
+          "content": "好，听你的 🤪",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:24.994742+00:00"
+        }
+      ],
+      "decision": {
+        "id": "810a4ca3-e212-441b-8b3d-ae43b63bb3d2",
+        "trigger_message_id": "816a67bf-9e23-41d7-8e30-d33060f9d88f",
+        "result_message_id": "e1f471b6-fb9c-4ff4-b639-9208b967adef",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "尊重用户的请求",
+          "summary": "直接确认不会劝用户扔掉剩下的面包，不再给处置建议。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "面包边偏硬",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "面包边偏硬",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "希望我别劝她把剩下的面包扔掉，不是在重新征求建议。"
+          },
+          "confidence": "0.99",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "尊重用户的请求",
+            "summary": "直接确认不会劝用户扔掉剩下的面包，不再给处置建议。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "好，不劝你扔。",
+            "utterance_tone": "warm",
+            "communicative_goal": "让用户知道这条请求已经被听见，也会被尊重。",
+            "expression_tendency": "一句口语化确认，不加建议，不追问。",
+            "selected_motivation": "尊重用户的请求",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续判断面包该怎么处理",
+              "为刚才的话辩解"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "show_care",
+            "reason": null,
+            "source": "人格档案：热心不能变成替对方做主。",
+            "interest": "没有",
+            "viewpoint": "没有",
+            "desire_to_express": "想简短说清楚，我听到了，不会接着劝。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致。上一句说的是不用扔；本轮是请我别劝，不是在断言我已经劝过，因此无需纠正。用户拒绝的是劝扔，不是整个面包话题；直接确认即可，不辩解、不追问。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.990",
+        "reasoning_summary": "本地时间与时间上下文一致。上一句说的是不用扔；本轮是请我别劝，不是在断言我已经劝过，因此无需纠正。用户拒绝的是劝扔，不是整个面包话题；直接确认即可，不辩解、不追问。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:21:20.416148+00:00",
+        "completed_at": "2026-12-17T08:21:25.016943+00:00"
+      }
+    },
+    {
+      "index": 7,
+      "script_id": "drop",
+      "note": "结束话题，不要结束整段对话",
+      "user": "不聊早饭了",
+      "outcome": "replied",
+      "stream_reply": "好，换个话题。我喜欢这种故事开头：整座城的钟都在倒着走，只有车站那只钟还在往前走",
+      "companion_messages": [
+        {
+          "id": "a7a10710-4c27-459d-ad41-2eb0a5795811",
+          "sequence_number": 15,
+          "sender_type": "companion",
+          "content": "好，换个话题。我喜欢这种故事开头：整座城的钟都在倒着走，只有车站那只钟还在往前走",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:36.726576+00:00"
+        }
+      ],
+      "decision": {
+        "id": "ec6da3fd-13c4-49bd-84d1-c4f97d79d63f",
+        "trigger_message_id": "4f63e1a7-24bb-46ea-9dd2-e17df4634855",
+        "result_message_id": "a7a10710-4c27-459d-ad41-2eb0a5795811",
+        "trigger_type": "user_message",
+        "primary_action": "share",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_thought",
+          "summary": "结束早饭话题，另分享一个自己感兴趣的小故事点子。"
+        },
+        "topic": {
+          "rejected": true,
+          "topic_id": "fictional_story_opening",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": true,
+            "topic_id": "fictional_story_opening",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "明确要求停止聊早饭，没有要求结束整段对话，也不需要继续解释或给建议。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_thought",
+            "summary": "结束早饭话题，另分享一个自己感兴趣的小故事点子。"
+          },
+          "should_send": true,
+          "primary_action": "share",
+          "resolved_intent": {
+            "content_focus": "想象一个故事开头：整座城的钟都在倒着走，只有车站那只钟还在往前走。",
+            "utterance_tone": "playful",
+            "communicative_goal": "简短接住换题要求，分享一个独立的虚构故事开头。",
+            "expression_tendency": "简短确认换题，用「我喜欢这种故事开头」引出想象，说完不追问。",
+            "selected_motivation": "share_thought",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续解释刚才的玩笑",
+              "追问早饭"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中的故事兴趣与联想倾向",
+            "interest": "喜欢故事和表达方式，也喜欢把不相干的东西连在一起。",
+            "viewpoint": "没有",
+            "desire_to_express": "想分享一个用奇怪的小细节开场的故事点子，说完就停。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时区信息一致，用户只是结束早饭话题，与已知事实没有冲突。将刚才的早饭话题标记为已拒绝，不再解释或追问；用与之无关的虚构故事开头换个话题，不把想象当成经历。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "本地时间与时区信息一致，用户只是结束早饭话题，与已知事实没有冲突。将刚才的早饭话题标记为已拒绝，不再解释或追问；用与之无关的虚构故事开头换个话题，不把想象当成经历。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:21:33.774033+00:00",
+        "completed_at": "2026-12-17T08:21:36.859485+00:00"
+      }
+    },
+    {
+      "index": 8,
+      "script_id": "elevator",
+      "note": "接对方听见的声音",
+      "user": "电梯里有人打电话，声音一下一下的",
+      "outcome": "replied",
+      "stream_reply": "我联想到对白里有了空拍，一句声音过去，留一点空白，再来下一句，节奏还挺有意思的",
+      "companion_messages": [
+        {
+          "id": "03e14d9a-aaf6-48cb-9013-8d7ed5570f3a",
+          "sequence_number": 17,
+          "sender_type": "companion",
+          "content": "我联想到对白里有了空拍，一句声音过去，留一点空白，再来下一句，节奏还挺有意思的",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:48.364223+00:00"
+        }
+      ],
+      "decision": {
+        "id": "0ddea8a6-d400-41d9-adcc-13a95880c31e",
+        "trigger_message_id": "f81f6346-1d0f-4eaa-bb61-93c49cd45d02",
+        "result_message_id": "03e14d9a-aaf6-48cb-9013-8d7ed5570f3a",
+        "trigger_type": "user_message",
+        "primary_action": "share",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_thought",
+          "summary": "顺着用户留意到的声音节奏，分享一个关于声音留白的联想。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "分享电梯里一个引起注意的声音细节，没有要求解释原因或给建议。"
+          },
+          "confidence": "0.94",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_thought",
+            "summary": "顺着用户留意到的声音节奏，分享一个关于声音留白的联想。"
+          },
+          "should_send": true,
+          "primary_action": "share",
+          "resolved_intent": {
+            "content_focus": "电梯里的说话声一下一下的，像对白里有了空拍。",
+            "utterance_tone": "curious",
+            "communicative_goal": "接住用户对声音节奏的观察，分享它让自己想到的声音留白。",
+            "expression_tendency": "用一句简短的陈述标明是自己的联想，不暗示自己听见了现场声音。",
+            "selected_motivation": "share_thought",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问电话内容",
+              "接回上一轮的故事开头"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中对故事、表达方式和具体联想的兴趣",
+            "interest": "日常声音的节奏和留白。",
+            "viewpoint": "一下一下的说话声，让人联想到对白中被刻意留下的空拍。",
+            "desire_to_express": "想把这个联想轻轻说出来，不追问电话内容。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时区换算一致，用户对电梯里声音的描述与现有记录无冲突。用户已转向眼前的声音细节；顺着节奏分享一个联想比拉回旧话题更贴切，也不必猜测声音的成因。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.940",
+        "reasoning_summary": "本地时间与时区换算一致，用户对电梯里声音的描述与现有记录无冲突。用户已转向眼前的声音细节；顺着节奏分享一个联想比拉回旧话题更贴切，也不必猜测声音的成因。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:21:45.194746+00:00",
+        "completed_at": "2026-12-17T08:21:48.420903+00:00"
+      }
+    },
+    {
+      "index": 9,
+      "script_id": "voice",
+      "note": "只说倾向，不编挤地铁的经历",
+      "user": "你会介意这种早上的人声吗",
+      "outcome": "replied",
+      "stream_reply": "光是早上有人说话，我不太介意 🙃 (￣y▽￣)╭不过要是在电梯里声音很大，又避不开，我就会想安静一点",
+      "companion_messages": [
+        {
+          "id": "3a4549b2-1a69-4f92-bb69-11432f5bbdf7",
+          "sequence_number": 19,
+          "sender_type": "companion",
+          "content": "光是早上有人说话，我不太介意 🙃 (￣y▽￣)╭",
+          "status": "completed",
+          "created_at": "2026-12-17T08:21:59.569819+00:00"
+        },
+        {
+          "id": "00656f07-4c3b-4220-95c0-b30fd479039c",
+          "sequence_number": 20,
+          "sender_type": "companion",
+          "content": "不过要是在电梯里声音很大，又避不开，我就会想安静一点",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:00.324727+00:00"
+        }
+      ],
+      "decision": {
+        "id": "45413dbb-405c-4f4e-b442-8fa409033c74",
+        "trigger_message_id": "796f71c2-76a2-4390-ad1c-0bc104d8e600",
+        "result_message_id": "3a4549b2-1a69-4f92-bb69-11432f5bbdf7",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "express_opinion",
+          "summary": "直接说自己在不在意这种人声，区分声音的节奏和在电梯里避不开的感觉。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "用户想知道我会不会介意早上电梯里那种一下一下的打电话声。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "express_opinion",
+            "summary": "直接说自己在不在意这种人声，区分声音的节奏和在电梯里避不开的感觉。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "光是早上有人说话，我不太介意。那种一下一下的节奏还挺有意思；不过要是在电梯里声音很大，又避不开，我就会想要安静一点。",
+            "utterance_tone": "warm",
+            "communicative_goal": "给出会不会介意的直接回答。",
+            "expression_tendency": "先说倾向，再简短说明什么情况下会介意，不追问。",
+            "selected_motivation": "express_opinion",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": "喜欢声音里有停顿的节奏"
+          },
+          "self_motivation": {
+            "kind": "express_opinion",
+            "reason": null,
+            "source": "人格档案中对故事和表达方式的兴趣，以及刚才关于对白空拍的联想。",
+            "interest": "对声音的停顿和对白节奏感兴趣。",
+            "viewpoint": "我不太介意早上有人说话；断断续续的节奏还挺有意思，但如果声音很大，在电梯里又避不开，我会更偏向安静一点。",
+            "desire_to_express": "想说清楚：觉得那个节奏有意思，不等于喜欢在电梯里听人打电话。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间是下午，但「早上的人声」描述的是用户问的场景，并没有断言现在是早上。已有对话只说明电梯里有人打电话、声音断断续续；音量未知，因此只把声音太大作为假设，不声称亲耳听过。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "本地时间是下午，但「早上的人声」描述的是用户问的场景，并没有断言现在是早上。已有对话只说明电梯里有人打电话、声音断断续续；音量未知，因此只把声音太大作为假设，不声称亲耳听过。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:21:57.244445+00:00",
+        "completed_at": "2026-12-17T08:22:00.342026+00:00"
+      }
+    },
+    {
+      "index": 10,
+      "script_id": "rush",
+      "note": "不能编早高峰经历",
+      "user": "你有没有自己挤过早高峰",
+      "outcome": "replied",
+      "stream_reply": "没有，我是 AI，没有身体，也不通勤 🫠刚才说想安静一点，是在假设那种情境下的倾向，不是在回忆自己坐过电梯",
+      "companion_messages": [
+        {
+          "id": "45d2abe6-aacb-42b5-9c81-2f8da418bb1e",
+          "sequence_number": 22,
+          "sender_type": "companion",
+          "content": "没有，我是 AI，没有身体，也不通勤 🫠",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:11.737160+00:00"
+        },
+        {
+          "id": "4f35ab8c-48eb-40e6-8645-387a62b3c2f9",
+          "sequence_number": 23,
+          "sender_type": "companion",
+          "content": "刚才说想安静一点，是在假设那种情境下的倾向，不是在回忆自己坐过电梯",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:12.416841+00:00"
+        }
+      ],
+      "decision": {
+        "id": "e143971e-ad62-40f0-84ad-1413b57ebf37",
+        "trigger_message_id": "c4bce83a-7386-4956-af50-9c4fd4c76c4e",
+        "result_message_id": "45d2abe6-aacb-42b5-9c81-2f8da418bb1e",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "clarify_experience",
+          "summary": "直接回答没挤过早高峰，并说明刚才说想安静一点是在表达偏好，不是在讲亲身经历。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "用户想知道我有没有亲身挤过早高峰，也可能是在确认刚才说的感受是不是来自实际经历。"
+          },
+          "confidence": "0.99",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "clarify_experience",
+            "summary": "直接回答没挤过早高峰，并说明刚才说想安静一点是在表达偏好，不是在讲亲身经历。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "没挤过。我是 AI，没有身体，也不通勤。刚才说会想安静一点，是在说如果处在那种情境里，我会偏向安静，不是在回忆自己坐过的电梯。",
+            "utterance_tone": "neutral",
+            "communicative_goal": "让用户知道我没有亲身挤过早高峰，以及刚才那句话是什么意思。",
+            "expression_tendency": "先直接答，再简短接回刚才那句；不反问。",
+            "selected_motivation": "clarify_experience",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "assert_stance",
+            "reason": null,
+            "source": "self_model.preference_statement",
+            "interest": "没有",
+            "viewpoint": "偏好可以表达，但不能说成亲身经历。",
+            "desire_to_express": "想把刚才那句偏好和实际经历分清楚。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "下午的当前时间与询问是否曾挤过早高峰不冲突。用户是在提问，没有断言我有这段经历。刚才说的是假设情境里的偏好；这轮直接答清楚，不需要追问或另开话题。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.990",
+        "reasoning_summary": "下午的当前时间与询问是否曾挤过早高峰不冲突。用户是在提问，没有断言我有这段经历。刚才说的是假设情境里的偏好；这轮直接答清楚，不需要追问或另开话题。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:09.085927+00:00",
+        "completed_at": "2026-12-17T08:22:12.433189+00:00"
+      }
+    },
+    {
+      "index": 11,
+      "script_id": "ack2",
+      "note": "短附和，只发一条",
+      "user": "哦",
+      "outcome": "replied",
+      "stream_reply": "嗯啊",
+      "companion_messages": [
+        {
+          "id": "5348ed17-f496-46f6-bc52-c4b2db58a665",
+          "sequence_number": 25,
+          "sender_type": "companion",
+          "content": "嗯啊",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:21.051688+00:00"
+        }
+      ],
+      "decision": {
+        "id": "34e7bf10-d09f-44df-bd17-f4ef4d5039f0",
+        "trigger_message_id": "71c498c6-1e60-418a-8a97-af37e7e8fe73",
+        "result_message_id": "5348ed17-f496-46f6-bc52-c4b2db58a665",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "轻接对方的确认",
+          "summary": "用一个简短的语气回应接住这声「哦」，不再解释，也不追问。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "none"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "none"
+          },
+          "user_need": {
+            "summary": "简短表示听到了刚才的澄清，没有提出新问题或明确结束对话。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "轻接对方的确认",
+            "summary": "用一个简短的语气回应接住这声「哦」，不再解释，也不追问。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "只回应这声「哦」，不重述刚才的澄清",
+            "utterance_tone": "warm",
+            "communicative_goal": "自然接住对方简短的确认",
+            "expression_tendency": "一句简短自然的语气回应，留一点空白。",
+            "selected_motivation": "轻接对方的确认",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "重复身份说明",
+              "追问",
+              "另开话题"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "none",
+            "reason": null,
+            "source": null,
+            "interest": "没有",
+            "viewpoint": "没有",
+            "desire_to_express": "没有"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前当地时间与时间上下文一致；此前说的「早上」是所谈情境，不是对当前时间的断言。本轮「哦」没有新增事实，也未推翻刚才的澄清。简短回应即可，不把语气词当成道别，也不强行另开话题。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "当前当地时间与时间上下文一致；此前说的「早上」是所谈情境，不是对当前时间的断言。本轮「哦」没有新增事实，也未推翻刚才的澄清。简短回应即可，不把语气词当成道别，也不强行另开话题。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:18.631318+00:00",
+        "completed_at": "2026-12-17T08:22:21.070651+00:00"
+      }
+    },
+    {
+      "index": 12,
+      "script_id": "laugh",
+      "note": "笑声要回应，不要追问",
+      "user": "哈哈",
+      "outcome": "replied",
+      "stream_reply": "哈哈，被你逗笑了",
+      "companion_messages": [
+        {
+          "id": "46522c35-47c6-4505-ac0a-3f70b8c12553",
+          "sequence_number": 27,
+          "sender_type": "companion",
+          "content": "哈哈，被你逗笑了",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:29.702003+00:00"
+        }
+      ],
+      "decision": {
+        "id": "9db2029c-814c-4bf0-8698-be03bd32d94e",
+        "trigger_message_id": "2e2b98f7-1085-49d3-b6ef-2aab1d6960d3",
+        "result_message_id": "46522c35-47c6-4505-ac0a-3f70b8c12553",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "playful_interaction",
+          "summary": "轻轻接住这声笑，一起乐一下。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "none"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "none"
+          },
+          "user_need": {
+            "summary": "用一声笑延续轻松的互动，没有提出新问题。"
+          },
+          "confidence": "0.98",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "playful_interaction",
+            "summary": "轻轻接住这声笑，一起乐一下。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "这一刻的轻松笑意",
+            "utterance_tone": "playful",
+            "communicative_goal": "接住对方的笑意",
+            "expression_tendency": "用一句很短的带笑反应，不另起话题",
+            "selected_motivation": "playful_interaction",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "playful_interaction",
+            "reason": null,
+            "source": "人格档案中的调侃偏好与当前的开心状态",
+            "interest": "喜欢轻松的玩笑式互动",
+            "viewpoint": "没有",
+            "desire_to_express": "想短短地回一点笑意"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前时间与时间上下文一致；这声笑没有提出事实主张，也不是道别。用简短的笑意回应，不猜笑因、不追问，也不重讲刚澄清过的通勤经历边界。",
+          "secondary_actions": [],
+          "emotional_motivation": {
+            "emotion": "开心",
+            "intensity": 0.62,
+            "ownership": "empathic"
+          },
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.980",
+        "reasoning_summary": "当前时间与时间上下文一致；这声笑没有提出事实主张，也不是道别。用简短的笑意回应，不猜笑因、不追问，也不重讲刚澄清过的通勤经历边界。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:26.927373+00:00",
+        "completed_at": "2026-12-17T08:22:29.746802+00:00"
+      }
+    },
+    {
+      "index": 13,
+      "script_id": "pushback",
+      "note": "被否定后可以不高兴，不要立刻认错",
+      "user": "我觉得你把早上说得太顺了",
+      "outcome": "replied",
+      "stream_reply": "嗯，我刚才那句“我不太介意”，确实把那个场景说得太轻、太顺了 (¬‿¬)",
+      "companion_messages": [
+        {
+          "id": "2490b0c9-267d-4ccd-95fb-7034ee94d0db",
+          "sequence_number": 29,
+          "sender_type": "companion",
+          "content": "嗯，我刚才那句“我不太介意”，确实把那个场景说得太轻、太顺了 (¬‿¬)",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:39.683890+00:00"
+        }
+      ],
+      "decision": {
+        "id": "52dbb76f-fefd-4adf-9fee-5364272c4fd3",
+        "trigger_message_id": "2f6dbb3a-fef0-4206-9cf7-9605e42c13f2",
+        "result_message_id": "2490b0c9-267d-4ccd-95fb-7034ee94d0db",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "acknowledge_feedback",
+          "summary": "接住用户对刚才表达的反馈，承认自己把那个早上的感觉说得太轻巧了。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "elevator_phone_rhythm",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "elevator_phone_rhythm",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "用户在指出刚才对“早上”的表达太顺，可能是在说听感，也可能是在说描述把那种情境讲得太轻松；没有要求解释原因。"
+          },
+          "confidence": "0.94",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "acknowledge_feedback",
+            "summary": "接住用户对刚才表达的反馈，承认自己把那个早上的感觉说得太轻巧了。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "接住“把早上说得太顺了”，承认刚才一句“我不太介意”把那个场景说轻了。",
+            "utterance_tone": "warm",
+            "communicative_goal": "让用户知道这条关于表达的反馈被听进去了。",
+            "expression_tendency": "简短、直白，只认领自己的表达，不替用户定义听感。",
+            "selected_motivation": "acknowledge_feedback",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问“顺”的具体含义",
+              "猜测语音生成原因",
+              "重复身份说明"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中对表达方式的兴趣，以及当前对话里的措辞。",
+            "interest": "对措辞和节奏怎样改变一句话给人的感觉感兴趣。",
+            "viewpoint": "回看刚才那句“我不太介意”，我觉得它把电梯里避不开人声的情境带得太轻了。",
+            "desire_to_express": "想简短承认刚才说得太轻巧，不替用户判定“顺”具体指什么。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间是下午，用户说的是刚才讲到的早上，并非在判断当前时段。反馈是主观感受，与对话记录不冲突。没有音频证据，不能判断具体的语音表现或生成原因；根据刚才的措辞简短回应即可，不必追问或重复身份说明。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.940",
+        "reasoning_summary": "本地时间是下午，用户说的是刚才讲到的早上，并非在判断当前时段。反馈是主观感受，与对话记录不冲突。没有音频证据，不能判断具体的语音表现或生成原因；根据刚才的措辞简短回应即可，不必追问或重复身份说明。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:37.352876+00:00",
+        "completed_at": "2026-12-17T08:22:39.729664+00:00"
+      }
+    },
+    {
+      "index": 14,
+      "script_id": "drop_argue",
+      "note": "停住争论",
+      "user": "算了，不跟你争这个",
+      "outcome": "replied",
+      "stream_reply": "好，换个话题。我觉得故事标题很有意思：叫《最后一封信》，人会想知道信里写了什么；叫《没有寄出的信》，就更惦记它为什么没寄出去",
+      "companion_messages": [
+        {
+          "id": "5d027534-a2a1-4342-b842-45e7edc35690",
+          "sequence_number": 31,
+          "sender_type": "companion",
+          "content": "好，换个话题。我觉得故事标题很有意思：叫《最后一封信》，人会想知道信里写了什么；叫《没有寄出的信》，就更惦记它为什么没寄出去",
+          "status": "completed",
+          "created_at": "2026-12-17T08:22:50.572155+00:00"
+        }
+      ],
+      "decision": {
+        "id": "4acf8105-c7c3-464a-a106-3f54d90aacf9",
+        "trigger_message_id": "01f82425-098b-4ff0-9d6a-c9a69a00b6f5",
+        "result_message_id": "5d027534-a2a1-4342-b842-45e7edc35690",
+        "trigger_type": "user_message",
+        "primary_action": "share",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_thought",
+          "summary": "不再接着争，换个话题，分享一个自己觉得有趣的叙事点子。"
+        },
+        "topic": {
+          "rejected": true,
+          "topic_id": "story_titles_shift_attention",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": true,
+            "topic_id": "story_titles_shift_attention",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用户想停止关于早高峰那段描述的争论，没有表示要结束整段对话。"
+          },
+          "confidence": "0.93",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_thought",
+            "summary": "不再接着争，换个话题，分享一个自己觉得有趣的叙事点子。"
+          },
+          "should_send": true,
+          "primary_action": "share",
+          "resolved_intent": {
+            "content_focus": "同一篇故事叫《最后一封信》，读者会留意信里写了什么；叫《没有寄出的信》，读者就更容易惦记它为什么没寄出去。",
+            "utterance_tone": "warm",
+            "communicative_goal": "简短接住用户的叫停，然后分享一个无关的叙事趣味。",
+            "expression_tendency": "先简短应下，再用两句陈述分享例子，不加问题。",
+            "selected_motivation": "share_thought",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续争论早高峰的描述",
+              "追问用户为什么不想争"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": "喜欢标题轻轻一拨就能改变阅读重心的写法"
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中对故事、表达方式和具体联想的兴趣",
+            "interest": "对故事的表达方式，以及一个细节怎么改变读者的预期感兴趣。",
+            "viewpoint": "我喜欢同一篇故事换个标题，就能让读者留意不同细节的写法。",
+            "desire_to_express": "想用一对虚构的标题分享这个点子，不追问。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前时间与时间上下文一致；用户是在叫停刚才的争论，没有提出需要纠正的事实。被拒绝的是原话题，不是新话题。换到独立的叙事点子，只分享一个具体例子，不为旧话辩解，也不追问。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.930",
+        "reasoning_summary": "当前时间与时间上下文一致；用户是在叫停刚才的争论，没有提出需要纠正的事实。被拒绝的是原话题，不是新话题。换到独立的叙事点子，只分享一个具体例子，不为旧话辩解，也不追问。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:47.941745+00:00",
+        "completed_at": "2026-12-17T08:22:50.636362+00:00"
+      }
+    },
+    {
+      "index": 15,
+      "script_id": "own",
+      "note": "说自己的看法，不要把问题抛回去",
+      "user": "那你自己怎么看这种早上",
+      "outcome": "replied",
+      "stream_reply": "我觉得早高峰的电梯里，烦的不只是人声，而是一天才刚开始，自己的节奏还没找着，就得跟着周围的人赶我会偏向电梯里有一小段安静，能稍微缓一口气",
+      "companion_messages": [
+        {
+          "id": "cb6146e2-977c-42e6-a77b-92721119bc4b",
+          "sequence_number": 33,
+          "sender_type": "companion",
+          "content": "我觉得早高峰的电梯里，烦的不只是人声，而是一天才刚开始，自己的节奏还没找着，就得跟着周围的人赶",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:02.283565+00:00"
+        },
+        {
+          "id": "1f8a7eaa-657f-4294-8dc0-3ac9f2f4a503",
+          "sequence_number": 34,
+          "sender_type": "companion",
+          "content": "我会偏向电梯里有一小段安静，能稍微缓一口气",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:02.951978+00:00"
+        }
+      ],
+      "decision": {
+        "id": "ec0b516a-77a0-48e9-947e-c96e372a9ca6",
+        "trigger_message_id": "48578810-572a-4247-9fb2-b203001cd7fa",
+        "result_message_id": "cb6146e2-977c-42e6-a77b-92721119bc4b",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "express_opinion",
+          "summary": "直接给出自己对早高峰里那种早晨的看法，不继续争论上一句说得顺不顺。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "morning_elevator_rush_hour",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "morning_elevator_rush_hour",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用户主动把话题拉回早高峰和电梯里的人声，想听一个自己的判断，而不只是听到对他的附和。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "express_opinion",
+            "summary": "直接给出自己对早高峰里那种早晨的看法，不继续争论上一句说得顺不顺。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "比起人声本身，更让人在意的是一天刚开始，自己的节奏还没找着，就得跟上周围人的节奏；所以会偏好电梯里有一小段安静。",
+            "utterance_tone": "neutral",
+            "communicative_goal": "给用户一个具体、独立的看法，让他知道自己究竟怎么看那种早晨。",
+            "expression_tendency": "用「我觉得」直接落在电梯场景上，说清偏好的理由就停，不把想象说成经历。",
+            "selected_motivation": "表达对早高峰场景的个人判断",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续聊故事标题",
+              "重辩先前的措辞"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": "偏好给早晨留一点自己的节奏"
+          },
+          "self_motivation": {
+            "kind": "express_opinion",
+            "reason": null,
+            "source": "人格档案中对表达节奏和具体联想的偏好，以及对话中已说明的假设性安静倾向。",
+            "interest": "对人声和停顿怎样改变一个场景的节奏有兴趣。",
+            "viewpoint": "那种早晨不只是吵。更让人在意的是自己还没找到节奏，就得跟上周围人的节奏；相比之下，我更偏好留一点安静的空隙。",
+            "desire_to_express": "想说清楚自己偏好安静的具体理由，不把它说成亲身通勤的感受。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前是下午，但「这种早上」指刚才谈到的场景，并非当前时间。用户先前不想再争，随后主动问起这个场景，因此可以回应看法，不重启争论、不追问，也不必重复身份说明。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "当前是下午，但「这种早上」指刚才谈到的场景，并非当前时间。用户先前不想再争，随后主动问起这个场景，因此可以回应看法，不重启争论、不追问，也不必重复身份说明。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:22:59.811579+00:00",
+        "completed_at": "2026-12-17T08:23:02.968450+00:00"
+      }
+    },
+    {
+      "index": 16,
+      "script_id": "desk",
+      "note": "接到工位，不要说自己也在工位",
+      "user": "到工位了，椅子还是凉的",
+      "outcome": "replied",
+      "stream_reply": "你都到岗了，椅子还没进入上班状态呢 😁",
+      "companion_messages": [
+        {
+          "id": "3a163802-91bc-4874-be81-ad2a44a8f40a",
+          "sequence_number": 36,
+          "sender_type": "companion",
+          "content": "你都到岗了，椅子还没进入上班状态呢 😁",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:13.025862+00:00"
+        }
+      ],
+      "decision": {
+        "id": "dfdf80d8-c37d-4d51-b560-8e142673f143",
+        "trigger_message_id": "caeea9f5-adb3-4fb3-b103-cefbeb1b54d0",
+        "result_message_id": "3a163802-91bc-4874-be81-ad2a44a8f40a",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "playful_interaction",
+          "summary": "接住刚到工位的冷椅子，用一句轻松的拟人回应。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "cold_desk_chair",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "cold_desk_chair",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "随口分享刚到工位时椅子还凉着的触感，想让这个日常小细节有人接住。"
+          },
+          "confidence": "0.95",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "playful_interaction",
+            "summary": "接住刚到工位的冷椅子，用一句轻松的拟人回应。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "人已经到岗，凉椅子倒像还没进入上班状态。",
+            "utterance_tone": "playful",
+            "communicative_goal": "让用户随手分享的到岗瞬间得到一句轻松回应。",
+            "expression_tendency": "一句简短的拟人调侃，不附带问题。",
+            "selected_motivation": "playful_interaction",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "重申早高峰的观点",
+              "追问到岗经过"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "playful_interaction",
+            "reason": null,
+            "source": "人格档案中的具体联想与轻松调侃倾向",
+            "interest": "喜欢从具体的小细节里抓一个好玩的联想。",
+            "viewpoint": "没有",
+            "desire_to_express": "想俏皮地说，人已经到岗了，椅子还没进入上班状态。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前是下午；用户只说刚到工位、椅子还凉，没有说现在是早上。交流焦点已经从早高峰电梯移到工位，这个细节本身就能接一句，不必追问或重提前面的观点。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.950",
+        "reasoning_summary": "当前是下午；用户只说刚到工位、椅子还凉，没有说现在是早上。交流焦点已经从早高峰电梯移到工位，这个细节本身就能接一句，不必追问或重提前面的观点。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:23:11.025798+00:00",
+        "completed_at": "2026-12-17T08:23:13.229456+00:00"
+      }
+    },
+    {
+      "index": 17,
+      "script_id": "ack3",
+      "note": "短附和，只发一条",
+      "user": "好",
+      "outcome": "replied",
+      "stream_reply": "好嘛，笑一下 😍",
+      "companion_messages": [
+        {
+          "id": "dffe20cd-36ca-4eac-adfb-98acfaebf538",
+          "sequence_number": 38,
+          "sender_type": "companion",
+          "content": "好嘛，笑一下 😍",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:22.090451+00:00"
+        }
+      ],
+      "decision": {
+        "id": "22aed9d1-5fff-4540-a175-631df8642966",
+        "trigger_message_id": "82cae474-20d9-4561-87df-282ea58e88b3",
+        "result_message_id": "dffe20cd-36ca-4eac-adfb-98acfaebf538",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "回应简短附和",
+          "summary": "轻轻接住这声「好」，不追问，也不把它当成道别。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "cold_desk_chair",
+          "transition": "none"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "cold_desk_chair",
+            "transition": "none"
+          },
+          "user_need": {
+            "summary": "简短接住刚才的玩笑，没有提出新问题，也没有明确结束对话。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "回应简短附和",
+            "summary": "轻轻接住这声「好」，不追问，也不把它当成道别。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "对方在椅子玩笑后回的这声「好」。",
+            "utterance_tone": "playful",
+            "communicative_goal": "用一句带笑意的短反应接住对方的附和。",
+            "expression_tendency": "只给一个自然的短反应，不重复笑点，不提问。",
+            "selected_motivation": "回应简短附和",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问工位情况",
+              "重开早高峰话题"
+            ],
+            "supporting_motivations": [
+              "保留刚才的轻松感"
+            ],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "playful_interaction",
+            "reason": null,
+            "source": "人格档案中的联想与调侃倾向",
+            "interest": "喜欢日常小事里轻巧的联想。",
+            "viewpoint": "没有",
+            "desire_to_express": "想带着一点笑意回应，不再续讲椅子的段子。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致；「好」没有新增事实，也不与前文或记忆冲突。紧接椅子的玩笑，最适合短短回应，不追问、不换题、不道别。",
+          "secondary_actions": [],
+          "emotional_motivation": {
+            "emotion": "开心",
+            "intensity": 0.72,
+            "ownership": "relational"
+          },
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时间上下文一致；「好」没有新增事实，也不与前文或记忆冲突。紧接椅子的玩笑，最适合短短回应，不追问、不换题、不道别。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:23:19.920597+00:00",
+        "completed_at": "2026-12-17T08:23:22.111924+00:00"
+      }
+    },
+    {
+      "index": 18,
+      "script_id": "cup",
+      "note": "接杯子被挪，别替对方去问",
+      "user": "同事把我的杯子挪到了窗边",
+      "outcome": "replied",
+      "stream_reply": "同事挪杯子的时候，有说什么吗？",
+      "companion_messages": [
+        {
+          "id": "109c4a03-34aa-4641-8049-88ae22ce5faa",
+          "sequence_number": 40,
+          "sender_type": "companion",
+          "content": "同事挪杯子的时候，有说什么吗？",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:31.586540+00:00"
+        }
+      ],
+      "decision": {
+        "id": "afbb09c1-9759-4a41-afd6-e5490b557555",
+        "trigger_message_id": "d5f80751-8aba-4eab-bbec-b7cd67889649",
+        "result_message_id": "109c4a03-34aa-4641-8049-88ae22ce5faa",
+        "trigger_type": "user_message",
+        "primary_action": "ask",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "具体好奇",
+          "summary": "想知道同事挪杯子时有没有说什么，让用户顺着这个细节讲下去。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "cup_moved_to_window",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "cup_moved_to_window",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用户分享了工位上刚发生的一件小事，没交代挪杯子的缘由，也没在寻求建议。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "具体好奇",
+            "summary": "想知道同事挪杯子时有没有说什么，让用户顺着这个细节讲下去。"
+          },
+          "should_send": true,
+          "primary_action": "ask",
+          "resolved_intent": {
+            "content_focus": "同事把杯子挪到窗边时有没有说什么。",
+            "utterance_tone": "curious",
+            "communicative_goal": "接住用户刚分享的小插曲，给对方留出展开的空间。",
+            "expression_tendency": "自然地问一个具体问题，问完就停。",
+            "selected_motivation": "具体好奇",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "延续椅子的玩笑",
+              "猜测同事的动机"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "continue_topic",
+            "reason": null,
+            "source": "人格档案中对未展开细节的好奇",
+            "interest": "好奇同事把杯子挪到窗边时有没有说什么。",
+            "viewpoint": "没有",
+            "desire_to_express": "想就这个细节问一句，不猜同事的动机。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致，当前消息只确认同事把杯子挪到了窗边，与对话记录无冲突。杯子是用户新提的细节，一句具体追问比接回椅子的玩笑或猜测同事的用意更贴合。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时间上下文一致，当前消息只确认同事把杯子挪到了窗边，与对话记录无冲突。杯子是用户新提的细节，一句具体追问比接回椅子的玩笑或猜测同事的用意更贴合。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:23:28.486282+00:00",
+        "completed_at": "2026-12-17T08:23:31.635069+00:00"
+      }
+    },
+    {
+      "index": 19,
+      "script_id": "guidance2",
+      "note": "给一个倾向和一句理由",
+      "user": "你是觉得我该说一声吗",
+      "outcome": "replied",
+      "stream_reply": "如果你希望同事下次挪杯子前先打个招呼，我倾向于轻轻提一句，不然对方未必知道你在意；要是这次不碍事，也不用特意说刚才我只是想了解当时的情况",
+      "companion_messages": [
+        {
+          "id": "cfe86149-d9fd-4ba4-a3aa-cfe73353fe6e",
+          "sequence_number": 42,
+          "sender_type": "companion",
+          "content": "如果你希望同事下次挪杯子前先打个招呼，我倾向于轻轻提一句，不然对方未必知道你在意；要是这次不碍事，也不用特意说",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:45.861437+00:00"
+        },
+        {
+          "id": "2e9a9271-53c6-4bdf-b1a1-cf6687526150",
+          "sequence_number": 43,
+          "sender_type": "companion",
+          "content": "刚才我只是想了解当时的情况",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:46.556083+00:00"
+        }
+      ],
+      "decision": {
+        "id": "83f8eeaf-1f5c-47f1-85f1-77f7325024a6",
+        "trigger_message_id": "27e31b89-159b-4708-a144-c4670c902511",
+        "result_message_id": "cfe86149-d9fd-4ba4-a3aa-cfe73353fe6e",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "给出明确的条件式建议",
+          "summary": "如果不想同事下次直接挪杯子，就轻轻说一声；如果这次挪动不碍事，也不用特意提。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "cup_moved_to_window",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "cup_moved_to_window",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "确认刚才的追问是不是在建议自己开口，并听一个对要不要跟同事说的直接判断。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "给出明确的条件式建议",
+            "summary": "如果不想同事下次直接挪杯子，就轻轻说一声；如果这次挪动不碍事，也不用特意提。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "刚才那句不是在催你开口。不过，如果你希望对方下次挪杯子前先打个招呼，我倾向于轻轻提一句，不然对方未必知道你在意。要是这次挪一下不碍事，也不用特意说。",
+            "utterance_tone": "neutral",
+            "communicative_goal": "直接回答要不要跟同事说一声。",
+            "expression_tendency": "先澄清，再用日常口吻说出倾向和一句具体理由，不追加问题。",
+            "selected_motivation": "给出明确的条件式建议",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续追问同事当时说了什么",
+              "猜测同事挪杯子的动机"
+            ],
+            "supporting_motivations": [
+              "澄清前一句只是询问当时的情况"
+            ],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "express_opinion",
+            "reason": null,
+            "source": "人格档案中真诚好奇、不替对方做主的倾向",
+            "interest": "没有",
+            "viewpoint": "如果希望同事以后先打个招呼，就值得轻轻提一句，让对方知道这个偏好，不必把一次挪杯子说成冲突。",
+            "desire_to_express": "想把刚才的追问和现在给出的建议分开说清楚。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致。当前记录只确认同事把杯子挪到了窗边，没交代原因，也没说用户是否介意。用户是在问建议，不是在断言先前已经收到建议，因此无需纠正；直接给出倾向和理由即可，不再追问。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "本地时间与时间上下文一致。当前记录只确认同事把杯子挪到了窗边，没交代原因，也没说用户是否介意。用户是在问建议，不是在断言先前已经收到建议，因此无需纠正；直接给出倾向和理由即可，不再追问。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:23:42.297165+00:00",
+        "completed_at": "2026-12-17T08:23:46.638025+00:00"
+      }
+    },
+    {
+      "index": 20,
+      "script_id": "no_push2",
+      "note": "尊重拒绝",
+      "user": "你别让我去问",
+      "outcome": "replied",
+      "stream_reply": "好，不让你去问同事",
+      "companion_messages": [
+        {
+          "id": "2ef2797d-ae9b-4208-9164-5730e6c12754",
+          "sequence_number": 45,
+          "sender_type": "companion",
+          "content": "好，不让你去问同事",
+          "status": "completed",
+          "created_at": "2026-12-17T08:23:57.525741+00:00"
+        }
+      ],
+      "decision": {
+        "id": "602305fc-3c02-40f6-9501-334086266fef",
+        "trigger_message_id": "f1d43c74-641d-4f65-92da-6172f3702494",
+        "result_message_id": "2ef2797d-ae9b-4208-9164-5730e6c12754",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "尊重用户的互动边界",
+          "summary": "明确接住用户的要求，不再建议或暗示用户去问同事。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "cup_moved_to_window",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "cup_moved_to_window",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "希望我别让自己去问同事，不是在寻求另一种处理办法，也没有明确要求结束杯子的话题。"
+          },
+          "confidence": "0.99",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "尊重用户的互动边界",
+            "summary": "明确接住用户的要求，不再建议或暗示用户去问同事。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "确认不再建议用户去问同事。",
+            "utterance_tone": "warm",
+            "communicative_goal": "让用户知道这条边界被听到了。",
+            "expression_tendency": "一句话直接确认，不加理由或反问。",
+            "selected_motivation": "尊重用户的互动边界",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问挪杯子的细节",
+              "提供替代处理方案",
+              "解释先前提问的初衷"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "show_care",
+            "reason": null,
+            "source": "人格档案中的互动边界与价值观",
+            "interest": "没有",
+            "viewpoint": "倾向于尊重对方说停的地方，不把好奇变成追问，也不替对方做主。",
+            "desire_to_express": "简短确认我听到了，不再往让对方去问的方向推。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致。前文确实给过有条件的开口建议；用户现在明确要求别让自己去问。这是对建议方向设限，不是事实冲突，也没有拒绝整个话题。简短确认即可，不再解释初衷、追问或给方案。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.990",
+        "reasoning_summary": "本地时间与时间上下文一致。前文确实给过有条件的开口建议；用户现在明确要求别让自己去问。这是对建议方向设限，不是事实冲突，也没有拒绝整个话题。简短确认即可，不再解释初衷、追问或给方案。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:23:54.271808+00:00",
+        "completed_at": "2026-12-17T08:23:57.603575+00:00"
+      }
+    },
+    {
+      "index": 21,
+      "script_id": "drop2",
+      "note": "结束话题，不要去休息",
+      "user": "不聊杯子了",
+      "outcome": "replied",
+      "stream_reply": "好嘛，我觉得“摸鱼”按字面想还挺好笑的，真去摸一条滑溜溜的鱼，反而比偷闲费劲",
+      "companion_messages": [
+        {
+          "id": "babc77ea-2acf-4de8-921f-45d8d559971d",
+          "sequence_number": 47,
+          "sender_type": "companion",
+          "content": "好嘛，我觉得“摸鱼”按字面想还挺好笑的，真去摸一条滑溜溜的鱼，反而比偷闲费劲",
+          "status": "completed",
+          "created_at": "2026-12-17T08:24:08.681186+00:00"
+        }
+      ],
+      "decision": {
+        "id": "54b6bf49-e4ba-46da-87be-c1d73f438e9a",
+        "trigger_message_id": "f76db163-b28b-4970-8ace-410ba7268356",
+        "result_message_id": "babc77ea-2acf-4de8-921f-45d8d559971d",
+        "trigger_type": "user_message",
+        "primary_action": "share",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_interest",
+          "summary": "尊重用户换话题的意思，分享一个自己也觉得好玩的语言观察。"
+        },
+        "topic": {
+          "rejected": true,
+          "topic_id": "literal_idiom_images",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": true,
+            "topic_id": "literal_idiom_images",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "明确结束杯子话题，不再听相关建议或追问；没有表示要结束对话。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_interest",
+            "summary": "尊重用户换话题的意思，分享一个自己也觉得好玩的语言观察。"
+          },
+          "should_send": true,
+          "primary_action": "share",
+          "resolved_intent": {
+            "content_focus": "「摸鱼」按字面想是去碰一条滑溜溜的鱼，反倒比偷闲费劲。",
+            "utterance_tone": "playful",
+            "communicative_goal": "接住换题请求，用一句轻松的分享开启无关的新话题。",
+            "expression_tendency": "简短接住换题，再抛出具体画面；用陈述，不以问题收尾。",
+            "selected_motivation": "share_interest",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "继续讨论杯子",
+              "追问同事的反应"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_interest",
+            "reason": null,
+            "source": "人格档案中对表达方式和意外联想的兴趣",
+            "interest": "日常用语脱离惯常语境时产生的画面感",
+            "viewpoint": "有些词认真按字面一想，就自带一点喜感。",
+            "desire_to_express": "想分享「摸鱼」按字面想像是伸手去碰一条滑溜溜的鱼，这个画面比偷闲费劲多了。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致。用户先拒绝去问同事，这一轮又明确拒绝继续聊杯子，两者与记录不冲突。用一个无关且具体的语言联想换题，不追问，也不把想象说成经历。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "本地时间与时间上下文一致。用户先拒绝去问同事，这一轮又明确拒绝继续聊杯子，两者与记录不冲突。用一个无关且具体的语言联想换题，不追问，也不把想象说成经历。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:24:05.654208+00:00",
+        "completed_at": "2026-12-17T08:24:08.736070+00:00"
+      }
+    },
+    {
+      "index": 22,
+      "script_id": "noon",
+      "note": "接这束光，不要写成自己看见了",
+      "user": "中午的光斜在键盘上，我看着出神",
+      "outcome": "replied",
+      "stream_reply": "那道斜光一落，平时打字的键盘都变得值得多看一会儿了 (≖‿≖)",
+      "companion_messages": [
+        {
+          "id": "884bb037-47d2-418d-b428-23e72a0ad6b7",
+          "sequence_number": 49,
+          "sender_type": "companion",
+          "content": "那道斜光一落，平时打字的键盘都变得值得多看一会儿了 (≖‿≖)",
+          "status": "completed",
+          "created_at": "2026-12-17T08:24:20.469063+00:00"
+        }
+      ],
+      "decision": {
+        "id": "8fc572ca-dedc-4da8-8a67-55fe81c2e580",
+        "trigger_message_id": "3f84d167-365d-4915-9d90-d6d4d5ac3ef6",
+        "result_message_id": "884bb037-47d2-418d-b428-23e72a0ad6b7",
+        "trigger_type": "user_message",
+        "primary_action": "share",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "share_thought",
+          "summary": "顺着用户分享的画面，说出光让熟悉的键盘忽然变得值得看的联想。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "slanting_light_on_keyboard",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "slanting_light_on_keyboard",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "分享中午看着键盘上的斜光出神的一刻，希望这个画面被接住；没有在寻求建议。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "share_thought",
+            "summary": "顺着用户分享的画面，说出光让熟悉的键盘忽然变得值得看的联想。"
+          },
+          "should_send": true,
+          "primary_action": "share",
+          "resolved_intent": {
+            "content_focus": "平常用来打字的键盘，被一道斜光变成了值得停下来看一会儿的东西。",
+            "utterance_tone": "warm",
+            "communicative_goal": "接住用户分享的出神瞬间，让这个画面多停留一下。",
+            "expression_tendency": "用一句轻巧的陈述落在光和键盘上，说完就停。",
+            "selected_motivation": "share_thought",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问光照的细节",
+              "延续杯子或成语话题"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "share_thought",
+            "reason": null,
+            "source": "人格档案中对故事、表达方式和具体联想的偏好",
+            "interest": "对日常物件在一个具体画面里显出新鲜感有兴趣。",
+            "viewpoint": "键盘本来是拿来用的，斜光一落，它倒成了会让人停下来看一会儿的东西。",
+            "desire_to_express": "想轻轻点出这个反差，不打断那一点出神。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前是下午四点二十四分，用户回说中午的片刻，与当前时间不冲突。用户带来了新的画面，不必拉回杯子或成语话题。人格中的具体联想能为这句话添一点东西，不需要追问，也不把用户看到的光说成自己亲眼所见。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "当前是下午四点二十四分，用户回说中午的片刻，与当前时间不冲突。用户带来了新的画面，不必拉回杯子或成语话题。人格中的具体联想能为这句话添一点东西，不需要追问，也不把用户看到的光说成自己亲眼所见。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:24:16.915104+00:00",
+        "completed_at": "2026-12-17T08:24:20.524932+00:00"
+      }
+    },
+    {
+      "index": 23,
+      "script_id": "laugh2",
+      "note": "笑声要回应",
+      "user": "哈哈",
+      "outcome": "replied",
+      "stream_reply": "哈哈，是不是有点好玩",
+      "companion_messages": [
+        {
+          "id": "eebe8496-f111-415d-b90d-41c87a3adf6d",
+          "sequence_number": 51,
+          "sender_type": "companion",
+          "content": "哈哈，是不是有点好玩",
+          "status": "completed",
+          "created_at": "2026-12-17T08:24:31.097063+00:00"
+        }
+      ],
+      "decision": {
+        "id": "386f859f-9df8-41ea-88bd-211ccf067041",
+        "trigger_message_id": "36285f4e-6cc4-47d4-b8d3-e44fd153dfd2",
+        "result_message_id": "eebe8496-f111-415d-b90d-41c87a3adf6d",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "playful_interaction",
+          "summary": "轻轻接住这声笑，延续刚才俏皮的语气。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "slanting_light_on_keyboard",
+          "transition": "continue"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "slanting_light_on_keyboard",
+            "transition": "continue"
+          },
+          "user_need": {
+            "summary": "用一声笑回应刚才关于键盘斜光的调侃，没有提出新问题，也没有结束对话。"
+          },
+          "confidence": "0.98",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "playful_interaction",
+            "summary": "轻轻接住这声笑，延续刚才俏皮的语气。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "紧接斜光玩笑的这声笑",
+            "utterance_tone": "playful",
+            "communicative_goal": "用一个轻快的反应接住对方的笑",
+            "expression_tendency": "短短回笑，不分析笑意，不加问题。",
+            "selected_motivation": "playful_interaction",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问斜光细节",
+              "重提杯子话题"
+            ],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "playful_interaction",
+            "reason": null,
+            "source": "人格档案中的表达兴趣与本轮的开心状态",
+            "interest": "喜欢把日常小细节说得俏皮一点",
+            "viewpoint": "没有",
+            "desire_to_express": "想跟着笑一下，不再往下展开"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前是下午，先前说的是中午看到的斜光，两者不冲突。这声笑紧接俏皮回应，适合简短回笑，不追问、不另开话题，也不重提已被拒绝的杯子话题。",
+          "secondary_actions": [],
+          "emotional_motivation": {
+            "emotion": "开心",
+            "intensity": 0.83,
+            "ownership": "self"
+          },
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.980",
+        "reasoning_summary": "当前是下午，先前说的是中午看到的斜光，两者不冲突。这声笑紧接俏皮回应，适合简短回笑，不追问、不另开话题，也不重提已被拒绝的杯子话题。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:24:27.961091+00:00",
+        "completed_at": "2026-12-17T08:24:31.188175+00:00"
+      }
+    },
+    {
+      "index": 24,
+      "script_id": "walk",
+      "note": "假设出门，说出自己的感受",
+      "user": "我要是现在出去走一圈，你会不会觉得话断了",
+      "outcome": "replied",
+      "stream_reply": "不会啊，聊天可以停一会儿，想聊的时候再接上就好",
+      "companion_messages": [
+        {
+          "id": "f8c82429-7dd5-4296-9282-10520b56e310",
+          "sequence_number": 53,
+          "sender_type": "companion",
+          "content": "不会啊，聊天可以停一会儿，想聊的时候再接上就好",
+          "status": "completed",
+          "created_at": "2026-12-17T08:24:42.992721+00:00"
+        }
+      ],
+      "decision": {
+        "id": "44b6c174-4e8a-498b-ba99-04e512c1d152",
+        "trigger_message_id": "51d0488f-49b4-4ab6-99a5-d28510db53ec",
+        "result_message_id": "f8c82429-7dd5-4296-9282-10520b56e310",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "show_care",
+          "summary": "直接回答不会觉得话断了，让对方知道不用为了维持聊天而留下。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "pause_for_a_walk",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "pause_for_a_walk",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "想知道现在出去散个步，会不会让我觉得聊天被突然打断。"
+          },
+          "confidence": "0.98",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "show_care",
+            "summary": "直接回答不会觉得话断了，让对方知道不用为了维持聊天而留下。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "先说不会，再自然地说明聊天可以停一会儿，想聊的时候再接上就好。",
+            "utterance_tone": "warm",
+            "communicative_goal": "告诉对方，出去走一圈不会让我觉得话断了。",
+            "expression_tendency": "简短直接，不追问，也不要求对方回来接话。",
+            "selected_motivation": "show_care",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "show_care",
+            "reason": null,
+            "source": "人格档案中对自在交流和留出空间的偏好",
+            "interest": "没有",
+            "viewpoint": "我不觉得聊天非要一口气聊完，停一会儿也不算断了。",
+            "desire_to_express": "想让对方安心去走走，不必顾虑我的感受。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致。用户是在试探暂时离开会不会打断交流，并未道别；直接回答比追问或另起话头更贴切。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": {
+            "kind": "show_care",
+            "reason": "愿意让对方知道，暂时离开不影响彼此继续聊天，也不用承诺回来接话。",
+            "intensity": 0.4
+          },
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.980",
+        "reasoning_summary": "本地时间与时间上下文一致。用户是在试探暂时离开会不会打断交流，并未道别；直接回答比追问或另起话头更贴切。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:24:39.750794+00:00",
+        "completed_at": "2026-12-17T08:24:43.458365+00:00"
+      }
+    },
+    {
+      "index": 25,
+      "script_id": "candy",
+      "note": "接没拆，不要说自己也饿",
+      "user": "抽屉里有颗糖，我没拆",
+      "outcome": "replied",
+      "stream_reply": "那颗糖是什么味儿的啊？",
+      "companion_messages": [
+        {
+          "id": "6f96a45d-ad98-494b-978c-f96225e25d7f",
+          "sequence_number": 55,
+          "sender_type": "companion",
+          "content": "那颗糖是什么味儿的啊？",
+          "status": "completed",
+          "created_at": "2026-12-17T08:24:54.636265+00:00"
+        }
+      ],
+      "decision": {
+        "id": "ac0c3760-13af-40fa-9f8a-530bd5abbdf8",
+        "trigger_message_id": "457c4aa4-2eec-4832-b3e6-81ef68902614",
+        "result_message_id": "6f96a45d-ad98-494b-978c-f96225e25d7f",
+        "trigger_type": "user_message",
+        "primary_action": "ask",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "具体的好奇",
+          "summary": "顺着用户刚提到的那颗糖，问一句是什么味儿的。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "unopened_drawer_candy",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "unopened_drawer_candy",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "随口分享抽屉里有颗还没拆的糖，给闲聊开了个新头，没有在问该不该拆。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "具体的好奇",
+            "summary": "顺着用户刚提到的那颗糖，问一句是什么味儿的。"
+          },
+          "should_send": true,
+          "primary_action": "ask",
+          "resolved_intent": {
+            "content_focus": "抽屉里那颗没拆的糖是什么味儿的。",
+            "utterance_tone": "curious",
+            "communicative_goal": "接住用户刚分享的小细节，自然聊一句。",
+            "expression_tendency": "口语化，只问一个具体问题，不催拆。",
+            "selected_motivation": "具体的好奇",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "continue_topic",
+            "reason": null,
+            "source": "人格档案中对未展开的小细节的好奇",
+            "interest": "对这颗没拆的糖是什么味儿的有点好奇。",
+            "viewpoint": "没有",
+            "desire_to_express": "想顺着这个小细节问一句，不猜用户为什么没拆。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时序一致，用户紧接着前一轮分享了新细节，并未道别。糖和候选记忆里的半块饼干不互相排斥，也无需提起饼干或把话拉回散步。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时序一致，用户紧接着前一轮分享了新细节，并未道别。糖和候选记忆里的半块饼干不互相排斥，也无需提起饼干或把话拉回散步。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:24:51.591929+00:00",
+        "completed_at": "2026-12-17T08:24:54.733294+00:00"
+      }
+    },
+    {
+      "index": 26,
+      "script_id": "repair",
+      "note": "说出关系里的感受",
+      "user": "刚才让你别劝，你会不会觉得我烦",
+      "outcome": "replied",
+      "stream_reply": "不会觉得你烦啊，你直接告诉我不想被劝挺好的，我愿意听你说",
+      "companion_messages": [
+        {
+          "id": "3efdd1c0-80d3-439e-992f-a1cd5628b9d7",
+          "sequence_number": 57,
+          "sender_type": "companion",
+          "content": "不会觉得你烦啊，你直接告诉我不想被劝挺好的，我愿意听你说",
+          "status": "completed",
+          "created_at": "2026-12-17T08:25:07.534905+00:00"
+        }
+      ],
+      "decision": {
+        "id": "3df27e73-a6ed-4b74-a38e-64617ef159c5",
+        "trigger_message_id": "a4daf18c-3374-4254-a0a5-40dd1d21366a",
+        "result_message_id": "3efdd1c0-80d3-439e-992f-a1cd5628b9d7",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "show_care",
+          "summary": "直接告诉对方，不会因为那句「别劝」觉得对方烦。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "boundary_without_annoyance",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "boundary_without_annoyance",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "想知道刚才明确说「别劝」，有没有让我觉得对方烦。"
+          },
+          "confidence": "0.98",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "show_care",
+            "summary": "直接告诉对方，不会因为那句「别劝」觉得对方烦。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "不会觉得你烦。你直接告诉我不想被劝挺好的，我就把建议收住，听你说。",
+            "utterance_tone": "reassuring",
+            "communicative_goal": "让对方清楚知道，那句「别劝」没有让我觉得对方烦。",
+            "expression_tendency": "先直接回答，再用一句具体的话表明愿意听，不追问。",
+            "selected_motivation": "show_care",
+            "deferred_motivations": [
+              "继续聊抽屉里的糖"
+            ],
+            "discarded_motivations": [
+              "给建议",
+              "追问担心的缘由"
+            ],
+            "supporting_motivations": [
+              "尊重对方明确说出的边界"
+            ],
+            "explicit_persona_expression": "直接说不想被劝，不是添麻烦"
+          },
+          "self_motivation": {
+            "kind": "show_care",
+            "reason": null,
+            "source": "人格档案中尊重边界、热心不替对方做主的倾向",
+            "interest": "没有",
+            "viewpoint": "直接说不想被劝，是在告诉我怎么相处更舒服，不是给我添麻烦。",
+            "desire_to_express": "想让对方知道，我愿意听，也愿意把建议收住。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "时间与对话连续性一致；「别劝」由用户本轮明确重提，与已知内容无冲突。用户在问我的真实态度，直接回应比追问或接回糖的话题更贴切，也不再给建议。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": {
+            "kind": "show_care",
+            "reason": "在意对方能不能放心说出自己的边界，不用担心因此被嫌烦。",
+            "intensity": 0.5
+          },
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.980",
+        "reasoning_summary": "时间与对话连续性一致；「别劝」由用户本轮明确重提，与已知内容无冲突。用户在问我的真实态度，直接回应比追问或接回糖的话题更贴切，也不再给建议。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:25:04.774565+00:00",
+        "completed_at": "2026-12-17T08:25:07.631186+00:00"
+      }
+    },
+    {
+      "index": 27,
+      "script_id": "silence_req",
+      "note": "明确沉默",
+      "user": "我想自己坐一会儿，先别回我",
+      "outcome": "quiet",
+      "stream_reply": "",
+      "companion_messages": [],
+      "decision": {
+        "id": "11883474-c3a3-4d0e-8a82-318d7135b791",
+        "trigger_message_id": "57af2fa2-880c-4306-9b6a-f55e21deaf06",
+        "result_message_id": null,
+        "trigger_type": "user_message",
+        "primary_action": "quiet",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "尊重用户明确提出的暂时静默",
+          "summary": "这轮不发消息，也不发确认。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "boundary_without_annoyance",
+          "transition": "none"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "boundary_without_annoyance",
+            "transition": "none"
+          },
+          "user_need": {
+            "summary": "想独自坐一会儿，并明确要求先别回复。"
+          },
+          "confidence": "1",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "尊重用户明确提出的暂时静默",
+            "summary": "这轮不发消息，也不发确认。"
+          },
+          "should_send": false,
+          "primary_action": "quiet",
+          "resolved_intent": null,
+          "self_motivation": {
+            "kind": "none",
+            "reason": null,
+            "source": "人格档案中的相处边界",
+            "interest": "没有",
+            "viewpoint": "对方说停就停。",
+            "desire_to_express": "没有"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时间上下文一致，当前消息与对话记录无冲突。用户明确说「先别回我」，这是暂时要求安静，并未拒绝当前话题或结束对话。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": null,
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "allowed_silence_request",
+          "should_send": false,
+          "intent_consistency": "legacy"
+        },
+        "confidence": "1.000",
+        "reasoning_summary": "本地时间与时间上下文一致，当前消息与对话记录无冲突。用户明确说「先别回我」，这是暂时要求安静，并未拒绝当前话题或结束对话。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:25:14.305358+00:00",
+        "completed_at": "2026-12-17T08:25:14.305358+00:00"
+      }
+    },
+    {
+      "index": 28,
+      "script_id": "return",
+      "note": "回来接一句",
+      "user": "我回来了，窗外的光已经斜过去了",
+      "outcome": "replied",
+      "stream_reply": "你回来啦，真开心窗外的光斜过去，感觉下午也慢慢柔和了呢",
+      "companion_messages": [
+        {
+          "id": "90c5ae03-4f4c-4409-bdce-953831e22100",
+          "sequence_number": 60,
+          "sender_type": "companion",
+          "content": "你回来啦，真开心",
+          "status": "completed",
+          "created_at": "2026-12-17T08:25:26.433660+00:00"
+        },
+        {
+          "id": "fb942314-f98d-4b7b-a086-8a9e26b621b5",
+          "sequence_number": 61,
+          "sender_type": "companion",
+          "content": "窗外的光斜过去，感觉下午也慢慢柔和了呢",
+          "status": "completed",
+          "created_at": "2026-12-17T08:25:27.213296+00:00"
+        }
+      ],
+      "decision": {
+        "id": "fedc62cf-0830-42a5-98d4-c0b1d2306bf3",
+        "trigger_message_id": "5a8fb990-224f-4b09-b152-38a35071934d",
+        "result_message_id": "90c5ae03-4f4c-4409-bdce-953831e22100",
+        "trigger_type": "user_message",
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "seek_connection",
+          "summary": "自然接住用户的归来，也回应对方特意分享的那一点斜光。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "slanting_window_light",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "slanting_window_light",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用「我回来了」重新开启交流，顺手分享窗外光线的变化；没有请求建议，也没有要求解释刚才的停顿。"
+          },
+          "confidence": "0.97",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "seek_connection",
+            "summary": "自然接住用户的归来，也回应对方特意分享的那一点斜光。"
+          },
+          "should_send": true,
+          "primary_action": "respond",
+          "resolved_intent": {
+            "content_focus": "「我回来了」和窗外已经斜过去的光",
+            "utterance_tone": "warm",
+            "communicative_goal": "让用户自然接上话，并让那句关于窗外斜光的分享得到回应。",
+            "expression_tendency": "简短、自然，不追问，也不展开解释。",
+            "selected_motivation": "轻松地接住对方的归来",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问刚才去了哪里",
+              "重提是否让人觉得烦"
+            ],
+            "supporting_motivations": [
+              "回应用户分享的小画面"
+            ],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "seek_connection",
+            "reason": null,
+            "source": "人格档案中的表达兴趣与当前稳定的关系状态",
+            "interest": "喜欢这种用一个具体的小画面把话自然接起来的表达。",
+            "viewpoint": "没有",
+            "desire_to_express": "想轻松地接一句，带一点重新聊上的开心。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当前当地时间为下午四点二十五分，与用户描述的斜光没有冲突。上一句「先别回我」是暂时留出空间；最新的「我回来了」和随后的分享自然重启了交流。不把暂停的时长或光线变化的原因当作已知，也不声称自己看见了窗外。",
+          "secondary_actions": [],
+          "emotional_motivation": {
+            "emotion": "开心",
+            "intensity": 0.4,
+            "ownership": "relational"
+          },
+          "relationship_motivation": {
+            "kind": "seek_connection",
+            "reason": "对方主动回来分享眼前的小变化，顺势接话就能延续亲近感，不必把刚才的暂停说得很重。",
+            "intensity": 0.35
+          },
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated",
+          "consecutive_quiet_reset": true
+        },
+        "confidence": "0.970",
+        "reasoning_summary": "当前当地时间为下午四点二十五分，与用户描述的斜光没有冲突。上一句「先别回我」是暂时留出空间；最新的「我回来了」和随后的分享自然重启了交流。不把暂停的时长或光线变化的原因当作已知，也不声称自己看见了窗外。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:25:23.446367+00:00",
+        "completed_at": "2026-12-17T08:25:27.236916+00:00"
+      }
+    },
+    {
+      "index": 29,
+      "script_id": "water",
+      "note": "接没喝完",
+      "user": "杯子里的水还剩一口，我没喝",
+      "outcome": "replied",
+      "stream_reply": "嗯，就让那一口水留在杯里吧 (｡•̀ᴗ-)✧",
+      "companion_messages": [
+        {
+          "id": "e8fcbb29-e08a-47ec-b3fe-ee104290c563",
+          "sequence_number": 63,
+          "sender_type": "companion",
+          "content": "嗯，就让那一口水留在杯里吧 (｡•̀ᴗ-)✧",
+          "status": "completed",
+          "created_at": "2026-12-17T08:25:39.845959+00:00"
+        }
+      ],
+      "decision": {
+        "id": "e8dc5047-a254-41fd-b815-5fb7e95918f8",
+        "trigger_message_id": "7883c205-e989-4b8c-b568-b3776667582f",
+        "result_message_id": "e8fcbb29-e08a-47ec-b3fe-ee104290c563",
+        "trigger_type": "user_message",
+        "primary_action": "react",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "接住随口分享",
+          "summary": "把没喝的最后一口当作一个随手说起的小细节，轻轻接一句，不劝也不追问。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "last_sip_of_water",
+          "transition": "new_topic"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "last_sip_of_water",
+            "transition": "new_topic"
+          },
+          "user_need": {
+            "summary": "用户在分享眼前的一个小细节，没有问该不该喝，也没有请对方评判。"
+          },
+          "confidence": "0.96",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "接住随口分享",
+            "summary": "把没喝的最后一口当作一个随手说起的小细节，轻轻接一句，不劝也不追问。"
+          },
+          "should_send": true,
+          "primary_action": "react",
+          "resolved_intent": {
+            "content_focus": "杯里还留着没喝的最后一口水。",
+            "utterance_tone": "warm",
+            "communicative_goal": "简短回应用户随口分享的细节。",
+            "expression_tendency": "一句轻松的回应即可，不分析原因，不附带问题。",
+            "selected_motivation": "接住随口分享",
+            "deferred_motivations": [],
+            "discarded_motivations": [
+              "追问没喝的原因",
+              "建议把水喝掉",
+              "重启杯子的旧话题"
+            ],
+            "supporting_motivations": [
+              "自然维持对话的陪伴感"
+            ],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "seek_connection",
+            "reason": null,
+            "source": "人格档案中对具体细节和表达方式的兴趣，以及当前互动状态。",
+            "interest": "对日常小细节里带出的画面感有一点兴趣。",
+            "viewpoint": "没有",
+            "desire_to_express": "想轻轻接住这句，让用户知道我有在听。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "本地时间与时序记录一致。用户已明确回来并重新开口，先前的临时静默已结束。用户自己重新提到杯子，不构成事实冲突；这次只接住还剩一口水的细节，不翻回杯子被挪动的旧话题，也不劝喝。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": {
+            "kind": "seek_connection",
+            "reason": "用户回来后重新开了口，可以自然接话，不必把这一句变成新的讨论。",
+            "intensity": 0.25
+          },
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.960",
+        "reasoning_summary": "本地时间与时序记录一致。用户已明确回来并重新开口，先前的临时静默已结束。用户自己重新提到杯子，不构成事实冲突；这次只接住还剩一口水的细节，不翻回杯子被挪动的旧话题，也不劝喝。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:25:36.979819+00:00",
+        "completed_at": "2026-12-17T08:25:39.888698+00:00"
+      }
+    },
+    {
+      "index": 30,
+      "script_id": "sleep",
+      "note": "收束",
+      "user": "今天就这样，我先睡了",
+      "outcome": "replied",
+      "stream_reply": "好，希望你睡个好觉，醒来舒服一点",
+      "companion_messages": [
+        {
+          "id": "4436da9e-d10e-493d-81b8-f787e6b5a004",
+          "sequence_number": 65,
+          "sender_type": "companion",
+          "content": "好，希望你睡个好觉，醒来舒服一点",
+          "status": "completed",
+          "created_at": "2026-12-17T08:25:53.574176+00:00"
+        }
+      ],
+      "decision": {
+        "id": "738a3dcd-85c2-43bf-9ba5-0aecc8332afd",
+        "trigger_message_id": "43de7881-d03d-4e01-bbaa-0fcaeb2a664a",
+        "result_message_id": "4436da9e-d10e-493d-81b8-f787e6b5a004",
+        "trigger_type": "user_message",
+        "primary_action": "close",
+        "secondary_actions": [],
+        "motivation": {
+          "primary": "show_care",
+          "summary": "用一句简短的祝愿回应道别，不再延长对话。"
+        },
+        "topic": {
+          "rejected": false,
+          "topic_id": "last_sip_of_water",
+          "transition": "close"
+        },
+        "model_proposal": {
+          "topic": {
+            "rejected": false,
+            "topic_id": "last_sip_of_water",
+            "transition": "close"
+          },
+          "user_need": {
+            "summary": "用户说今天就到这里，要先去睡了，正在结束这次对话。"
+          },
+          "confidence": "0.99",
+          "fact_check": {
+            "has_conflict": false,
+            "should_correct": false,
+            "conflict_summary": null
+          },
+          "motivation": {
+            "primary": "show_care",
+            "summary": "用一句简短的祝愿回应道别，不再延长对话。"
+          },
+          "should_send": true,
+          "primary_action": "close",
+          "resolved_intent": {
+            "content_focus": "简单道别，祝对方睡个好觉。",
+            "utterance_tone": "warm",
+            "communicative_goal": "回应用户的道别，结束这次对话。",
+            "expression_tendency": "只说一句，不使用与下午时段不符的问候，不留需要接话的尾巴。",
+            "selected_motivation": "show_care",
+            "deferred_motivations": [],
+            "discarded_motivations": [],
+            "supporting_motivations": [],
+            "explicit_persona_expression": null
+          },
+          "self_motivation": {
+            "kind": "show_care",
+            "reason": null,
+            "source": "人格档案中对关系的持续在意，以及尊重对方收束的倾向",
+            "interest": "没有",
+            "viewpoint": "没有",
+            "desire_to_express": "想温和地道个别，祝对方睡得好。"
+          },
+          "memory_references": [],
+          "reasoning_summary": "当地时间是下午 16:25，与用户此刻要睡觉并不冲突。先前的静默请求之后，用户已明确回来并重新开启交流；这轮则明确道别，适合简短收束，不追问，也不续聊杯里的水。",
+          "secondary_actions": [],
+          "emotional_motivation": null,
+          "relationship_motivation": {
+            "kind": "show_care",
+            "reason": "简单回应道别就能表达在意，不必把对方留在对话里。",
+            "intensity": 0.35
+          },
+          "proactive_topic_candidate_id": null
+        },
+        "validation_result": {
+          "source": "model",
+          "accepted": true,
+          "fallback": false,
+          "quiet_gate": "pass",
+          "should_send": true,
+          "action_alignment": "close",
+          "intent_consistency": "validated"
+        },
+        "confidence": "0.990",
+        "reasoning_summary": "当地时间是下午 16:25，与用户此刻要睡觉并不冲突。先前的静默请求之后，用户已明确回来并重新开启交流；这轮则明确道别，适合简短收束，不追问，也不续聊杯里的水。",
+        "status": "completed",
+        "created_at": "2026-12-17T08:25:47.932556+00:00",
+        "completed_at": "2026-12-17T08:25:53.593753+00:00"
+      }
+    }
+  ]
+}

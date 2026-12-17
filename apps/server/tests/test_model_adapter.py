@@ -1,3 +1,4 @@
+import json
 import uuid
 from pathlib import Path
 from types import SimpleNamespace
@@ -116,7 +117,7 @@ def _completion(content: str) -> dict[str, object]:
 
 
 @pytest.mark.asyncio
-async def test_chatanywhere_decision_uses_its_own_endpoint_and_credentials(monkeypatch) -> None:
+async def test_chatanywhere_uses_its_own_endpoint_and_credentials(monkeypatch) -> None:
     requests = []
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -142,14 +143,39 @@ async def test_chatanywhere_decision_uses_its_own_endpoint_and_credentials(monke
     assert requests[0].headers["Authorization"] == "Bearer gateway-test"
     assert logs.records[0].provider == "chatanywhere"
 
-    with pytest.raises(ModelAdapterError):
-        await adapter.complete_text(ModelConfigKey.CONVERSATION, messages, _scope())
-    assert len(requests) == 1
+    for task in (ModelConfigKey.CONVERSATION, ModelConfigKey.MEMORY):
+        await adapter.complete_text(task, messages, _scope())
+    assert len(requests) == 3
+    assert all(request.url.host == "api.chatanywhere.tech" for request in requests)
+    assert all("thinking" not in json.loads(request.content) for request in requests)
 
     configs.config.provider = "deepseek"
     await adapter.complete_text(ModelConfigKey.CONVERSATION, messages, _scope())
-    assert requests[1].url.host == "api.deepseek.com"
-    assert requests[1].headers["Authorization"] == "Bearer deepseek-test"
+    assert requests[-1].url.host == "api.deepseek.com"
+    assert requests[-1].headers["Authorization"] == "Bearer deepseek-test"
+
+
+@pytest.mark.asyncio
+async def test_chatanywhere_image_uses_the_selected_multimodal_model(monkeypatch) -> None:
+    requests = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=_completion('{"summary":"一张图片"}'))
+
+    monkeypatch.setattr(
+        "app.modules.model_adapter.services.model_adapter.DeepSeekHttpClient",
+        lambda **kwargs: DeepSeekHttpClient(**kwargs, transport=httpx.MockTransport(respond)),
+    )
+    adapter = ModelAdapter(settings=Settings(
+        _env_file=None, chatanywhere_api_key="gateway-test", chatanywhere_model="gpt-4o-mini",
+    ))
+    assert json.loads(await adapter.describe_chat_image(b"image")) == {"summary": "一张图片"}
+    payload = json.loads(requests[0].content)
+    assert requests[0].url.host == "api.chatanywhere.tech"
+    assert payload["model"] == "gpt-4o-mini"
+    assert payload["messages"][0]["content"][1]["type"] == "image_url"
+    assert "thinking" not in payload
 
 
 def test_payload_uses_the_configured_model_and_documented_fields() -> None:

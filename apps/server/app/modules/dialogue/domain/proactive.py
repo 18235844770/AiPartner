@@ -24,7 +24,6 @@ MAX_UNANSWERED_COMPANION_MESSAGES = 4
 OUTREACH_BURST = timedelta(minutes=2)
 SCHEDULE_SLOT = timedelta(minutes=5)
 PROACTIVE_QUIET_END_HOUR = 8
-OUTREACH_EPISODE_GAP = timedelta(hours=8)
 
 
 @dataclass(frozen=True)
@@ -45,29 +44,16 @@ class ProactiveAttachmentCue:
 class UnansweredOutreachState(StrEnum):
     IDLE = "idle"
     AWAITING_REPLY = "awaiting_reply"
-    FOLLOWUP_ELIGIBLE = "followup_eligible"
-    FOLLOWUP_SENT = "followup_sent"
-    SUSPENDED = "suspended"
 
 
 def unanswered_outreach_state(
-    messages: list[ProactiveMessage], deliveries: list[datetime], now: datetime,
+    messages: list[ProactiveMessage], deliveries: list[datetime],
 ) -> UnansweredOutreachState:
     last_user = _last_user(messages)
     cutoff = _aware(last_user.created_at) if last_user else None
-    pending = sorted({_aware(sent) for sent in deliveries if cutoff is None or _aware(sent) > cutoff})
-    if not pending:
-        return UnansweredOutreachState.IDLE
-    age = _aware(now) - pending[-1]
-    if age >= OUTREACH_EPISODE_GAP:
-        return UnansweredOutreachState.IDLE
-    if len(pending) >= 2 and pending[-1] - pending[-2] < OUTREACH_EPISODE_GAP:
-        if age < MIN_PROACTIVE_GAP:
-            return UnansweredOutreachState.FOLLOWUP_SENT
-        return UnansweredOutreachState.SUSPENDED
-    if age < DEFAULT_USER_SILENCE:
+    if any(cutoff is None or _aware(sent) > cutoff for sent in deliveries):
         return UnansweredOutreachState.AWAITING_REPLY
-    return UnansweredOutreachState.FOLLOWUP_ELIGIBLE
+    return UnansweredOutreachState.IDLE
 
 
 def schedule_bucket(moment: datetime) -> str:
