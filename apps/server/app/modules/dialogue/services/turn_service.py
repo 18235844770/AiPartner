@@ -30,6 +30,7 @@ from app.modules.dialogue.api.stream_schemas import (
     failure_for,
 )
 from app.modules.dialogue.domain.context import decision_messages, final_send, realization_messages
+from app.modules.dialogue.domain.context_builder import natural_realization_messages
 from app.modules.dialogue.domain.memory_evidence import (
     bind_memory_references,
     build_memory_evidence,
@@ -52,7 +53,7 @@ from app.modules.dialogue.domain.speech_turn import (
     current_user_text,
     is_user_closing,
     proactive_question_count,
-    speech_issues,
+    natural_speech_issues,
     speech_repair_message,
 )
 from app.modules.dialogue.domain.enums import DecisionStatus, DialogueAction, TopicTransition, TriggerType
@@ -271,6 +272,7 @@ class TurnContext:
             proactive_topic_resolved=self.proactive_topic_resolved,
             proactive_context_mode=self.proactive_context_mode,
         )
+        messages = natural_realization_messages(messages, has_visual=bool(self.visual_messages))
         return append_visual_messages(messages, self.visual_messages, repair=False)
 
 
@@ -698,13 +700,11 @@ class DialogueTurnService:
         goal = f"{intent.communicative_goal} {intent.content_focus}" if intent else ""
 
         def check(text: str) -> list[str]:
-            issues = speech_issues(text, shape, user_text, emotion_ownership=ownership)
+            issues = natural_speech_issues(text, user_text, emotion_ownership=ownership)
             if not proactive and intent:
                 issues.extend(intent_issues(
                     text, goal, require_question=action == DialogueAction.ASK.value and shape.max_questions > 0,
                 ))
-            if not proactive and align_opening(text, user_text, goal) != text:
-                issues.append("直接完成沟通目标，省略无关的想念开场")
             if proactive and proactive_question_count(text) > shape.max_questions:
                 issues.append("遵守主动消息的问句上限，省略问号的问句也计入")
             if context.temporal is not None:
@@ -725,7 +725,7 @@ class DialogueTurnService:
 
         sent: list[str] = []
         pending = ""
-        early_message_limit = min(MAX_MESSAGES - 1, shape.max_sentences - 1)
+        early_message_limit = MAX_MESSAGES - 1
         can_split = (
             getattr(self._adapter, "stream_text", None) is not None
             and not proactive
@@ -740,7 +740,9 @@ class DialogueTurnService:
                         if segment is None:
                             break
                         sentence, rest = segment
-                        if check("".join(sent) + sentence):
+                        if check("".join(sent) + sentence) or (
+                            not sent and align_opening(sentence, user_text, goal) != sentence
+                        ):
                             can_split = False
                             break
                         spoken = decorate(sentence) if not sent else strip_non_speech_marks(sentence)
@@ -784,7 +786,7 @@ class DialogueTurnService:
             if sent and (not second or check(prefix + second)):
                 raise ModelOutputError("reply continuation did not pass speech checks")
             if second:
-                text = second if proactive or sent else (align_opening(second, user_text, goal) or text)
+                text = second if proactive or sent else (align_opening(second, user_text, goal) or second)
                 again = check(prefix + text)
                 if again:
                     logger.info("speech turn kept after rewrite issues=%s", again)

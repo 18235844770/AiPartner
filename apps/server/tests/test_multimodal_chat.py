@@ -219,6 +219,19 @@ def test_topic_boundary_persists_and_explicit_recall_only_restores_requested_ima
     assert [blob for msg in _plan(fresh).messages for blob in msg.images] == [new]
 
 
+def test_natural_expression_uses_compact_context_without_losing_decision_or_user() -> None:
+    context = _context(_plan([]), [_recent("user", "今天有点无聊")], mbti="INTJ")
+    reply = context.realization_input(_suggestion())
+    brief = json.loads(reply[1].content)
+    assert brief["core_persona"]["mbti_type"] == "INTJ"
+    assert brief["decision"]["primary_action"] == "respond"
+    assert brief["recent_messages"][-1]["content"] == "今天有点无聊"
+    assert "turn_shape" not in brief
+    assert "versions" not in brief
+    assert len(reply[0].content) < 350
+    assert "你可以直接看到用户分享的图片" not in reply[0].content
+
+
 def test_plain_text_does_not_attach_old_images_after_a_topic_switch() -> None:
     picture = _jpeg("white")
     image_row, blob = _entry(1, "user", IMAGE_ONLY_TEXT, picture, image_only=True)
@@ -424,6 +437,29 @@ async def test_missing_multimodal_model_fails_without_a_summary_fallback(monkeyp
     assert logs.requests[-1].model_name == adapter._settings.deepseek_vision_model
     assert logs.requests[-1].model_name != "configured-text-model"
     assert not hasattr(ModelAdapter, "describe_chat_image")
+
+
+@pytest.mark.asyncio
+async def test_chatanywhere_only_refuses_legacy_text_and_vision_routes() -> None:
+    config = SimpleNamespace(
+        id=uuid.uuid4(), model_name="deepseek-flash", provider="deepseek",
+        parameters={}, task_type="conversation",
+    )
+    settings = Settings(
+        _env_file=None, chatanywhere_only=True, deepseek_api_key="legacy-key",
+        chatanywhere_api_key="gateway-test", chatanywhere_model="gpt-6.1-terra",
+        multimodal_provider="deepseek",
+    )
+    adapter = ModelAdapter(settings=settings, configs=_Configs(config), logs=_Logs(), session_factory=_Session)
+    for task in (ModelConfigKey.DECISION, ModelConfigKey.CONVERSATION, ModelConfigKey.MEMORY):
+        with pytest.raises(ModelCapabilityError):
+            await adapter.complete_text(task, [ChatMessage(role="user", content="你好")], ModelCallScope(trace_id=uuid.uuid4()))
+    with pytest.raises(ModelCapabilityError):
+        await adapter.complete_text(
+            ModelConfigKey.CONVERSATION,
+            [ChatMessage(role="user", content=[image_content_part(_jpeg("red"))])],
+            ModelCallScope(trace_id=uuid.uuid4()),
+        )
 
 
 @pytest.mark.asyncio

@@ -276,7 +276,8 @@ async def test_background_attempt_offset_and_returned_model_price_the_call() -> 
     assert recorded.model_name == "deepseek-chat"
     assert recorded.pricing_model_name == "deepseek-flash"
     assert recorded.actual_cost is None
-    assert recorded.estimated_cost == Decimal("0.00000122")
+    expected_cost = Decimal("0.00000244") if is_peak_hour(recorded.created_at) else Decimal("0.00000122")
+    assert recorded.estimated_cost == expected_cost
     assert recorded.cache_write_tokens is None
 
 

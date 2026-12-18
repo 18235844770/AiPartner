@@ -74,6 +74,8 @@ def _intended_vision_target(settings: object) -> tuple[str | None, ModelProvider
     explicit_model = str(getattr(settings, "multimodal_model", "")).strip()
     explicit_provider = str(getattr(settings, "multimodal_provider", "")).strip().lower()
     chatanywhere_model = str(getattr(settings, "chatanywhere_model", "")).strip()
+    if getattr(settings, "chatanywhere_only", False) or str(getattr(settings, "app_env", "")).lower() == "production":
+        return (explicit_model or chatanywhere_model or None), ModelProvider.CHATANYWHERE
     deepseek_vision_model = str(getattr(settings, "deepseek_vision_model", "")).strip()
     chatanywhere_key = getattr(settings, "chatanywhere_api_key", None)
     chatanywhere_secret = ""
@@ -444,6 +446,13 @@ class ModelAdapter:
         chatanywhere_model = settings.chatanywhere_model.strip()
         chatanywhere_key = settings.chatanywhere_api_key.get_secret_value().strip()
         deepseek_key = settings.deepseek_api_key.strip()
+        if self._settings.chatanywhere_only or self._settings.app_env.lower() == "production":
+            if explicit_provider not in {"", "chatanywhere"} or not chatanywhere_key:
+                raise ModelCapabilityError("需要 ChatAnywhere 多模态配置")
+            model_name = explicit_model or chatanywhere_model
+            if not model_name or model_name.lower().startswith("deepseek"):
+                raise ModelCapabilityError("未配置可用的 ChatAnywhere 多模态模型")
+            return self._chatanywhere_client, ModelProvider.CHATANYWHERE, model_name
         if explicit_provider not in {"", "chatanywhere", "deepseek"}:
             raise ModelCapabilityError("未配置可用的多模态模型")
         if explicit_provider == "chatanywhere":
@@ -468,6 +477,10 @@ class ModelAdapter:
 
     def _chat_client(self, config: object, task: ModelConfigKey) -> DeepSeekHttpClient:
         provider = _provider(config)
+        if (self._settings.chatanywhere_only or self._settings.app_env.lower() == "production") and (
+            provider != ModelProvider.CHATANYWHERE or str(_config_attr(config, "model_name")).lower().startswith("deepseek")
+        ):
+            raise ModelCapabilityError("对话任务仅使用已配置的 ChatAnywhere 模型")
         if provider == ModelProvider.CHATANYWHERE and task in _CHAT_TASKS:
             if not self._settings.chatanywhere_api_key.get_secret_value().strip():
                 raise ModelAdapterError("未配置 ChatAnywhere API Key")

@@ -3,7 +3,6 @@
 import argparse
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -15,47 +14,21 @@ if str(_SERVER_ROOT) not in sys.path:
 
 from app.modules.infrastructure.domain.enums import CONFIG_TASK_TYPES, ModelConfigKey
 from app.config.settings import get_settings
-from app.modules.infrastructure.api.schemas import AddModelConfigVersionRequest, CreateModelConfigRequest
+from app.modules.infrastructure.api.schemas import AddModelConfigVersionRequest
 from app.modules.infrastructure.services.model_config_service import ModelConfigService
 from app.modules.model_adapter.domain.embedding import LOCAL_EMBEDDING_MODEL
 from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelHttpError
 from app.modules.model_adapter.services.deepseek_client import DeepSeekHttpClient
 from app.modules.model_adapter.services.model_adapter import CHATANYWHERE_BASE_URL
 from app.shared.database.session import dispose_engine, get_session_factory
-from app.shared.exceptions.errors import ConflictError
 
 
 async def init_beta() -> None:
     settings = get_settings()
-    chatanywhere_model = settings.chatanywhere_model.strip()
-    if not chatanywhere_model and not settings.deepseek_api_key.strip():
-        raise SystemExit("DEEPSEEK_API_KEY or CHATANYWHERE_MODEL is required for beta deployment")
-    models = {
-        ModelConfigKey.DECISION: os.getenv("DEEPSEEK_DECISION_MODEL", "deepseek-v4-pro"),
-        ModelConfigKey.CONVERSATION: os.getenv("DEEPSEEK_CONVERSATION_MODEL", "deepseek-flash"),
-        ModelConfigKey.MEMORY: os.getenv("DEEPSEEK_MEMORY_MODEL", "deepseek-flash"),
-    }
     service = ModelConfigService()
     try:
-        if chatanywhere_model:
-            await activate_chatanywhere_text()
-            models.clear()
-        elif settings.chatanywhere_decision_model.strip():
-            await activate_chatanywhere_decision()
-            del models[ModelConfigKey.DECISION]
+        await activate_chatanywhere_text()
         async with get_session_factory()() as session:
-            for key, name in models.items():
-                try:
-                    await service.create(session, CreateModelConfigRequest(
-                        config_key=key, model_name=name, parameters={"thinking": "disabled"},
-                    ))
-                    print(f"Initialized {key.value}: {name}")
-                except ConflictError:
-                    configs = await service.list_configs(session)
-                    config = next((item for item in configs if item.config_key == key.value and item.is_enabled and item.is_default), None)
-                    if config is None:
-                        raise SystemExit(f"Enable a default configuration for {key.value} before starting beta")
-                    print(f"Preserved {key.value}: {config.model_name}")
             embedding = await service.ensure_local_embedding(settings.embedding_model_name)
             if embedding.model_name == "BAAI/bge-m3" and settings.embedding_model_name == LOCAL_EMBEDDING_MODEL:
                 await service.add_version(session, ModelConfigKey.EMBEDDING, AddModelConfigVersionRequest(
@@ -84,6 +57,8 @@ async def activate_chatanywhere_text(*, probe: bool = False) -> None:
     if not model or not key:
         raise SystemExit("CHATANYWHERE_MODEL and CHATANYWHERE_API_KEY are required")
     decision_model = settings.chatanywhere_decision_model.strip()
+    if any(name.lower().startswith("deepseek") for name in (model, decision_model, settings.multimodal_model.strip())):
+        raise SystemExit("ChatAnywhere models must not use DeepSeek")
     if probe:
         client = DeepSeekHttpClient(base_url=CHATANYWHERE_BASE_URL, api_key=key)
         for name in dict.fromkeys([model, decision_model or model]):

@@ -9,6 +9,16 @@ from app.modules.infrastructure.repositories.models import BackgroundTask, Model
 
 
 class ModelConfigRepository:
+    async def disable_deepseek(self, session: AsyncSession, now: datetime) -> None:
+        await session.execute(
+            update(ModelConfig)
+            .where(
+                (ModelConfig.provider == "deepseek") | ModelConfig.model_name.ilike("deepseek%"),
+                ModelConfig.is_enabled.is_(True),
+            )
+            .values(is_enabled=False, is_default=False, updated_at=now)
+        )
+
     async def add(self, session: AsyncSession, config: ModelConfig) -> ModelConfig:
         session.add(config)
         await session.flush()

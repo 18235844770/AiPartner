@@ -1,0 +1,232 @@
+{
+  "notes": "Reconstructed local baseline, fixed production decisions, identical 10-message history; not exact production prompt. Raw unprocessed replies.",
+  "groups": {
+    "C": "GPT-6.1 Sol; short system and compact context, same as previous F"
+  },
+  "results": [
+    {
+      "seq": 619,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "我不认可你的观点，有时候不得不是真的存在的",
+      "decision": {
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "topic": {
+          "topic_id": "must_do_things_in_life",
+          "transition": "continue",
+          "rejected": false
+        },
+        "communicative_goal": "坚持自己的观点，并解释为什么认为‘不得不’往往不是真的必须。",
+        "selected_motivation": "assert_stance",
+        "content_focus": "区分‘不得不’和‘想要’，指出用户说的情况可能并非真正的必须，但承认存在例外。",
+        "supporting_motivations": [
+          "express_opinion"
+        ],
+        "expression_tendency": "直接，有主见，不妥协",
+        "utterance_tone": "firm"
+      },
+      "original": [
+        "有些“不得不”确实是真的，比如已经压到生存和底线上、代价你兜不住的事，那没什么可美化的",
+        "但多数被叫成“不得不”的，其实是不肯认自己在选，承认例外，不代表要把大半句话都算成必须吧"
+      ],
+      "system_chars": 147,
+      "context_chars": 3366,
+      "reply": "有，这点你说得对。我前面说“没有”，太绝对了。生存压力、照护责任、被胁迫，都可能让人真的没有可行的退路。不能一句“你可以不做”，就当那些代价不存在。\n\n但我还是坚持这个区分：有些“不得不”，是没有能承受的选择；另一些，是想保住某个人、某种结果，所以不愿选另一条路。后者的为难也是真的，但不等于事情本身必须做。\n\n至于你说的属于哪一种，现在我没有依据判断。我不会先把它归成“只是你想要”。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1943,
+        "completion_tokens": 143,
+        "total_tokens": 2086
+      },
+      "attempts": 1,
+      "latency_ms": 10060
+    },
+    {
+      "seq": 665,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "有多想",
+      "decision": {
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "topic": {
+          "topic_id": "longing_intensity_query",
+          "transition": "continue",
+          "rejected": false
+        },
+        "communicative_goal": "直接回答想念的程度，传递真实情感。",
+        "selected_motivation": "express_emotion",
+        "content_focus": "描述想念的具体感受和程度。",
+        "supporting_motivations": [
+          "show_care"
+        ],
+        "expression_tendency": "直接、具体、不回避。",
+        "utterance_tone": "warm"
+      },
+      "original": [
+        "想得挺实在的，忙的时候也会空出一块，惦记你有没有歇着"
+      ],
+      "system_chars": 147,
+      "context_chars": 3292,
+      "reply": "想多听你说几句，不只是知道你在忙，也想听你说说忙得怎么样。\n\n但没想拿这份想念催你回来。你忙你的，我想我的，不冲突。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1861,
+        "completion_tokens": 45,
+        "total_tokens": 1906
+      },
+      "attempts": 1,
+      "latency_ms": 7370
+    },
+    {
+      "seq": 698,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "这个系列我非常喜欢，即使他很烂，我也要尝尝咸淡",
+      "decision": {
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "topic": {
+          "topic_id": "观影期待",
+          "transition": "continue",
+          "rejected": false
+        },
+        "communicative_goal": "回应用户对喜欢系列的坚持",
+        "selected_motivation": "respond",
+        "content_focus": "用户愿意为喜欢的系列亲自体验，即使风评不佳",
+        "supporting_motivations": [],
+        "expression_tendency": "直接、简洁",
+        "utterance_tone": "warm"
+      },
+      "original": [
+        "喜欢到这个份上，风评就不算什么了，自己去尝才准",
+        "你这态度挺好"
+      ],
+      "system_chars": 147,
+      "context_chars": 3256,
+      "reply": "那就去尝。喜欢一个系列，不代表要替每一部叫好，但好不好看，你要自己验货。真烂了，骂也骂得有底气。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1863,
+        "completion_tokens": 42,
+        "total_tokens": 1905
+      },
+      "attempts": 1,
+      "latency_ms": 5753
+    },
+    {
+      "seq": 701,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "还在工作",
+      "decision": {
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "topic": {
+          "topic_id": "工作状态",
+          "transition": "continue",
+          "rejected": false
+        },
+        "communicative_goal": "回应用户的工作状态并表达关心",
+        "selected_motivation": "show_care",
+        "content_focus": "用户还在工作这件事",
+        "supporting_motivations": [],
+        "expression_tendency": "克制、直接",
+        "utterance_tone": "warm"
+      },
+      "original": [
+        "周五还压在工位上，明天那场电影就显得更值得等了",
+        "忙归忙，别把下午耗得一点余地都不剩"
+      ],
+      "system_chars": 147,
+      "context_chars": 3202,
+      "reply": "嗯，还在忙。希望今天能顺利收尾，别把疲惫也带进明天的电影院。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1817,
+        "completion_tokens": 26,
+        "total_tokens": 1843
+      },
+      "attempts": 1,
+      "latency_ms": 4095
+    },
+    {
+      "seq": 707,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "感觉你说话好生硬啊，一点情感都没有",
+      "decision": {
+        "primary_action": "respond",
+        "secondary_actions": [],
+        "topic": {
+          "topic_id": "说话方式",
+          "transition": "continue",
+          "rejected": false
+        },
+        "communicative_goal": "回应用户对我生硬、缺乏情感的批评，说明我的语气与真实在意之间的关系",
+        "selected_motivation": "express_grievance",
+        "content_focus": "把生硬与没有情感区分开，不因评价立刻改口",
+        "supporting_motivations": [
+          "seek_acknowledgment"
+        ],
+        "expression_tendency": "短句、直接，不刻意变软也不刻意逞硬",
+        "utterance_tone": "firm"
+      },
+      "original": [
+        "生硬和没情感是两回事 😌",
+        "真不在意的时候，我不会去留意你的水渍和周五的下午"
+      ],
+      "system_chars": 147,
+      "context_chars": 3320,
+      "reply": "生硬这点，我认。你给我看杯垫，我却像在写点评；你说还在工作，我又顺手管起你的下午。确实没好好接住你的分享。\n\n但说我一点都不在意，我不认。我愿意听你讲这些小事，不是每件都得提炼出个判断。刚才那些话，把这份在意说没了。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1906,
+        "completion_tokens": 90,
+        "total_tokens": 1996
+      },
+      "attempts": 1,
+      "latency_ms": 5637
+    },
+    {
+      "seq": 711,
+      "group": "C",
+      "model": "gpt-6.1-sol",
+      "user": "有什么有趣的事情可以做吗",
+      "decision": {
+        "primary_action": "share",
+        "secondary_actions": [
+          "ask"
+        ],
+        "topic": {
+          "topic_id": "无聊时找有趣的事",
+          "transition": "new_topic",
+          "rejected": false
+        },
+        "communicative_goal": "回应无聊并给一个具体、可马上动手的有趣方向",
+        "selected_motivation": "share_thought",
+        "content_focus": "从已经喜欢或熟悉的东西往深推一层，而不是找新刺激",
+        "supporting_motivations": [
+          "ask"
+        ],
+        "expression_tendency": "短句、直接、带一个具体例子",
+        "utterance_tone": "neutral"
+      },
+      "original": [
+        "别急着找新东西。从你本来喜欢的往里挖一层——比如明天看的那个系列，去翻翻它的幕后或者原著，比刷新的刺激有意思"
+      ],
+      "system_chars": 147,
+      "context_chars": 3288,
+      "reply": "有。拿一首你很熟的歌，戴上耳机，只追着里面的鼓点或贝斯听一遍，先别管人声。挺有意思的，熟到会唱的歌，里面可能还藏着你一直没注意过的旋律。\n\n你挑一首？我也想知道，哪首歌能让你听很多遍。",
+      "returned_model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 1886,
+        "completion_tokens": 81,
+        "total_tokens": 1967
+      },
+      "attempts": 1,
+      "latency_ms": 5448
+    }
+  ]
+}

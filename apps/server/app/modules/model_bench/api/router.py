@@ -6,16 +6,17 @@ from fastapi import APIRouter, HTTPException
 
 from app.config.settings import SERVER_ROOT, get_settings
 from app.modules.model_adapter.services.deepseek_client import DeepSeekHttpClient
+from app.modules.model_adapter.services.model_adapter import CHATANYWHERE_BASE_URL
 from app.modules.model_bench.api.schemas import BenchRunRequest, BenchRunResponse
 from app.modules.model_bench.services.bench_service import BenchService, BenchTransport
 
 router = APIRouter(prefix="/experiments/model-bench", tags=["model-bench"])
 
 
-class _DeepSeekTransport:
+class _ChatAnywhereTransport:
     def __init__(self) -> None:
         settings = get_settings()
-        self._client = DeepSeekHttpClient(base_url=settings.deepseek_base_url, api_key=settings.deepseek_api_key)
+        self._client = DeepSeekHttpClient(base_url=CHATANYWHERE_BASE_URL, api_key=settings.chatanywhere_api_key.get_secret_value())
         self._timeout = settings.deepseek_timeout_seconds
 
     async def complete(
@@ -25,9 +26,9 @@ class _DeepSeekTransport:
         model_name: str,
         payload: dict[str, object],
     ) -> tuple[str, int | None, int | None]:
-        if provider != "deepseek":
+        if provider != "chatanywhere" or model_name.lower().startswith("deepseek"):
             raise ValueError(f"这个实验入口还不能调用 {provider}")
-        if not get_settings().deepseek_api_key:
+        if not get_settings().chatanywhere_api_key.get_secret_value():
             raise ValueError("没有配置实验用的 API Key")
         body = await self._client.complete(payload, self._timeout)
         choices = body.get("choices")
@@ -47,7 +48,7 @@ def bench_directory() -> Path:
 
 
 def build_bench_service(transport: BenchTransport | None = None) -> BenchService:
-    return BenchService(transport or _DeepSeekTransport(), bench_directory())
+    return BenchService(transport or _ChatAnywhereTransport(), bench_directory())
 
 
 @router.post("/runs", response_model=BenchRunResponse, status_code=201)

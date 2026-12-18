@@ -273,6 +273,26 @@ def speech_repair_message(issues: list[str], *, sent_prefix: str = "") -> str:
     )
 
 
+def natural_speech_issues(text: str, user_text: str, *, emotion_ownership: str | None = None) -> list[str]:
+    """Keep factual and explicit boundary checks without rewriting ordinary speech style."""
+    if not text.strip():
+        return []
+    spoken = strip_non_speech_marks(text)
+    if not spoken.strip():
+        return ["只有表情，没有要说的话"]
+    issues = []
+    if (blocks_probe(user_text) or rejects_current_topic(user_text) or is_user_closing(user_text)) and proactive_question_count(spoken):
+        issues.append("尊重用户结束话题或不再追问的要求")
+    for phrase in _LIVED_EXPERIENCE:
+        if phrase in spoken:
+            issues.append(f"把没发生的经历说成了自己的「{phrase}」")
+    if emotion_ownership == "empathic":
+        for phrase in _SELF_CLAIM:
+            if phrase in spoken:
+                issues.append(f"把对方的情绪说成自己还留着「{phrase}」")
+    return issues
+
+
 def current_user_text(
     immediate_facts: list[dict[str, str]],
     recent_messages: list[dict[str, str]],

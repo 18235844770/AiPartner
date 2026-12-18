@@ -56,9 +56,9 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 邀请制内测使用 [HTTPS 容器部署说明](infrastructure/docker/BETA.md)。
 
-移动聊天可从相册选择一张 JPEG、PNG 或 WebP，附带文字或单独发送。上传上限为 8 MB。服务端会校验并压缩图片，移除原始 EXIF。图片在历史消息中可点开，访问需要同一账号登录。
+移动聊天可从相册选择一张 JPEG、PNG 或 WebP，附带文字或单独发送。超过 8 MB 的图片会先在设备上等比缩小到最长边不超过 1600 像素并转为 JPEG，其他图片原样上传。服务端仍限制单张上传大小为 8 MB，并校验、压缩图片和移除原始 EXIF。图片在历史消息中可点开，访问需要同一账号登录。
 
-陪伴者直接查看已保存的图片，不再先生成文字摘要。带图片的决策、回复和修复使用多模态模型：配置了 `CHATANYWHERE_MODEL` 时用该模型，否则用 `DEEPSEEK_VISION_MODEL`。纯文字聊天仍使用数据库里的文本模型。可用 `MULTIMODAL_MODEL` 和 `MULTIMODAL_PROVIDER` 单独指定看图模型。最近 5 轮里最多再带 2 张历史图片，当前这轮的图片始终带上；用户明确换话题后不再附带旧图。这两个范围可以用 `IMAGE_CONTEXT_TURNS` 和 `IMAGE_HISTORY_LIMIT` 调整。
+陪伴者直接查看已保存的图片，不再先生成文字摘要。带图片的决策、回复和修复使用多模态模型：使用 `MULTIMODAL_MODEL`（默认 `gpt-6.1-terra`）。纯文字聊天仍使用数据库里的文本模型。可用 `MULTIMODAL_MODEL` 和 `MULTIMODAL_PROVIDER` 单独指定看图模型。最近 5 轮里最多再带 2 张历史图片，当前这轮的图片始终带上；用户明确换话题后不再附带旧图。这两个范围可以用 `IMAGE_CONTEXT_TURNS` 和 `IMAGE_HISTORY_LIMIT` 调整。
 
 ### iPhone 主屏幕安装
 
@@ -84,9 +84,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## 对话决策模型对照
 
-本地启用 ChatAnywhere 时，在 `apps/server/.env.local` 设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_DECISION_MODEL`，然后在 `apps/server` 执行 `uv run alembic upgrade head` 和 `uv run python scripts/init_model_configs.py --activate-decision`。激活会创建一个新的默认决策版本，保留历史版本供回滚。正在运行的 API 和 Worker 要重新启动才能读取本地密钥。
+本地在 `apps/server/.env.local` 配置 `CHATANYWHERE_API_KEY`、`CHATANYWHERE_ONLY=true`、`CHATANYWHERE_MODEL=gpt-6.1-terra`、`CHATANYWHERE_DECISION_MODEL=gpt-6.2-sol` 和 `MULTIMODAL_MODEL=gpt-6.1-terra`。迁移数据库后，在 `apps/server` 执行 `uv run python scripts/init_model_configs.py --activate-chatanywhere`。该命令验证 JSON 能力，一次激活决策、对话和记忆的默认模型，并停用历史 DeepSeek 配置。重启 API 与 Worker 即可生效。多模态使用 ChatAnywhere，文本决策、主动决策使用决策槽位，回复、记忆及主动表达分别使用对应槽位。本地嵌入及语音模型继续使用各自配置。
 
-要切换决策、回复和记忆的文本模型，在同一个文件设置 `CHATANYWHERE_API_KEY` 和 `CHATANYWHERE_MODEL=gpt-4o-mini`，再执行 `uv run python scripts/init_model_configs.py --activate-chatanywhere`。命令先发送一条合成 JSON 验证请求，成功后一次切换三个文本模型的默认版本，供 API 和 Worker 重启后使用。带图片的决策、回复和修复也会读取 `CHATANYWHERE_MODEL`，因此该模型需要支持图片输入、JSON 输出和流式回复。没有图片的请求仍使用数据库中的文本模型。可用 `MULTIMODAL_MODEL` 单独更换看图模型。保留的 `CHATANYWHERE_DECISION_MODEL` 可单独覆盖文本决策模型；图片决策不使用这个文本槽位。
 
 在 `apps/server` 运行 `uv run python scripts/decision_model_ab.py --conversation-model smoke-expression`，可以离线检查成对回放和连续对话流程。场景使用合成对话，报告里的定性标准需要人工核对。
 

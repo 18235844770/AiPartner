@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.config.settings import get_settings
 from app.modules.infrastructure.api.schemas import (
     AddModelConfigVersionRequest,
     CreateModelConfigRequest,
@@ -75,6 +76,11 @@ class ModelConfigService:
             target = await self._configs.lock_version(session, config_key.value, data.version)
             if target is None:
                 raise NotFoundError("配置版本不存在")
+            settings = get_settings()
+            if (settings.chatanywhere_only or settings.app_env.lower() == "production") and (
+                target.provider == ModelProvider.DEEPSEEK or target.model_name.lower().startswith("deepseek")
+            ):
+                raise AppError("当前环境已停用 DeepSeek 模型")
             if target.is_enabled and target.is_default:
                 raise ConflictError("已经是当前配置")
             now = datetime.now(UTC)
@@ -110,7 +116,7 @@ class ModelConfigService:
         self, session: AsyncSession, model_name: str, *, decision_model: str = "",
     ) -> list[ModelConfig]:
         async with session.begin():
-            return [
+            configs = [
                 await self._activate_chatanywhere(session, key, name)
                 for key, name in (
                     (ModelConfigKey.DECISION, decision_model or model_name),
@@ -118,6 +124,8 @@ class ModelConfigService:
                     (ModelConfigKey.MEMORY, model_name),
                 )
             ]
+            await self._configs.disable_deepseek(session, datetime.now(UTC))
+            return configs
 
     async def _activate_chatanywhere(
         self, session: AsyncSession, key: ModelConfigKey, model_name: str,
@@ -199,8 +207,14 @@ class ModelConfigService:
         version: int,
         now: datetime,
     ) -> ModelConfig:
-        default_provider = ModelProvider.LOCAL if config_key in LOCAL_MODEL_CONFIG_KEYS else ModelProvider.DEEPSEEK
+        settings = get_settings()
+        chatanywhere_only = settings.chatanywhere_only or settings.app_env.lower() == "production"
+        default_provider = ModelProvider.LOCAL if config_key in LOCAL_MODEL_CONFIG_KEYS else (
+            ModelProvider.CHATANYWHERE if chatanywhere_only else ModelProvider.DEEPSEEK
+        )
         provider = data.provider or default_provider
+        if chatanywhere_only and (provider == ModelProvider.DEEPSEEK or data.model_name.lower().startswith("deepseek")):
+            raise AppError("当前环境已停用 DeepSeek 模型")
         if provider != default_provider and not (
             config_key not in LOCAL_MODEL_CONFIG_KEYS and provider == ModelProvider.CHATANYWHERE
         ):

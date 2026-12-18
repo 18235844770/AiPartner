@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 
 import { assets } from "@/assets/slices";
 import AppIcon from "@/components/layout/AppIcon.vue";
+import { prepareChatImage } from "@/domain/chat-image";
 import { useThemeStore } from "@/stores/theme";
 import { midnightAssets } from "@/themes/midnight";
 
@@ -11,12 +12,14 @@ const props = defineProps<{ send: (text: string, image?: File) => Promise<boolea
 const draft = defineModel<string>({ required: true });
 const theme = useThemeStore();
 const submitting = ref(false);
+const preparing = ref(false);
 const picker = ref<HTMLInputElement>();
 const image = ref<File>();
 const preview = ref<string>();
 const imageError = ref("");
 
-const canSend = computed(() => !submitting.value && Boolean(draft.value.trim() || image.value));
+const busy = computed(() => submitting.value || preparing.value);
+const canSend = computed(() => !busy.value && Boolean(draft.value.trim() || image.value));
 
 watch(image, (file, _, onCleanup) => {
   const url = file ? URL.createObjectURL(file) : undefined;
@@ -24,17 +27,21 @@ watch(image, (file, _, onCleanup) => {
   if (url) onCleanup(() => URL.revokeObjectURL(url));
 });
 
-function pickImage(event: Event): void {
+async function pickImage(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = "";
-  if (!file) return;
+  if (!file || busy.value) return;
   imageError.value = "";
-  if (file.size > 8 * 1024 * 1024) {
-    imageError.value = "请选择一张不超过 8 MB 的图片";
-    return;
+  image.value = undefined;
+  preparing.value = true;
+  try {
+    image.value = await prepareChatImage(file);
+  } catch {
+    imageError.value = "图片处理失败，请换一张图片或选择 8 MB 以内的图片";
+  } finally {
+    preparing.value = false;
   }
-  image.value = file;
 }
 
 async function submit(): Promise<void> {
@@ -61,10 +68,11 @@ function onKeydown(event: KeyboardEvent): void {
       <img :src="preview" alt="待发送图片" />
       <button type="button" :disabled="submitting" @click="image = undefined">移除图片</button>
     </div>
+    <p v-if="preparing" class="image-progress" role="status">正在处理图片…</p>
     <p v-if="imageError" class="image-error" role="alert">{{ imageError }}</p>
     <form class="composer" @submit.prevent="submit">
     <input ref="picker" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="pickImage" />
-    <button class="tool" type="button" aria-label="选择图片" :disabled="submitting" @click="picker?.click()">
+    <button class="tool" type="button" aria-label="选择图片" :disabled="busy" @click="picker?.click()">
       <AppIcon name="image" class="image-icon" />
     </button>
     <input
@@ -88,6 +96,7 @@ function onKeydown(event: KeyboardEvent): void {
 .image-preview { display: flex; align-items: center; gap: 12px; padding: 8px 14px 0; }
 .image-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .image-error { padding: 8px 14px 0; color: var(--color-danger); }
+.image-progress { padding: 8px 14px 0; color: var(--color-text-primary); }
 
 .composer {
   position: relative;

@@ -162,6 +162,28 @@ def realization_system_prompt() -> str:
     ) + _visual_realization_guidance()
 
 
+def natural_realization_messages(messages: list[ChatMessage], *, has_visual: bool = False) -> list[ChatMessage]:
+    """Project the existing expression context onto the fields needed for natural conversation."""
+    body = json.loads(messages[1].content)
+    keep = (
+        "identity", "self_model", "core_persona", "state", "decision", "current_local_time",
+        "turn_kind", "proactive_context_mode", "proactive_topic_resolved", "immediate_facts",
+        "recent_messages", "working_memory", "interests", "viewpoints", "initial_memories",
+        "acquired_memories", "memory_evidence", "adopted_evidence", "current_names",
+    )
+    context = {key: body[key] for key in keep if body.get(key)}
+    prompt = (
+        "你是上下文里的长期陪伴者，有自己的性格和感受。根据当前对话和 decision 的交流目的，用自然的中文口语直接回复。"
+        "像熟悉的人之间聊天，真诚地回应对方，可以有自己的反应、情绪、好奇和幽默，表达随具体情境变化。"
+        "保留人格和事实，尊重对方的明确边界，不虚构亲身经历或记忆。"
+        "主动联系时对方现在不在对话里，以已选话题自然开口。"
+        "对不确定的事实保持诚实，区分推测和已知信息。只输出你想发给用户的话。"
+    )
+    if has_visual:
+        prompt += _visual_realization_guidance()
+    return [ChatMessage(role="system", content=prompt), ChatMessage(role="user", content=json.dumps(context, ensure_ascii=False))]
+
+
 def _visual_decision_guidance() -> str:
     return (
         " 你可以直接看到用户分享的图片。用户消息后面可能直接带有图片，它们是这次交流的一部分。"
