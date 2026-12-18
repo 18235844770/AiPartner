@@ -19,6 +19,8 @@ from app.modules.memory.services.embedding import MemoryEmbeddingService
 from app.modules.memory.services.evaluation import MemoryEvaluationService
 from app.modules.memory.services.extraction import MemoryExtractionService
 from app.modules.memory.services.relation import MemoryRelationService
+from app.modules.memory.services.maintenance import MemoryMaintenanceService
+from app.modules.memory.services.maintenance_schedule import MemoryMaintenanceSchedule
 from app.modules.memory.services.summary import MemorySummaryService
 from app.modules.state.services.maintenance import StateMaintenanceService
 from app.modules.dialogue.services.proactive import ProactiveCheckService
@@ -100,8 +102,22 @@ async def relate_memory_task(session: Any, task: Any) -> dict[str, object]:
         raise ValueError("记忆关联任务参数不正确")
     try:
         user_id = uuid.UUID(str(payload["user_id"]))
-        message_id = uuid.UUID(str(payload["message_id"]))
         conversation_id = uuid.UUID(str(payload["conversation_id"]))
+    except (KeyError, ValueError) as exc:
+        raise ValueError("记忆关联任务参数不正确") from exc
+    if "batch_id" in payload and "memory_ids" in payload:
+        memory_ids = [uuid.UUID(str(item)) for item in payload.get("memory_ids", [])]
+        return await MemoryRelationService().relate_batch(
+            session,
+            user_id=user_id,
+            companion_id=task.companion_id,
+            conversation_id=conversation_id,
+            memory_ids=memory_ids,
+            batch_id=uuid.UUID(str(payload["batch_id"])),
+            task_id=task.id,
+        )
+    try:
+        message_id = uuid.UUID(str(payload["message_id"]))
     except (KeyError, ValueError) as exc:
         raise ValueError("记忆关联任务参数不正确") from exc
     return await MemoryRelationService().relate(
@@ -110,6 +126,26 @@ async def relate_memory_task(session: Any, task: Any) -> dict[str, object]:
         companion_id=task.companion_id,
         conversation_id=conversation_id,
         message_id=message_id,
+        task_id=task.id,
+    )
+
+
+async def maintain_memory_task(session: Any, task: Any) -> dict[str, object]:
+    payload = task.payload
+    if task.companion_id is None or not isinstance(payload, dict):
+        raise ValueError("记忆维护任务参数不正确")
+    try:
+        user_id = uuid.UUID(str(payload["user_id"]))
+        conversation_id = uuid.UUID(str(payload["conversation_id"]))
+        batch_id = uuid.UUID(str(payload["batch_id"]))
+    except (KeyError, ValueError) as exc:
+        raise ValueError("记忆维护任务参数不正确") from exc
+    return await MemoryMaintenanceService().process(
+        session,
+        user_id=user_id,
+        companion_id=task.companion_id,
+        conversation_id=conversation_id,
+        batch_id=batch_id,
         task_id=task.id,
     )
 
@@ -199,6 +235,7 @@ HANDLERS: dict[str, TaskHandler] = {
     BackgroundTaskType.MEMORY_EMBEDDING.value: embed_memory_task,
     BackgroundTaskType.MEMORY_RELATION.value: relate_memory_task,
     BackgroundTaskType.MEMORY_SUMMARIZE.value: summarize_memory_task,
+    BackgroundTaskType.MEMORY_MAINTENANCE.value: maintain_memory_task,
     BackgroundTaskType.STATE_MAINTENANCE.value: maintain_state_task,
     BackgroundTaskType.PROACTIVE_CHECK.value: check_proactive_task,
 }
@@ -230,6 +267,12 @@ async def schedule_proactive_checks(ctx: dict[Any, Any]) -> None:
     logger.info("scheduled %s proactive checks", created)
 
 
+async def schedule_memory_maintenance(ctx: dict[Any, Any]) -> None:
+    del ctx
+    created = await MemoryMaintenanceSchedule().schedule_due()
+    logger.info("scheduled %s memory maintenance tasks", created)
+
+
 async def process_account_chat(ctx: dict[Any, Any]) -> None:
     del ctx
     await AccountChatService().process_waiting()
@@ -249,6 +292,7 @@ class WorkerSettings:
     functions = [func(execute_background_task, name=JOB_NAME, max_tries=5)]
     cron_jobs = [
         cron(dispatch_outbox, second={0, 15, 30, 45}, run_at_startup=True, max_tries=1),
+        cron(schedule_memory_maintenance, second={0, 15, 30, 45}, run_at_startup=True, max_tries=1),
         cron(schedule_state_maintenance, minute={0, 15, 30, 45}, run_at_startup=True, max_tries=1),
         cron(schedule_proactive_checks, minute=set(range(0, 60, 5)), run_at_startup=True, max_tries=1),
     ]

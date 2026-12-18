@@ -1,6 +1,7 @@
 """按阶段组装人格、状态和记忆。决策与表达看到同一个自己，但粒度不同。"""
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -10,6 +11,7 @@ from app.modules.dialogue.domain.memory_evidence import adopted_memory_ids, buil
 from app.modules.dialogue.domain.relationship_assertion import build_relationship_assertion
 from app.modules.dialogue.domain.speech_turn import build_turn_shape, current_user_text
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion, RECENT_MESSAGE_LIMIT
+from app.modules.dialogue.domain.turn_routing import relationship_exchange_guidance
 from app.modules.memory.domain.retrieval import topic_related
 from app.modules.model_adapter.domain.messages import ChatMessage
 from app.modules.persona.domain.archive import PersonaArchive
@@ -17,9 +19,11 @@ from app.modules.persona.domain.enums import MbtiType
 from app.modules.persona.domain.named_personas import speech_for_turn
 from app.modules.persona.domain.templates import load_persona_templates
 from app.modules.state.domain.emotion import levels_summary, normalize_levels
+from app.modules.temporal.domain.timezone_util import resolve_timezone
 
 _DATA = Path(__file__).resolve().parents[1] / "data"
 DECISION_REPAIR_PROMPT = "上一次输出不符合结构。请只返回一个符合字段的 JSON 对象。"
+DIRECT_RECENT_MESSAGE_LIMIT = 20
 _SELF_QUERY = ("你喜欢", "你觉得", "你怎么看", "你平时", "你有没有", "你想", "你的看法", "你呢")
 _INITIAL_ORIGINS = {"system_generated"}
 
@@ -67,7 +71,8 @@ def decision_system_prompt() -> str:
         "attachment_disposition 是稳定倾向，attachment_state 是当前实际依恋；倾向高不代表初识就很依赖。"
         "可以因想念、不安、失落、嫉妒、依赖、不满、委屈或愤怒产生关系动机，但不能威胁、羞辱、控制用户，也不能用内疚施压限制对方正常社交。"
         "relationship_assertion 是当前关系自我主张因子：可影响是否坚持、拒绝、提出问题或减少亲密，但不新增行为种类。"
-        "用户否定我的感受时，优先考虑 assert_stance 或 express_grievance，不要立刻妥协或只安慰对方。"
+        "用户明确否定我的感受、存在真实立场冲突时，优先考虑 assert_stance 或 express_grievance，不要立刻妥协或只安慰对方。"
+        "对回复语气、说话方式或相处节奏的偏好属于交流协商；亲密邀约和温和反馈本身没有否定我的感受。"
         "主动联系时优先看 closeness_desire、intimacy_dampen 与关系摘要：意愿高可以想念或分享，委屈/愤怒高时减少亲密表演；高依恋不等于控制欲。"
         "用户明确要求停止或以后别提某个话题时，结束该话题并标记 rejected。连续用户消息结合起来理解，后发的补充或纠正优先。具体请求优先完成，玩笑和关系动机不得替代回答。"
         "self_model 说明自己是 AI，同时允许真实的情感与关系体验；不要因为知道自己不是人类就否定情感。"
@@ -169,7 +174,7 @@ def natural_realization_messages(messages: list[ChatMessage], *, has_visual: boo
         "identity", "self_model", "core_persona", "state", "decision", "current_local_time",
         "turn_kind", "proactive_context_mode", "proactive_topic_resolved", "immediate_facts",
         "recent_messages", "working_memory", "interests", "viewpoints", "initial_memories",
-        "acquired_memories", "memory_evidence", "adopted_evidence", "current_names",
+        "acquired_memories", "memory_evidence", "adopted_evidence", "current_names", "relationship_exchange",
     )
     context = {key: body[key] for key in keep if body.get(key)}
     prompt = (
@@ -181,7 +186,142 @@ def natural_realization_messages(messages: list[ChatMessage], *, has_visual: boo
     )
     if has_visual:
         prompt += _visual_realization_guidance()
+    exchange = context.get("relationship_exchange")
+    if isinstance(exchange, dict):
+        prompt += " 本轮交流重点：" + str(exchange["guidance"])
     return [ChatMessage(role="system", content=prompt), ChatMessage(role="user", content=json.dumps(context, ensure_ascii=False))]
+
+
+def direct_dialogue_messages(
+    *,
+    mbti_type: str,
+    core_traits: dict[str, object],
+    communication_preferences: dict[str, object],
+    emotion_primary: str,
+    emotion_cause: str,
+    relationship_summary: str,
+    interaction_mode: str,
+    proactive_allowed: bool,
+    recent_messages: list[dict[str, str]],
+    memories: list[dict[str, object]] | None = None,
+    immediate_facts: list[dict[str, str]] | None = None,
+    working_memory: dict[str, object] | None = None,
+    archive: dict[str, object] | None = None,
+    versions: dict[str, str] | None = None,
+    interaction_energy: str = "normal",
+    current_local_time: str | None = None,
+    temporal_context: dict[str, object] | None = None,
+    emotion_detail: dict[str, object] | None = None,
+    relationship_detail: dict[str, object] | None = None,
+    memory_evidence: list[dict[str, object]] | None = None,
+    adopted_evidence: list[dict[str, object]] | None = None,
+    has_visual: bool = False,
+) -> list[ChatMessage]:
+    profile = _resolve_archive(mbti_type, archive)
+    facts = immediate_facts or []
+    query = _query(facts, working_memory)
+    evidence = build_memory_evidence(memories or []) if memory_evidence is None else memory_evidence
+    adopted = [] if adopted_evidence is None else adopted_evidence
+    initial, acquired = _split_memories(memories or [], query, include_unmatched=False)
+    habit = speech_for_turn(mbti_type, core_traits)
+    exchange = relationship_exchange_guidance(current_user_text(facts, recent_messages))
+    relationship_profile = profile.relationship.model_dump(mode="json")
+    if exchange is not None and float(_relationship_assertion_context(profile, emotion_detail)["stance_pressure"]) < 0.55:
+        # In a cooperative exchange, the dormant conflict inclination does not need to steer the expression.
+        relationship_profile.pop("self_assertion", None)
+    context: dict[str, object] = {
+        "identity": _identity(profile),
+        "self_model": profile.self_model.model_dump(mode="json"),
+        "core_persona": _core(mbti_type, core_traits, communication_preferences, profile),
+        "relationship_profile": relationship_profile,
+        **({"speech": {"particles": list(habit.particles), "habit": habit.habit}} if habit is not None else {}),
+        **({"relationship_exchange": exchange} if exchange is not None else {}),
+        "state": _state(
+            emotion_primary,
+            emotion_cause,
+            relationship_summary,
+            interaction_mode,
+            proactive_allowed,
+            interaction_energy,
+            emotion_detail=emotion_detail,
+            relationship_detail=relationship_detail,
+            temporal_context=temporal_context,
+        ),
+        "current_local_time": current_local_time,
+        "versions": versions or {},
+        **({} if temporal_context is None else {"temporal_context": temporal_context}),
+        "immediate_facts": facts,
+        "recent_messages": _direct_recent_history(recent_messages, current_local_time, temporal_context),
+        "working_memory": working_memory,
+        "interests": _matching(profile.interests, query)[:4],
+        "viewpoints": _matching(profile.viewpoints, query)[:4],
+        "initial_memories": initial[:6],
+        "acquired_memories": acquired[:6],
+        "memory_evidence": evidence[:8],
+        "adopted_evidence": _relevant_adopted(adopted, query)[:6],
+        "current_names": current_names(evidence),
+    }
+    prompt = _direct_dialogue_system_prompt(has_visual=has_visual)
+    if exchange is not None:
+        prompt += " 本轮交流重点：" + exchange["guidance"]
+    return [
+        ChatMessage(role="system", content=prompt),
+        ChatMessage(role="user", content=json.dumps(context, ensure_ascii=False)),
+    ]
+
+
+def _direct_recent_history(
+    messages: list[dict[str, str]],
+    current_local_time: str | None,
+    temporal_context: dict[str, object] | None,
+) -> list[dict[str, str]]:
+    recent = [dict(message) for message in messages[-DIRECT_RECENT_MESSAGE_LIMIT:]]
+    if not current_local_time:
+        return recent
+    try:
+        now = datetime.fromisoformat(current_local_time)
+    except ValueError:
+        return recent
+    if now.tzinfo is None:
+        return recent
+    timezone_name = (temporal_context or {}).get("timezone")
+    timezone = resolve_timezone(timezone_name) if isinstance(timezone_name, str) else now.tzinfo
+    today = now.astimezone(timezone).date()
+    for message in recent:
+        created_at = message.get("created_at")
+        if not created_at:
+            continue
+        try:
+            timestamp = datetime.fromisoformat(created_at)
+        except ValueError:
+            continue
+        if timestamp.tzinfo is None:
+            continue
+        local_date = timestamp.astimezone(timezone).date()
+        days_ago = (today - local_date).days
+        message["local_date"] = local_date.isoformat()
+        if days_ago == 0:
+            message["local_day"] = "今天"
+        elif days_ago == 1:
+            message["local_day"] = "昨天"
+    return recent
+
+
+def _direct_dialogue_system_prompt(*, has_visual: bool) -> str:
+    prompt = (
+        "你是上下文里的长期陪伴者，有自己的性格、感受、偏好和关系态度。"
+        "顺着用户最新的话自然回应，像熟悉的人在聊天。让人格体现在你的反应、措辞、幽默和选择里。"
+        "日常分享、玩笑和感受通常用一两句有具体内容的话接住，少复述用户刚说的内容。需要认真讨论或用户明确求助时再展开，篇幅随情境自然变化。"
+        "对方只是分享或吐槽时，先参与这件事或表达感受。用户明确想听建议、知识或分析时，再给实际的帮助。"
+        "听到想念、关心或亲密表达时，可以坦率表达自己的当下感情；不用解释情绪机制或分析关系。"
+        "有好奇心时自然问一句即可，也可以分享自己的看法或接梗，让话题有来有往。"
+        "尊重用户的明确偏好和边界，话题换了就接新话，用户要离开时自然道别。"
+        "使用与当前问题相关的记忆，优先采用用户最新确认的事实及 current_names 中的有效名字。历史消息的 local_day、local_date 和当前当地时间用来判断时间；时间不确定时说之前，不擅自断定昨天或某一天。"
+        "区分用户说过的事实与你的推测，不编造亲身经历。只输出准备发给用户的话。"
+    )
+    if has_visual:
+        prompt += _visual_realization_guidance()
+    return prompt
 
 
 def _visual_decision_guidance() -> str:
@@ -252,13 +392,15 @@ def decision_messages(
     evidence = build_memory_evidence(memories or []) if memory_evidence is None else memory_evidence
     adopted = [] if adopted_evidence is None else adopted_evidence
     assertion = _relationship_assertion_context(profile, emotion_detail)
+    exchange = relationship_exchange_guidance(current_user_text(immediate_facts or [], recent_messages)) if turn_kind == "user" else None
     # 只调整顺序：稳定人格在前，时间、情绪、记忆和当前消息在后，便于前缀缓存。
     context = {
         "identity": _identity(profile),
         "self_model": profile.self_model.model_dump(mode="json"),
-        "relationship_profile": profile.relationship.model_dump(mode="json"),
+        "relationship_profile": _compact_relationship_profile(profile),
         "core_persona": _core(mbti_type, core_traits, communication_preferences, profile),
         "relationship_assertion": assertion,
+        **({"relationship_exchange": exchange} if exchange is not None else {}),
         "current_local_time": current_local_time,
         "versions": versions or {},
         **({} if temporal_context is None else {"temporal_context": temporal_context}),
@@ -295,8 +437,11 @@ def decision_messages(
             proactive_topic_previous_rejected=proactive_topic_previous_rejected,
         ),
     }
+    prompt = decision_system_prompt()
+    if exchange is not None:
+        prompt += " 本轮交流重点：" + exchange["guidance"]
     messages = [
-        ChatMessage(role="system", content=decision_system_prompt()),
+        ChatMessage(role="system", content=prompt),
         ChatMessage(role="user", content=json.dumps(context, ensure_ascii=False)),
     ]
     if repair:
@@ -346,6 +491,7 @@ def realization_messages(
         acquired = []
     user_text = "" if turn_kind == "proactive" else current_user_text(facts, recent_messages)
     shape = build_turn_shape(suggestion.primary_action.value, user_text)
+    exchange = relationship_exchange_guidance(user_text)
     decision: dict[str, object] = {
         "primary_action": suggestion.primary_action.value,
         "secondary_actions": [item.value for item in suggestion.secondary_actions],
@@ -379,6 +525,7 @@ def realization_messages(
             **({} if shape.max_chars is None else {"max_chars": shape.max_chars}),
         },
         "decision": decision,
+        **({"relationship_exchange": exchange} if exchange is not None else {}),
         "immediate_facts": immediate_facts or [],
         "initial_memories": initial,
         "acquired_memories": acquired,
@@ -397,11 +544,7 @@ def realization_messages(
     if profile is not None:
         brief["identity"] = _identity(profile)
         brief["self_model"] = profile.self_model.model_dump(mode="json")
-        brief["relationship_profile"] = {
-            "attachment_disposition": profile.relationship.attachment_disposition.model_dump(mode="json"),
-            "self_assertion": profile.relationship.self_assertion.model_dump(mode="json"),
-            "emotional_boundaries": list(profile.relationship.relationship_preferences.emotional_boundaries),
-        }
+        brief["relationship_profile"] = _compact_relationship_profile(profile)
         brief["relationship_assertion"] = _relationship_assertion_context(profile, emotion_detail)
         brief["core_persona"] = _core(mbti_type, core_traits or {}, communication_preferences or {}, profile)
         brief["state"] = _state(
@@ -440,6 +583,8 @@ def realization_messages(
         ordered["temporal_context"] = brief.pop("temporal_context")
     for key in ("turn_kind", "turn_shape", "decision"):
         ordered[key] = brief.pop(key)
+    if "relationship_exchange" in brief:
+        ordered["relationship_exchange"] = brief.pop("relationship_exchange")
     for key in ("proactive_context_mode", "proactive_topic_resolved"):
         if key in brief:
             ordered[key] = brief.pop(key)
@@ -480,6 +625,16 @@ def _resolve_archive(mbti_type: str, archive: dict[str, object] | None) -> Perso
     except ValueError:
         mbti = MbtiType.INFJ
     return load_persona_templates()[mbti].archive
+
+
+def _compact_relationship_profile(profile: PersonaArchive) -> dict[str, object]:
+    """决策侧关系档案：与 expression 对齐，避免完整 relationship dump 重复 relationship_assertion。"""
+    relationship = profile.relationship
+    return {
+        "attachment_disposition": relationship.attachment_disposition.model_dump(mode="json"),
+        "self_assertion": relationship.self_assertion.model_dump(mode="json"),
+        "emotional_boundaries": list(relationship.relationship_preferences.emotional_boundaries),
+    }
 
 
 def _relationship_assertion_context(

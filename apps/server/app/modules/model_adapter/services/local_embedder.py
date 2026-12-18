@@ -1,10 +1,12 @@
 """Load the supported local model once per process, on demand."""
 
 import asyncio
+import os
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
+from app.config.settings import get_settings
 from app.modules.model_adapter.domain.embedding import (
     BGE_M3_MODEL,
     EMBEDDING_DIMENSIONS,
@@ -16,11 +18,23 @@ from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelCapa
 _load_lock = Lock()
 
 
-def _embedding_cache_dir() -> Path:
-    """权重放在服务目录的缓存里，避免落在会被清理的临时目录。"""
-    path = Path(__file__).resolve().parents[4] / ".cache" / "fastembed"
+def resolve_embedding_cache_dir() -> Path:
+    """本地 Embedding 权重目录：优先 FASTEMBED_CACHE_PATH / 配置，其次服务内 .cache。"""
+    env_path = os.environ.get("FASTEMBED_CACHE_PATH", "").strip()
+    if env_path:
+        path = Path(env_path)
+    else:
+        configured = get_settings().fastembed_cache_path
+        if configured is not None:
+            path = configured
+        else:
+            path = Path(__file__).resolve().parents[4] / ".cache" / "fastembed"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def _embedding_cache_dir() -> Path:
+    return resolve_embedding_cache_dir()
 
 
 def _bge_m3_snapshot() -> Path | None:

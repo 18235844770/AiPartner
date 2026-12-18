@@ -36,6 +36,7 @@ def test_core_tables_are_registered() -> None:
         "memory_sources",
         "memory_relations",
         "memory_embeddings",
+        "memory_maintenance_progress",
         "working_memories",
         "attention_topics",
         "attention_topic_memories",

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -394,3 +395,45 @@ class AttentionTopicMemory(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         server_default=func.now(),
     )
+
+
+class MemoryMaintenanceProgress(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "memory_maintenance_progress"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", name="uq_memory_maintenance_progress_conversation"),
+        ForeignKeyConstraint(
+            ["user_id", "companion_id", "conversation_id"],
+            ["conversations.user_id", "conversations.companion_id", "conversations.id"],
+            name="fk_memory_maintenance_progress_conversation_scope",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("last_processed_user_sequence >= 0", name="last_processed_user_sequence_nonneg"),
+        CheckConstraint("last_summarized_visible_sequence >= 0", name="last_summarized_visible_sequence_nonneg"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        Index("ix_memory_maintenance_progress_next_run", "next_run_at"),
+        Index("ix_memory_maintenance_progress_companion", "companion_id"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    companion_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    last_processed_user_sequence: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    last_summarized_visible_sequence: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    pending_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pending_last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_marked_message_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    active_batch_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    active_batch_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))

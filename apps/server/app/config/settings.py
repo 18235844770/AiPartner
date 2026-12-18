@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     model_log_sample_rate: float | None = Field(default=None, ge=0, le=1)
     model_log_retention_days: int = Field(default=14, ge=1)
     model_log_expose_snapshots: bool = False
+    memory_maintenance_batch_enabled: bool = False
+    dialogue_direct_mode_enabled: bool = False
+    fastembed_cache_path: Path | None = None
 
     @property
     def multi_user_enabled(self) -> bool:

@@ -26,6 +26,7 @@ def test_relation_prompt_links_existing_memories_without_new_facts() -> None:
     )
     assert "不要编造新记忆" in messages[0].content
     assert "from_message" in messages[0].content
+    assert "最多包含 8 条关系" in messages[0].content
     assert "11111111-1111-4111-8111-111111111111" in messages[1].content
     assert "closeness" not in messages[1].content
 

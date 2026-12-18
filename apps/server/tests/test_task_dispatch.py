@@ -53,13 +53,15 @@ def test_worker_entry_dispatches_and_executes() -> None:
         "memory_embedding",
         "memory_relation",
         "memory_summarize",
+        "memory_maintenance",
         "state_maintenance",
         "proactive_check",
     }
     assert WorkerSettings.cron_jobs[0].coroutine.__name__ == "dispatch_outbox"
     assert WorkerSettings.cron_jobs[0].run_at_startup is True
-    assert WorkerSettings.cron_jobs[1].coroutine.__name__ == "schedule_state_maintenance"
-    assert WorkerSettings.cron_jobs[2].coroutine.__name__ == "schedule_proactive_checks"
+    assert WorkerSettings.cron_jobs[1].coroutine.__name__ == "schedule_memory_maintenance"
+    assert WorkerSettings.cron_jobs[2].coroutine.__name__ == "schedule_state_maintenance"
+    assert WorkerSettings.cron_jobs[3].coroutine.__name__ == "schedule_proactive_checks"
 
 
 async def _create(task_key: str, scheduled_at: datetime, max_retries: int = 1) -> uuid.UUID:

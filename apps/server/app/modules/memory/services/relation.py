@@ -54,6 +54,92 @@ class MemoryRelationService:
         self._repository = repository or MemoryRepository()
         self._adapter = adapter if adapter is not None else _default_adapter()
 
+    async def relate_batch(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        memory_ids: list[uuid.UUID],
+        batch_id: uuid.UUID,
+        task_id: uuid.UUID,
+    ) -> dict[str, object]:
+        if session.in_transaction():
+            return await self._relate_batch(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                memory_ids=memory_ids,
+                batch_id=batch_id,
+                task_id=task_id,
+            )
+        async with session.begin():
+            return await self._relate_batch(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                memory_ids=memory_ids,
+                batch_id=batch_id,
+                task_id=task_id,
+            )
+
+    async def _relate_batch(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        memory_ids: list[uuid.UUID],
+        batch_id: uuid.UUID,
+        task_id: uuid.UUID,
+    ) -> dict[str, object]:
+        if len(memory_ids) < 1:
+            return {"linked": 0, "ignored": 0, "skipped": True}
+        rows = await self._memories.list_memories(session, user_id, companion_id)
+        current_rows = [
+            (memory, version)
+            for memory, version, _sources in rows
+            if memory.id in set(memory_ids) and memory.status not in _HIDDEN
+        ]
+        current_ids = {memory.id for memory, _version in current_rows}
+        if not current_ids:
+            return {"linked": 0, "ignored": 0, "skipped": True}
+        context = await self._context(session, user_id, companion_id, current_rows)
+        if len(context) < 2:
+            return {"linked": 0, "ignored": 0, "skipped": True}
+        indexed = [
+            _prompt_row(memory, version, memory.id in current_ids, f"m{index}")
+            for index, (memory, version) in enumerate(context, start=1)
+        ]
+        output = await self._adapter.complete_structured(
+            ModelConfigKey.MEMORY,
+            relation_messages("批量记忆维护", indexed),
+            RelationDraft,
+            ModelCallScope(
+                trace_id=uuid.uuid4(),
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                background_task_id=task_id,
+                usage_task=ModelUsageTask.MEMORY_RELATION,
+                context_versions={"memory_maintenance_batch_id": str(batch_id)},
+            ),
+        )
+        linked, ignored = await self._apply_relations(session, user_id, companion_id, context, current_ids, output, indexed)
+        if linked:
+            await schedule_proactive_event(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                event_key=f"relation-batch:{batch_id}",
+            )
+        logger.info("linked %s memories from maintenance batch %s", linked, batch_id)
+        return {"linked": linked, "ignored": ignored, "skipped": False}
+
     async def relate(
         self,
         session: AsyncSession,
@@ -123,12 +209,37 @@ class MemoryRelationService:
                 usage_task=ModelUsageTask.MEMORY_RELATION,
             ),
         )
+        linked, ignored = await self._apply_relations(
+            session, user_id, companion_id, context, current_ids, output, indexed,
+        )
+        if linked:
+            await schedule_proactive_event(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                event_key=f"relation:{message_id}",
+            )
+        logger.info("linked %s memories from message %s", linked, message_id)
+        return {"linked": linked, "ignored": ignored, "skipped": False}
+
+    async def _apply_relations(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        context: list[tuple[Memory, MemoryVersion]],
+        current_ids: set[uuid.UUID],
+        output: RelationDraft | RelationOutput,
+        indexed: list[dict[str, object]],
+    ) -> tuple[int, int]:
         known = {memory.id for memory, _version in context}
         linked = 0
         ignored = 0
         seen: set[tuple[uuid.UUID, uuid.UUID, str]] = set()
         for item in relations_from_model_output(output, indexed):
-            if not relation_is_acceptable(item.source_memory_id, item.target_memory_id, known, current_ids) or (item.source_memory_id, item.target_memory_id, item.relation_type.value) in seen:
+            if not relation_is_acceptable(
+                item.source_memory_id, item.target_memory_id, known, current_ids,
+            ) or (item.source_memory_id, item.target_memory_id, item.relation_type.value) in seen:
                 ignored += 1
                 continue
             seen.add((item.source_memory_id, item.target_memory_id, item.relation_type.value))
@@ -154,15 +265,7 @@ class MemoryRelationService:
                 ),
             )
             linked += 1
-        if linked:
-            await schedule_proactive_event(
-                session,
-                user_id=user_id,
-                companion_id=companion_id,
-                event_key=f"relation:{message_id}",
-            )
-        logger.info("linked %s memories from message %s", linked, message_id)
-        return {"linked": linked, "ignored": ignored, "skipped": False}
+        return linked, ignored
 
     async def _context(
         self,

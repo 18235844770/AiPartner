@@ -27,6 +27,8 @@ x-app: &app
     AUDIO_WORKER_URL: http://audio-worker:8100
     APK_STORAGE_DIR: /data/apk
     FASTEMBED_CACHE_PATH: /data/embedding
+    MEMORY_MAINTENANCE_BATCH_ENABLED: ${MEMORY_MAINTENANCE_BATCH_ENABLED:-true}
+    DIALOGUE_DIRECT_MODE_ENABLED: ${DIALOGUE_DIRECT_MODE_ENABLED:-true}
   volumes:
     - audio:/data/audio
     - apk:/data/apk:ro

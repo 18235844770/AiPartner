@@ -17,6 +17,7 @@ from app.modules.conversation.repositories.models import ChatTurn, Message
 from app.modules.conversation.services.conversation_service import ConversationService
 from app.modules.dialogue.api.stream_schemas import MessageDelta, MessageStarted, TurnCompleted, encode_sse
 from app.modules.dialogue.services.turn_service import DialogueTurnService
+from app.modules.memory.services.maintenance_schedule import MemoryMaintenanceSchedule, memory_maintenance_batch_enabled
 from app.modules.identity.services.companion_setup import CompanionSetupService
 from app.shared.database.companion_lock import try_companion_lock
 from app.shared.database.session import get_session_factory
@@ -64,6 +65,14 @@ class AccountChatService:
             if turn is None:
                 turn = await self._turns.add(session, thread, appended.message)
                 appended.message.metadata_ = {**appended.message.metadata_, "turn_id": str(turn.id)}
+            if appended.created and memory_maintenance_batch_enabled():
+                await MemoryMaintenanceSchedule().mark_pending(
+                    session,
+                    user_id=user_id,
+                    companion_id=companion.id,
+                    conversation_id=thread.id,
+                    message_id=appended.message.id,
+                )
             return appended.message, turn
 
     async def get_image(self, session: AsyncSession, user_id: uuid.UUID, message_id: uuid.UUID) -> bytes:

@@ -75,6 +75,7 @@ _SYSTEM = (
     "只连接给出的记忆，不要编造新记忆，也不要把推断写成用户明确说过的话。"
     "关系只表示人物、事件或目标之间已经能从这些记忆里看出的联系。"
     "至少一端必须是 from_message 为 true 的记忆。无法确定时返回空数组。"
+    "relations 最多包含 8 条关系，优先保留证据最明确、最有意义的关系。"
     "每条关系使用 source_ref 和 target_ref，值必须是记忆上的 ref，例如 m1。"
     "不要用记忆正文代替 ref。如果抄的是 id，放到 source_memory_id 和 target_memory_id。"
     "relation_type 只能是 related_to、supports、contradicts、supersedes、caused_by、part_of。"

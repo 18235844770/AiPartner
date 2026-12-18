@@ -36,6 +36,7 @@ class ModelUsageTask(StrEnum):
     MEMORY_EVALUATION = "memory_evaluation"
     MEMORY_RELATION = "memory_relation"
     MEMORY_SUMMARY = "memory_summary"
+    MEMORY_MAINTENANCE = "memory_maintenance"
     PROACTIVE_DECISION = "proactive_decision"
     PROACTIVE_RESPONSE = "proactive_response"
 
@@ -53,6 +54,7 @@ class BackgroundTaskType(StrEnum):
     MEMORY_EMBEDDING = "memory_embedding"
     MEMORY_RELATION = "memory_relation"
     MEMORY_SUMMARIZE = "memory_summarize"
+    MEMORY_MAINTENANCE = "memory_maintenance"
     STATE_MAINTENANCE = "state_maintenance"
     PROACTIVE_CHECK = "proactive_check"
 

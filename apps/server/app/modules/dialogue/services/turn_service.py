@@ -30,7 +30,14 @@ from app.modules.dialogue.api.stream_schemas import (
     failure_for,
 )
 from app.modules.dialogue.domain.context import decision_messages, final_send, realization_messages
-from app.modules.dialogue.domain.context_builder import natural_realization_messages
+from app.modules.dialogue.domain.context_builder import direct_dialogue_messages, natural_realization_messages
+from app.modules.dialogue.domain.direct_turn import (
+    local_quiet_suggestion,
+    resolve_user_turn_mode,
+    synthesize_direct_suggestion,
+)
+from app.modules.dialogue.domain.quiet_policy import requires_response, user_requests_silence
+from app.modules.dialogue.domain.turn_routing import TurnProcessingMode
 from app.modules.dialogue.domain.memory_evidence import (
     bind_memory_references,
     build_memory_evidence,
@@ -113,6 +120,7 @@ from app.modules.infrastructure.services.background_task_service import Backgrou
 from app.modules.infrastructure.services.model_call_log_service import ModelCallLogService
 from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelOutputError
 from app.modules.memory.services.context_service import MemoryContextService
+from app.modules.memory.services.maintenance_schedule import MemoryMaintenanceSchedule, memory_maintenance_batch_enabled
 from app.modules.memory.services.retrieval import MemoryRetrievalService
 from app.modules.model_adapter.domain.messages import ChatMessage, TextCompletion
 from app.modules.model_adapter.services.model_adapter import ModelCallScope
@@ -275,6 +283,33 @@ class TurnContext:
         messages = natural_realization_messages(messages, has_visual=bool(self.visual_messages))
         return append_visual_messages(messages, self.visual_messages, repair=False)
 
+    def direct_input(self) -> list[ChatMessage]:
+        messages = direct_dialogue_messages(
+            mbti_type=self.mbti_type,
+            core_traits=self.core_traits,
+            communication_preferences=self.communication_preferences,
+            emotion_primary=self.emotion_primary,
+            emotion_cause=self.emotion_cause,
+            relationship_summary=self.relationship_summary,
+            interaction_mode=self.interaction_mode,
+            proactive_allowed=self.proactive_allowed,
+            recent_messages=self._presented_recent(),
+            memories=self.memories,
+            immediate_facts=self._presented_facts(),
+            working_memory=self.working_memory,
+            archive=self.archive,
+            versions=self.versions,
+            interaction_energy=self.interaction_energy,
+            current_local_time=self.current_local_time,
+            temporal_context=temporal_context_payload(self.temporal) if self.temporal is not None else None,
+            emotion_detail=self.emotion_detail,
+            relationship_detail=self.relationship_detail,
+            memory_evidence=self.memory_evidence,
+            adopted_evidence=self.adopted_evidence,
+            has_visual=bool(self.visual_messages),
+        )
+        return append_visual_messages(messages, self.visual_messages, repair=False)
+
 
 @dataclass(frozen=True)
 class _ProactiveTopicBundle:
@@ -358,7 +393,7 @@ class DialogueTurnService:
                         client_message_id=client_message_id,
                     ),
                 )
-                await self._schedule_memory_extract(
+                await self._schedule_user_memory_processing(
                     session,
                     user_id,
                     companion_id,
@@ -397,11 +432,38 @@ class DialogueTurnService:
                 conversation_id=conversation_id,
                 context_versions=context.versions or {},
             )
-            suggestion, validation = await self._choose(
-                context,
-                scope.model_copy(update={"usage_task": ModelUsageTask.CONVERSATION_DECISION}),
-                user_fallback,
+            turn_mode = resolve_user_turn_mode(
+                content,
+                memory_evidence=context.memory_evidence,
+                interaction_mode=context.interaction_mode,
+                relationship_detail=context.relationship_detail,
+                emotion_detail=context.emotion_detail,
             )
+            use_direct = turn_mode == TurnProcessingMode.DIRECT
+            direct_messages: list[ChatMessage] | None = None
+            if use_direct and user_requests_silence(content) and not requires_response(content):
+                suggestion = local_quiet_suggestion(content)
+                validation = {
+                    "accepted": True,
+                    "fallback": False,
+                    "source": "direct_local",
+                    "dialogue_mode": "direct",
+                }
+            elif use_direct:
+                suggestion = synthesize_direct_suggestion(content)
+                validation = {
+                    "accepted": True,
+                    "fallback": False,
+                    "source": "direct",
+                    "dialogue_mode": "direct",
+                }
+                direct_messages = context.direct_input()
+            else:
+                suggestion, validation = await self._choose(
+                    context,
+                    scope.model_copy(update={"usage_task": ModelUsageTask.CONVERSATION_DECISION}),
+                    user_fallback,
+                )
             if managed_decision_id is not None and validation.get("fallback"):
                 yield TurnFailed(
                     turn_id=turn_id, sequence=sequence.next(),
@@ -452,7 +514,7 @@ class DialogueTurnService:
                 ),
             )
             if not should_send:
-                await self._schedule_memory_summary(
+                await self._schedule_turn_memory_summary(
                     session,
                     user_id,
                     companion_id,
@@ -484,17 +546,29 @@ class DialogueTurnService:
                 yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
                 return
             delivery.expected_sequence = appended.message.sequence_number + 1
-            bubbles = self._realize_bubbles(
-                suggestion,
-                context,
-                _scope_for(
-                    scope.model_copy(update={"usage_task": ModelUsageTask.CONVERSATION_RESPONSE}),
-                    decision.id,
+            response_scope = _scope_for(
+                scope.model_copy(
+                    update={
+                        "usage_task": ModelUsageTask.CONVERSATION_RESPONSE,
+                        "context_versions": {
+                            **(scope.context_versions or {}),
+                            "dialogue_mode": "direct" if use_direct else "deep",
+                        },
+                    },
                 ),
-                user_triggered=True,
-                decision_fallback=bool(validation.get("fallback")),
-                strict_model=managed_decision_id is not None,
+                decision.id,
             )
+            if use_direct and direct_messages is not None:
+                bubbles = self._direct_realize_bubbles(direct_messages, context, content, response_scope)
+            else:
+                bubbles = self._realize_bubbles(
+                    suggestion,
+                    context,
+                    response_scope,
+                    user_triggered=True,
+                    decision_fallback=bool(validation.get("fallback")),
+                    strict_model=managed_decision_id is not None,
+                )
             delivery_options = {"public_turn_id": public_turn_id} if public_turn_id is not None else {}
             async with aclosing(self._deliver_reply(
                 session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
@@ -517,7 +591,7 @@ class DialogueTurnService:
                 raise ModelOutputError("empty realization")
             await self._dialogue.finish_sent_turn(session, user_id, companion_id, decision.id)
             settled = True
-            await self._schedule_memory_summary(
+            await self._schedule_turn_memory_summary(
                 session,
                 user_id,
                 companion_id,
@@ -674,6 +748,66 @@ class DialogueTurnService:
                 for event in sequence.message_events(turn_id, message_id, bubble):
                     yield event
 
+    async def _direct_realize_bubbles(
+        self,
+        messages: list[ChatMessage],
+        context: TurnContext,
+        user_text: str,
+        scope: ModelCallScope,
+    ) -> AsyncGenerator[str, None]:
+        del user_text
+        user_line = current_user_text(context.immediate_facts, context.recent_messages)
+
+        def decorate(text: str) -> str:
+            return decorate_reply(
+                text,
+                mbti_type=context.mbti_type,
+                emotion=context.emotion_primary,
+                action=DialogueAction.RESPOND.value,
+                user_text=user_line,
+                recent_messages=context.recent_messages,
+                fact_correct=False,
+                strong=False,
+            )
+
+        pending = ""
+        sent: list[str] = []
+        can_split = getattr(self._adapter, "stream_text", None) is not None and not is_user_closing(user_line)
+        try:
+            async with aclosing(self._stream_realization(messages, scope)) as stream:
+                async for piece in stream:
+                    pending += piece
+                    while can_split and len(sent) < MAX_MESSAGES - 1:
+                        segment = take_completed_sentence(pending)
+                        if segment is None:
+                            break
+                        sentence, rest = segment
+                        spoken = decorate(sentence) if not sent else strip_non_speech_marks(sentence)
+                        bubble = present_companion_message(spoken)
+                        if not bubble:
+                            break
+                        sent.append(sentence)
+                        pending = rest
+                        yield bubble
+        except ModelAdapterError as exc:
+            if pending.strip() and not sent:
+                raise _PartialRealization(pending.strip(), exc) from exc
+            yield present_companion_message(FALLBACK_USER_TEXT)
+            return
+        if not pending.strip():
+            if sent:
+                self._log_memory_consistency("".join(sent), context)
+            return
+        text = pending.strip()
+        self._log_memory_consistency("".join(sent) + text, context)
+        if sent:
+            remainder = decorate(text)
+            if remainder:
+                yield present_companion_message(remainder)
+            return
+        for bubble in split_companion_messages(decorate(text)):
+            yield bubble
+
     async def _realize_bubbles(
         self,
         suggestion: ModelDecisionSuggestion,
@@ -822,6 +956,44 @@ class DialogueTurnService:
         else:
             completion = await self._adapter.complete_text(ModelConfigKey.CONVERSATION, messages, scope)
             yield completion.content
+
+    async def _schedule_user_memory_processing(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        message_id: uuid.UUID,
+    ) -> None:
+        if memory_maintenance_batch_enabled():
+            await MemoryMaintenanceSchedule().mark_pending(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                message_id=message_id,
+            )
+            return
+        await self._schedule_memory_extract(session, user_id, companion_id, conversation_id, message_id)
+
+    async def _schedule_turn_memory_summary(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        message_id: uuid.UUID,
+    ) -> None:
+        if memory_maintenance_batch_enabled():
+            await MemoryMaintenanceSchedule().mark_pending(
+                session,
+                user_id=user_id,
+                companion_id=companion_id,
+                conversation_id=conversation_id,
+                message_id=message_id,
+            )
+            return
+        await self._schedule_memory_summary(session, user_id, companion_id, conversation_id, message_id)
 
     async def _schedule_memory_extract(
         self,
@@ -1145,7 +1317,7 @@ class DialogueTurnService:
                     topic_title=resolved_selection.topic,
                 )
             if conversation_id is not None:
-                await self._schedule_memory_summary(
+                await self._schedule_turn_memory_summary(
                     session,
                     user_id,
                     companion_id,

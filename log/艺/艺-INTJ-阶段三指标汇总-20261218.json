@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-18T14:38:40.770582+00:00",
+  "baseline": {
+    "label": "baseline_deep_memory_per_turn",
+    "round_metrics": {
+      "rounds": 30,
+      "replied": 26,
+      "failed": 4,
+      "avg_elapsed_ms": 10858.538461538461,
+      "p95_elapsed_ms": 13569.0
+    },
+    "model_calls_all_attempts": {
+      "attempts": 168,
+      "by_task": {
+        "conversation_decision": 34,
+        "memory_extraction": 33,
+        "conversation_response": 26,
+        "memory_summary": 26,
+        "memory_evaluation": 10,
+        "embedding": 30,
+        "memory_relation": 9
+      },
+      "input_tokens": 221027,
+      "output_tokens": 26422,
+      "avg_latency_ms": 2909.035714285714,
+      "p95_latency_ms": 7162.0
+    },
+    "model_calls_success_only": {
+      "attempts": 126,
+      "by_task": {
+        "conversation_decision": 26,
+        "memory_extraction": 29,
+        "conversation_response": 26,
+        "memory_summary": 26,
+        "memory_evaluation": 10,
+        "memory_relation": 9
+      },
+      "input_tokens": 221027,
+      "output_tokens": 26422,
+      "avg_latency_ms": 3808.5,
+      "p95_latency_ms": 7254.0
+    },
+    "external_text_attempts": 138
+  }
+}
