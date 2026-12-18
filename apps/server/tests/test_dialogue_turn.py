@@ -1,6 +1,7 @@
 import asyncio
 import json
 import uuid
+from datetime import UTC, datetime
 from contextlib import aclosing
 from decimal import Decimal
 from types import SimpleNamespace
@@ -157,7 +158,9 @@ async def database_ready():
 
 
 async def _prepare(client: AsyncClient) -> SimpleNamespace:
-    user = await client.post("/api/users", json={"display_name": "回合测试用户"})
+    # Keep default test users outside quiet hours. Night tests set their own timezone.
+    timezone = "Asia/Shanghai" if datetime.now(UTC).hour < 8 else "UTC"
+    user = await client.post("/api/users", json={"display_name": "回合测试用户", "timezone": timezone})
     user_id = user.json()["id"]
     companion = await client.post(f"/api/users/{user_id}/companions", json={"name": "回合陪伴"})
     companion_id = companion.json()["id"]
@@ -400,13 +403,13 @@ async def test_failed_continuation_keeps_completed_bubble(database_ready: None) 
         response = await client.post(scope.turns, json={"content": "锅里的面还热着"})
         events = _events(response)
         assert [name for name, _data in events] == [
-            "turn.started", "message.started", "message.delta", "message.completed", "turn.failed",
+            "turn.started", "message.started", "message.delta", "message.completed", "turn.completed",
         ]
         messages = await client.get(scope.messages)
         companion = [item for item in messages.json() if item["sender_type"] == "companion"]
         assert [(item["content"], item["status"]) for item in companion] == [("就着锅吃也挺自在的", "completed")]
         decision = await client.get(f"{scope.decisions}/{events[0][1]['turn_id']}")
-        assert decision.json()["status"] == "failed"
+        assert decision.json()["status"] == "completed"
         assert decision.json()["result_message_id"] == companion[0]["id"]
 
 
@@ -616,3 +619,39 @@ async def test_partial_proactive_failure_does_not_complete_the_message(database_
         assert messages.json()[0]["content"] == "半句"
         assert messages.json()[0]["status"] == "failed"
 
+
+@pytest.mark.asyncio
+async def test_new_user_input_suppresses_inflight_reply(database_ready: None) -> None:
+    class Interrupted(_Adapter):
+        async def stream_text(self, *_args):
+            new = await client.post(scope.messages, json={"sender_type": "user", "content": "冬天玩的项目呢"})
+            assert new.status_code in {200, 201}
+            yield "想你了。夏天可以去游泳。"
+
+    async with _client(Interrupted([_suggestion(DialogueAction.RESPOND, True)])) as client:
+        scope = await _prepare(client)
+        events = _events(await client.post(scope.turns, json={"content": "冬天了！"}))
+        assert [name for name, _ in events] == ["turn.started", "turn.completed"]
+        assert events[-1][1]["outcome"] == "quiet"
+        history = (await client.get(scope.messages)).json()
+        assert [m["content"] for m in history] == ["冬天了！", "冬天玩的项目呢"]
+
+@pytest.mark.asyncio
+async def test_concurrent_client_message_has_one_delivery_owner(database_ready: None) -> None:
+    barrier = asyncio.Barrier(2)
+
+    class Concurrent(_Adapter):
+        async def complete_structured(self, *args):
+            async with asyncio.timeout(10):
+                await barrier.wait()
+            return _suggestion(DialogueAction.RESPOND, True)
+
+    adapter = Concurrent([], text="想你了。冬天可以做陶艺。")
+    body = {"content": "冬天玩什么", "client_message_id": str(uuid.uuid4())}
+    async with _client(adapter) as client:
+        scope = await _prepare(client)
+        results = await asyncio.gather(*(client.post(scope.turns, json=body) for _ in range(2)))
+        assert sorted(_events(response)[-1][1]["outcome"] for response in results) == ["quiet", "replied"]
+        history = (await client.get(scope.messages)).json()
+        assert [row["content"] for row in history] == ["冬天玩什么", "冬天可以做陶艺"]
+        assert [name for name, _ in adapter.calls] == ["text"]

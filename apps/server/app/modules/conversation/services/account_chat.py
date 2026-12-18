@@ -83,7 +83,9 @@ class AccountChatService:
             turn = await self._turns.lock(session, turn_id, thread.id)
             if turn is None:
                 raise NotFoundError("回合不存在")
-            if turn.status == "failed":
+            if turn.status == "failed" and await self._turns.has_reply(session, turn):
+                turn.status = "replied"
+            elif turn.status == "failed":
                 turn.status = "pending"
                 turn.attempt += 1
                 turn.decision_id = uuid.uuid4()
@@ -119,6 +121,9 @@ class AccountChatService:
                     if queued is None:
                         return
                     turn, message = queued
+                    if await self._turns.has_reply(session, turn):
+                        turn.status = "replied"
+                        return
                     turn.status = "running"
                 turn_id, thread_id = turn.id, thread.id
                 try:
@@ -130,6 +135,8 @@ class AccountChatService:
                 async with session.begin():
                     locked = await self._turns.lock(session, turn_id, thread_id)
                     if locked is not None:
+                        if status == "failed" and await self._turns.has_reply(session, locked):
+                            status = "replied"
                         locked.status = status
 
     async def _run(
@@ -150,6 +157,10 @@ class AccountChatService:
                     if image is None:
                         raise NotFoundError("图片不存在")
                     image.visual_summary = visual_context
+        elif turn.trigger_sequence > 1:
+            # A caption may arrive while the preceding image is being processed.
+            async with session.begin():
+                visual_context = await self._messages.preceding_image_summary(session, message)
         stream = engine.iter_user_turn(
             session, user_id, companion_id, turn.conversation_id, message.content, message.client_message_id,
             managed_decision_id=turn.decision_id, public_turn_id=turn.id,

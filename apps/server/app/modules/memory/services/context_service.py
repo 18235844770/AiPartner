@@ -112,16 +112,18 @@ class MemoryContextService:
         *,
         user_spoke: bool = False,
         rejected: bool = False,
+        permanent: bool = False,
+        topic_title: str | None = None,
     ) -> WorkingMemory:
         if session.in_transaction():
             return await self._record_topic(
                 session, user_id, companion_id, conversation_id, transition, topic_id,
-                user_spoke=user_spoke, rejected=rejected,
+                user_spoke=user_spoke, rejected=rejected, permanent=permanent, topic_title=topic_title,
             )
         async with session.begin():
             return await self._record_topic(
                 session, user_id, companion_id, conversation_id, transition, topic_id,
-                user_spoke=user_spoke, rejected=rejected,
+                user_spoke=user_spoke, rejected=rejected, permanent=permanent, topic_title=topic_title,
             )
 
     async def add_open_thread(
@@ -286,6 +288,8 @@ class MemoryContextService:
         *,
         user_spoke: bool,
         rejected: bool,
+        permanent: bool,
+        topic_title: str | None,
     ) -> WorkingMemory:
         await self._conversations.get_owned_conversation(session, user_id, companion_id, conversation_id)
         row = await self._contexts.lock_working(session, conversation_id)
@@ -298,9 +302,14 @@ class MemoryContextService:
         label = next_topic_label(current, transition, topic_id)
         states = transition_topics(
             [] if row is None else row.topic_states or [], current, label, transition, now,
-            user_spoke=user_spoke, rejected=rejected,
+            user_spoke=user_spoke, rejected=rejected, permanent=permanent,
         )
         linked = None if closing else await self._matching_topic(session, companion_id, topic_id)
+        title = linked.title if linked else topic_title
+        if title and label and transition == "new_topic":
+            for state in states:
+                if state.get("semantic_key") == semantic_key(label) and state.get("status") == "active":
+                    state["title"] = title[:128]
         if row is None:
             row = await self._contexts.add_working(
                 session,

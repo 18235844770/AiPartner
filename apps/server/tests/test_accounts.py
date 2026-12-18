@@ -17,7 +17,6 @@ from app.main import MOBILE_DIST, create_app
 from app.modules.conversation.api.account_router import _chat_frames, audio
 from app.modules.conversation.repositories.models import ChatTurn, Conversation, Message, MessageImage
 from app.modules.conversation.services.account_chat import AccountChatService
-from app.modules.dialogue.api.stream_schemas import TurnCompleted
 from app.modules.dialogue.domain.suggestion import user_fallback
 from app.modules.dialogue.services.turn_service import DecisionModel, DialogueTurnService
 from app.modules.memory.services.retrieval import MemoryRetrievalService
@@ -143,6 +142,16 @@ async def test_account_chat_image_upload_replies_and_keeps_media_private(
         async with get_session_factory()() as session:
             saved = await session.get(MessageImage, uuid.UUID(sent["message"]["id"]))
             assert saved is not None and "红色方块" in saved.visual_summary
+
+        # A failed worker after a committed image reply must not regenerate on retry.
+        async with get_session_factory()() as session, session.begin():
+            turn = await session.get(ChatTurn, uuid.UUID(sent["turn_id"]))
+            turn.status = "failed"
+            original = turn.decision_id
+        async with get_session_factory()() as session:
+            recovered = await AccountChatService().retry(session, user_id, uuid.UUID(sent["turn_id"]))
+            assert recovered.status == "replied"
+            assert recovered.decision_id == original
 
         combined = await account_client.post("/api/chat/image-messages", files=files, headers=MUTATION_HEADERS,
                                              data={"client_message_id": str(uuid.uuid4()), "content": "你看到什么？"})
@@ -282,16 +291,12 @@ async def test_account_chat_recovers_and_erases_only_its_own_data(
         retrieval.retrieve = AsyncMock(return_value=[])
         retrieval.recallable_contexts = AsyncMock(return_value=[])
         await AccountChatService(DialogueTurnService(adapter=adapter, retrieval=retrieval)).process_one(user_id, companion_id)
+        adapter.complete_structured.assert_not_awaited()
+        await AccountChatService(DialogueTurnService(adapter=adapter, retrieval=retrieval)).process_one(user_id, companion_id)
         adapter.complete_structured.assert_awaited_once()
-        retried = await account_client.post(f"/api/chat/turns/{first['turn_id']}/retry", headers=MUTATION_HEADERS)
+        retried = await account_client.post(f"/api/chat/turns/{second.json()['turn_id']}/retry", headers=MUTATION_HEADERS)
         assert retried.status_code == 202 and retried.json()["attempt"] == 2
 
-        async def quiet(*args, managed_decision_id, **kwargs):
-            yield TurnCompleted(turn_id=managed_decision_id, outcome="quiet", sequence=1)
-
-        engine = MagicMock(spec=DialogueTurnService)
-        engine.iter_user_turn.side_effect = quiet
-        await AccountChatService(engine).process_one(user_id, companion_id)
         access = account_client.cookies.get(ACCESS_COOKIE)
         async with aclosing(_chat_frames(user_id, companion_id, 0, access)) as stream:
             first_frame = await anext(stream)
@@ -299,7 +304,9 @@ async def test_account_chat_recovers_and_erases_only_its_own_data(
             status_frame = await anext(stream)
             assert first_frame.startswith("id: message:1\n")
             assert second_frame.startswith("id: message:2\n")
-            assert '"status":"quiet"' in status_frame
+            statuses = [status_frame, await anext(stream)]
+            assert any('"trigger_sequence":1,"status":"quiet"' in frame for frame in statuses)
+            assert any('"trigger_sequence":2,"status":"pending"' in frame for frame in statuses)
         page = (await account_client.get("/api/chat/messages")).json()
         assert len(page["messages"]) == 2
 

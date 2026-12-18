@@ -155,7 +155,9 @@ def _share() -> ModelDecisionSuggestion:
 async def _prepare(name: str) -> dict[str, str]:
     app = create_app()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        user = await client.post("/api/users", json={"display_name": name})
+        # Keep default test users outside quiet hours. Night tests set their own timezone.
+        timezone = "Asia/Shanghai" if datetime.now(UTC).hour < 8 else "UTC"
+        user = await client.post("/api/users", json={"display_name": name, "timezone": timezone})
         user_id = user.json()["id"]
         companion = await client.post(f"/api/users/{user_id}/companions", json={"name": "话题主动"})
         companion_id = companion.json()["id"]
@@ -733,3 +735,24 @@ async def test_closed_topic_never_delivers_repeated_question(database_ready: Non
     assert isinstance(events[-1], TurnCompleted)
     assert events[-1].outcome == "quiet"
     assert adapter.calls == ["structured", "text", "text"]
+
+@pytest.mark.asyncio
+async def test_permanent_rejection_blocks_proactive_title_after_reload(database_ready: None) -> None:
+    from app.modules.dialogue.api.stream_schemas import MessageStarted, TurnCompleted
+    from app.modules.memory.services.context_service import MemoryContextService
+    from app.shared.database.session import get_session_factory
+
+    scope = await _prepare("长期话题边界")
+    ids = tuple(uuid.UUID(scope[key]) for key in ("user_id", "companion_id", "conversation_id"))
+    memory = MemoryContextService()
+    async with get_session_factory()() as session:
+        await memory.record_topic_transition(session, *ids, "new_topic", str(uuid.uuid4()), topic_title="考研")
+        await memory.record_topic_transition(session, *ids, "close", None, rejected=True, user_spoke=True)
+        await memory.record_topic_transition(session, *ids, "close", None, rejected=True, permanent=True, user_spoke=True)
+        await memory.record_topic_transition(session, *ids, "new_topic", "散步", user_spoke=True)
+    adapter = _Adapter([_share()], text="上次的考研计划有进展了。")
+    async with get_session_factory()() as session:
+        events = [event async for event in DialogueTurnService(adapter=adapter).iter_proactive_turn(session, *ids)]
+    assert "text" in adapter.calls
+    assert not any(isinstance(event, MessageStarted) for event in events)
+    assert isinstance(events[-1], TurnCompleted) and events[-1].outcome == "quiet"

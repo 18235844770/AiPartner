@@ -349,6 +349,11 @@ class DialogueService:
         decision = await self._decisions.get_for_update(session, decision_id, companion_id)
         if decision is None or decision.status != DecisionStatus.APPROVED.value:
             return
+        # A committed bubble is already visible even if a later stream segment failed.
+        if decision.result_message_id is not None:
+            decision.status = DecisionStatus.COMPLETED.value
+            decision.completed_at = datetime.now(UTC)
+            return
         text = content.strip() if content else ""
         if text and message_id is not None and decision.conversation_id is not None:
             message_status = (
@@ -530,6 +535,14 @@ class DialogueService:
             )
             if conversation_id is not None and message.conversation_id != conversation_id:
                 raise AppError("消息不属于该会话")
+            # Concurrent submissions may both pass the pre-model lookup. Serialize the final claim.
+            if trigger_type == TriggerType.USER_MESSAGE and decision_id is not None:
+                await self._conversations.get_owned_conversation(
+                    session, user_id, companion_id, message.conversation_id, for_update=True,
+                )
+                prior = await self._decisions.find_by_trigger_message(session, companion_id, trigger_message_id)
+                if prior and prior.status in {DecisionStatus.APPROVED.value, DecisionStatus.COMPLETED.value}:
+                    return prior
         now = datetime.now(UTC)
         quiet = primary_action == DialogueAction.QUIET or not should_send
         decision = DialogueDecision(

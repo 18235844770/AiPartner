@@ -170,6 +170,25 @@ def is_user_closing(text: str) -> bool:
     return any(mark in text for mark in _CLOSE_MARKS)
 
 
+def align_opening(text: str, user_text: str, goal: str) -> str:
+    """只去掉与当前目标无关的独立想念前缀，保留直接的情感交流。"""
+    if any(word in user_text + goal for word in ("想你", "想我", "想念", "惦记", "思念", "思恋", "挂念")):
+        return text
+    return re.sub(r"^\s*(?:我)?想你了(?:[，,。！!、~～\s]+|$)", "", text)
+
+
+def intent_issues(text: str, goal: str, *, require_question: bool) -> list[str]:
+    issues = []
+    if require_question and not proactive_question_count(text):
+        issues.append("按本轮提问意图提出一个具体问题")
+    if any(word in goal for word in ("无法确定", "无法判断", "不确定性", "无法辨认")) and not any(
+        word in text for word in ("不确定", "难确定", "无法", "不好说", "说不准", "不敢", "看不", "认不",
+                                  "不出来", "没法", "难判断", "不能确定", "分不清", "不太确定", "拿不准")
+    ):
+        issues.append("明确说明识别结果存在不确定性，不能只描述外观")
+    return issues
+
+
 def speech_issues(
     text: str,
     shape: TurnShape,

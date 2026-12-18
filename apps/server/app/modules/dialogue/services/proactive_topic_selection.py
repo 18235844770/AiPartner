@@ -642,21 +642,26 @@ def _last_user_closing(inp: ProactiveTopicSelectionInput) -> bool:
 
 def rejected_topic_labels(inp: ProactiveTopicSelectionInput) -> tuple[str, ...]:
     working = inp.working_memory or {}
-    labels = [
-        row["summary"] for row in working.get("topic_states") or []
-        if isinstance(row, dict) and row.get("status") == "rejected" and isinstance(row.get("summary"), str)
-    ]
+    labels = list(stored_rejections(working))
     current = working.get("current_topic")
     if isinstance(current, str) and rejects_current_topic(_last_user_content(inp)):
         labels.append(current)
     return tuple(dict.fromkeys(labels))
 
 
+def stored_rejections(working: dict[str, object]) -> tuple[str, ...]:
+    return tuple(
+        label for row in working.get("topic_states") or []
+        if isinstance(row, dict) and row.get("status") == "rejected"
+        for label in (row.get("summary"), row.get("title")) if isinstance(label, str) and label
+    )
+
+
 def mentions_rejected_topic(text: str, labels: tuple[str, ...]) -> bool:
     content = semantic_key(text)
     for label in labels:
         key = semantic_key(label)
-        if same_topic(label, text) or (len(key) >= 4 and key in content):
+        if same_topic(label, text) or (len(key) >= (4 if key.isascii() else 2) and key in content):
             return True
     return False
 

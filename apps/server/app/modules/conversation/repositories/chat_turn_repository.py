@@ -22,6 +22,15 @@ class ChatTurnRepository:
         await session.flush()
         return turn
 
+    async def has_reply(self, session: AsyncSession, turn: ChatTurn) -> bool:
+        return await session.scalar(select(Message.id).where(
+            Message.conversation_id == turn.conversation_id,
+            Message.sequence_number > turn.trigger_sequence,
+            Message.sender_type == "companion",
+            Message.status == "completed",
+            Message.metadata_["turn_id"].as_string() == str(turn.id),
+        ).limit(1)) is not None
+
     async def lock(self, session: AsyncSession, turn_id: uuid.UUID, conversation_id: uuid.UUID) -> ChatTurn | None:
         return await session.scalar(select(ChatTurn).where(
             ChatTurn.conversation_id == conversation_id, ChatTurn.id == turn_id,

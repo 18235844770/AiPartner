@@ -180,3 +180,30 @@ def test_candidate_metadata_alignment_preserves_a_valid_expression_intent():
     normalized, audit = _align_resolved_intent(planned, executed, accepted_candidate=True)
     assert normalized.resolved_intent == planned.resolved_intent
     assert audit["intent_consistency"] == "validated"
+
+def test_rejected_topic_survives_rotation_and_incidental_reuse():
+    from datetime import UTC, datetime
+    from app.modules.dialogue.services.proactive_topic_selection import mentions_rejected_topic, stored_rejections
+    from app.modules.memory.domain.topic_lifecycle import transition_topics
+
+    now = datetime.now(UTC)
+    rows = transition_topics([], "考研", None, "close", now, rejected=True)
+    rows = transition_topics(rows, None, None, "close", now, rejected=True, permanent=True)
+    for i in range(40):
+        rows = transition_topics(rows, None, f"日常{i}", "new_topic", now, user_spoke=True)
+    rows = transition_topics(rows, None, "考研", "new_topic", now, user_spoke=True)
+    rows = transition_topics(rows, "考研", "新游戏", "new_topic", now)
+    labels = stored_rejections({"topic_states": rows})
+    assert mentions_rejected_topic("上次的考研计划怎么样？", labels)
+    assert not mentions_rejected_topic("最近玩什么游戏？", labels)
+
+
+def test_reply_checks_preserve_invited_affection_and_require_intent():
+    from app.modules.dialogue.domain.speech_turn import align_opening, intent_issues
+
+    assert align_opening("想你了。这是只长毛猫", "这是什么猫", "识别品种") == "这是只长毛猫"
+    assert align_opening("想你了。", "想我了吗", "回答") == "想你了。"
+    assert align_opening("想你了。", "有多想", "表达想念") == "想你了。"
+    assert intent_issues("毛很长", "无法确定品种", require_question=False)
+    assert not intent_issues("看不出品种", "无法确定品种", require_question=False)
+    assert intent_issues("我在", "询问近况", require_question=True)

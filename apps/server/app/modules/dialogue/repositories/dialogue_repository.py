@@ -99,7 +99,7 @@ class DialogueRepository:
                 DialogueDecision.companion_id == companion_id,
                 DialogueDecision.trigger_message_id == message_id,
             )
-            .order_by(DialogueDecision.created_at.asc())
+            .order_by(DialogueDecision.created_at.desc())
             .limit(1)
         )
         return (await session.execute(statement)).scalar_one_or_none()

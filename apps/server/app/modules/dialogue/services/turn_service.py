@@ -43,6 +43,9 @@ from app.modules.dialogue.domain.message_burst import (
     take_completed_sentence,
 )
 from app.modules.dialogue.domain.speech_turn import (
+    align_opening,
+    intent_issues,
+    rejects_current_topic,
     build_turn_shape,
     current_user_text,
     is_user_closing,
@@ -76,6 +79,7 @@ from app.modules.dialogue.services.proactive_topic_selection import (
     build_proactive_context_mode,
     mentions_rejected_topic,
     rejected_topic_labels,
+    stored_rejections,
     shortlist_candidates,
     select_proactive_topic,
 )
@@ -355,6 +359,14 @@ class DialogueTurnService:
                         yield event
                     return
             yield TurnStarted(turn_id=turn_id, conversation_id=conversation_id, sequence=sequence.next())
+            if managed_decision_id and not rejects_current_topic(content):
+                thread = await self._conversations.get_owned_conversation(
+                    session, user_id, companion_id, conversation_id,
+                )
+                # The newest turn sees the preceding user messages in its timeline.
+                if thread.next_sequence_number > appended.message.sequence_number + 1:
+                    yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                    return
             context_options = {"through_user_sequence": appended.message.sequence_number} if managed_decision_id else {}
             context = await self._context(session, user_id, companion_id, conversation_id, content, **context_options)
             if visual_context is not None:
@@ -401,6 +413,10 @@ class DialogueTurnService:
                 validation,
                 decision_id=turn_id,
             )
+            if decision.id != turn_id:
+                # Another stream owns delivery. Never finalize or re-send its bubbles.
+                yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                return
             decision_id = decision.id
             await self._link_calls(trace_id, decision.id)
             await self._contexts.record_topic_transition(
@@ -412,6 +428,9 @@ class DialogueTurnService:
                 suggestion.topic.topic_id,
                 user_spoke=True,
                 rejected=bool(suggestion.topic.rejected),
+                permanent=bool(suggestion.topic.rejected) and any(
+                    mark in content for mark in ("以后", "永远", "再也", "别再提", "不要再提", "不要在提")
+                ),
             )
             if not should_send:
                 await self._schedule_memory_summary(
@@ -445,6 +464,7 @@ class DialogueTurnService:
                 settled = True
                 yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
                 return
+            delivery.expected_sequence = appended.message.sequence_number + 1
             bubbles = self._realize_bubbles(
                 suggestion,
                 context,
@@ -460,10 +480,21 @@ class DialogueTurnService:
             async with aclosing(self._deliver_reply(
                 session, user_id, companion_id, turn_id, sequence, delivery, bubbles,
                 suggestion=suggestion, **delivery_options,
+                rejected_topics=tuple(
+                    label for label in stored_rejections(context.working_memory or {})
+                    if not mentions_rejected_topic(content, (label,))
+                ),
             )) as events:
                 async for event in events:
                     yield event
             if delivery.last_sent_at is None:
+                if delivery.blocked_reason:
+                    await self._dialogue.suppress_unsent(
+                        session, user_id, companion_id, decision.id, delivery.blocked_reason,
+                    )
+                    settled = True
+                    yield TurnCompleted(turn_id=turn_id, outcome="quiet", sequence=sequence.next())
+                    return
                 raise ModelOutputError("empty realization")
             await self._dialogue.finish_sent_turn(session, user_id, companion_id, decision.id)
             settled = True
@@ -513,6 +544,9 @@ class DialogueTurnService:
             else:
                 logger.warning("account turn failed trace_id=%s (%s)", trace_id, type(exc).__name__)
             await abandon(DecisionStatus.FAILED)
+            if delivery.last_sent_at is not None:
+                yield TurnCompleted(turn_id=turn_id, outcome="replied", sequence=sequence.next())
+                return
             if sequence.value == 0:
                 raise
             yield TurnFailed(turn_id=turn_id, error=failure_for(exc), sequence=sequence.next())
@@ -643,8 +677,17 @@ class DialogueTurnService:
             suggestion.emotional_motivation.ownership.value if suggestion.emotional_motivation is not None else None
         )
 
+        intent = suggestion.resolved_intent
+        goal = f"{intent.communicative_goal} {intent.content_focus}" if intent else ""
+
         def check(text: str) -> list[str]:
             issues = speech_issues(text, shape, user_text, emotion_ownership=ownership)
+            if not proactive and intent:
+                issues.extend(intent_issues(
+                    text, goal, require_question=action == DialogueAction.ASK.value and shape.max_questions > 0,
+                ))
+            if not proactive and align_opening(text, user_text, goal) != text:
+                issues.append("直接完成沟通目标，省略无关的想念开场")
             if proactive and proactive_question_count(text) > shape.max_questions:
                 issues.append("遵守主动消息的问句上限，省略问号的问句也计入")
             if context.temporal is not None:
@@ -704,7 +747,9 @@ class DialogueTurnService:
             return
         prefix = "".join(sent)
         text = pending.strip()
-        issues = check(prefix + pending)
+        if not proactive and not sent:
+            text = align_opening(text, user_text, goal) or text
+        issues = check(prefix + text)
         if issues:
             logger.info("speech rewrite issues=%s", issues)
             repair = speech_repair_message(issues, sent_prefix=prefix)
@@ -722,8 +767,8 @@ class DialogueTurnService:
             if sent and (not second or check(prefix + second)):
                 raise ModelOutputError("reply continuation did not pass speech checks")
             if second:
-                text = second
-                again = check(prefix + second)
+                text = second if proactive or sent else (align_opening(second, user_text, goal) or text)
+                again = check(prefix + text)
                 if again:
                     logger.info("speech turn kept after rewrite issues=%s", again)
         if proactive and proactive_question_count(text) > shape.max_questions:
@@ -1078,6 +1123,7 @@ class DialogueTurnService:
                     conversation_id,
                     transition.value if transition is not None else None,
                     topic_id,
+                    topic_title=resolved_selection.topic,
                 )
             if conversation_id is not None:
                 await self._schedule_memory_summary(
@@ -1191,6 +1237,27 @@ class DialogueTurnService:
             [item.id for item in timeline_messages[-18:] if item.sender_type == SenderType.COMPANION.value],
         )
         topics = await self._contexts.active_attention_context(session, user_id, companion_id)
+        blocked = stored_rejections(working or {})
+        if blocked:
+            # User-initiated discussion does not grant future proactive permission.
+            if turn_kind != "proactive":
+                blocked = tuple(label for label in blocked if not mentions_rejected_topic(current, (label,)))
+
+            def allowed(item: object) -> bool:
+                return not mentions_rejected_topic(str(item or ""), blocked)
+
+            memories = [row for row in memories if allowed(row.get("content"))]
+            evidence = [row for row in evidence if allowed(row.get("fact"))]
+            adopted = [row for row in adopted if allowed(row.get("fact"))]
+            topics = [row for row in topics if allowed(row)]
+            if working:
+                working = dict(working)
+                for key in ("summary", "current_topic"):
+                    if not allowed(working.get(key)):
+                        working[key] = None
+                working["open_threads"] = [row for row in working.get("open_threads") or [] if allowed(row)]
+            if turn_kind == "proactive":
+                recent = [row for row in recent if allowed(row["content"])]
         working_version = None if working is None else working.get("version")
         temporal = await self._temporal.build_context_for_turn(
             session,
