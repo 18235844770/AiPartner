@@ -10,6 +10,17 @@ MAX_STORED_BYTES = 1024 * 1024
 IMAGE_ONLY_TEXT = "[用户分享了一张图片]"
 
 
+def stored_jpeg_usable(data: bytes) -> bool:
+    if not data or len(data) > MAX_STORED_BYTES or not data.startswith(b"\xff\xd8"):
+        return False
+    try:
+        with Image.open(BytesIO(data)) as image:
+            image.verify()
+        return True
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        return False
+
+
 def prepare_chat_image(data: bytes) -> bytes:
     if not data or len(data) > MAX_UPLOAD_BYTES:
         raise AppError("请选择一张不超过 8 MB 的图片")

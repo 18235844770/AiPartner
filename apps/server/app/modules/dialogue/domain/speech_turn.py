@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.modules.conversation.domain.chat_image import IMAGE_ONLY_TEXT
 from app.shared.speech_marks import strip_non_speech_marks
 
 _SENTENCE_END = re.compile(r"[。！？!?]+")
@@ -278,15 +279,20 @@ def current_user_text(
 ) -> str:
     for item in reversed(immediate_facts):
         content = item.get("content")
-        if isinstance(content, str) and content.strip():
+        if isinstance(content, str) and content.strip() and content.strip() != IMAGE_ONLY_TEXT:
             return content.strip()
     for item in reversed(recent_messages):
         sender = item.get("sender_type") or item.get("role")
         if sender != "user":
             continue
         content = item.get("content")
-        if isinstance(content, str) and content.strip():
-            return content.strip()
+        if not isinstance(content, str):
+            continue
+        stripped = content.strip()
+        if stripped == IMAGE_ONLY_TEXT:
+            return ""
+        if stripped:
+            return stripped
     return ""
 
 

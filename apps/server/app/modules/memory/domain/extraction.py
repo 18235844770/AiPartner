@@ -95,6 +95,7 @@ _SYSTEM = (
     "无法判断新旧哪一个正确时用 ignore，不要覆盖。"
     "explicit 仅当用户直接说出该事实时为 true，推测必须为 false。"
     "不要把一次情绪写成稳定的性格判断。没有值得保留的信息时返回空数组。"
+    "若消息只是在分享图片、没有用户亲自写出的事实，不要把画面里的人物、物品或地点写成用户明确拥有或经历过的事实。"
     "category 只能是 fact、preference、habit、plan、event、relationship、opinion、emotion、open_loop、theme。"
     "memory_type 只能是 semantic、episodic。未完成事项使用 category=open_loop，不要写成长期记忆。"
 )

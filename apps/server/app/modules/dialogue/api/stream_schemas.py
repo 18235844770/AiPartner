@@ -4,7 +4,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.model_adapter.domain.errors import ModelAdapterError, ModelOutputError, ModelTimeoutError
+from app.modules.dialogue.domain.visual import VisualInputError
+from app.modules.model_adapter.domain.errors import (
+    ModelAdapterError,
+    ModelCapabilityError,
+    ModelOutputError,
+    ModelTimeoutError,
+)
 from app.shared.exceptions.errors import NotFoundError
 
 TurnOutcome = Literal["replied", "quiet"]
@@ -12,6 +18,8 @@ TurnErrorCode = Literal[
     "MODEL_REQUEST_FAILED",
     "MODEL_TIMEOUT",
     "MODEL_OUTPUT_INVALID",
+    "MODEL_CAPABILITY",
+    "IMAGE_UNAVAILABLE",
     "DECISION_FAILED",
     "CONTEXT_BUILD_FAILED",
     "INTERNAL_SERVER_ERROR",
@@ -120,6 +128,10 @@ def failure_for(exc: Exception) -> TurnErrorBody:
         return TurnErrorBody(code="MODEL_TIMEOUT", message="模型服务暂时不可用", retryable=True)
     if isinstance(exc, ModelOutputError):
         return TurnErrorBody(code="MODEL_OUTPUT_INVALID", message="模型输出不可用", retryable=False)
+    if isinstance(exc, VisualInputError):
+        return TurnErrorBody(code="IMAGE_UNAVAILABLE", message=exc.message, retryable=False)
+    if isinstance(exc, ModelCapabilityError):
+        return TurnErrorBody(code="MODEL_CAPABILITY", message="当前模型无法直接查看图片", retryable=False)
     if isinstance(exc, ModelAdapterError):
         return TurnErrorBody(code="MODEL_REQUEST_FAILED", message="模型服务暂时不可用", retryable=True)
     if isinstance(exc, NotFoundError):

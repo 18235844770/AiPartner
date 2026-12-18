@@ -2,6 +2,7 @@ import asyncio
 import os
 import re
 import uuid
+from base64 import b64decode
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from io import BytesIO
@@ -21,8 +22,7 @@ from app.modules.dialogue.domain.suggestion import user_fallback
 from app.modules.dialogue.services.turn_service import DecisionModel, DialogueTurnService
 from app.modules.memory.services.retrieval import MemoryRetrievalService
 from app.modules.model_adapter.domain.errors import ModelTimeoutError
-from app.modules.model_adapter.domain.messages import TextCompletion
-from app.modules.model_adapter.services.model_adapter import ModelAdapter
+from app.modules.model_adapter.domain.messages import ImageContentPart, TextCompletion
 from app.modules.identity.api.account_router import ACCESS_COOKIE, REFRESH_COOKIE
 from app.modules.identity.repositories.models import AuthSession, Companion, User
 from app.modules.identity.services.auth_service import token_hash
@@ -91,7 +91,7 @@ async def test_account_validation_does_not_return_credentials(account_client: As
 
 @pytest.mark.skipif(not os.environ.get("ACCOUNT_INTEGRATION_TESTS"), reason="requires migrated PostgreSQL and Redis")
 async def test_account_chat_image_upload_replies_and_keeps_media_private(
-    account_client: AsyncClient, monkeypatch: pytest.MonkeyPatch,
+    account_client: AsyncClient,
 ) -> None:
     picture = BytesIO()
     Image.new("RGB", (64, 64), "red").save(picture, "PNG")
@@ -122,8 +122,6 @@ async def test_account_chat_image_upload_replies_and_keeps_media_private(
 
         user_id = uuid.UUID((await account_client.get("/api/user/me")).json()["id"])
         companion_id = uuid.UUID((await account_client.get("/api/companion/me")).json()["id"])
-        vision = AsyncMock(return_value='{"summary":"画面中是红色方块"}')
-        monkeypatch.setattr(ModelAdapter, "describe_chat_image", vision)
         adapter = MagicMock(spec=DecisionModel)
         adapter.complete_structured = AsyncMock(return_value=user_fallback())
         adapter.complete_text = AsyncMock(return_value=TextCompletion(
@@ -133,15 +131,30 @@ async def test_account_chat_image_upload_replies_and_keeps_media_private(
         retrieval.retrieve = AsyncMock(return_value=[])
         retrieval.recallable_contexts = AsyncMock(return_value=[])
         await AccountChatService(DialogueTurnService(adapter=adapter, retrieval=retrieval)).process_one(user_id, companion_id)
-        vision.assert_awaited_once()
-        assert "红色方块" in adapter.complete_structured.await_args.args[1][-1].content
-        assert "红色方块" in adapter.complete_text.await_args.args[1][-1].content
+        decision_messages = adapter.complete_structured.await_args.args[1]
+        reply_messages = adapter.complete_text.await_args.args[1]
+
+        def image_bytes(messages: list[object]) -> list[bytes]:
+            found: list[bytes] = []
+            for message in messages:
+                content = message.content
+                if isinstance(content, str):
+                    assert "视觉摘要" not in content
+                    continue
+                for part in content:
+                    if isinstance(part, ImageContentPart):
+                        found.append(b64decode(part.image_url.url.split(",", 1)[1]))
+            return found
+
+        assert image_bytes(decision_messages) == image_bytes(reply_messages)
+        assert image_bytes(decision_messages)
         history = (await account_client.get("/api/chat/messages")).json()["messages"]
         assert any("照片里有个红色方块" in item["content"] for item in history)
         assert len(history) == 2
         async with get_session_factory()() as session:
             saved = await session.get(MessageImage, uuid.UUID(sent["message"]["id"]))
-            assert saved is not None and "红色方块" in saved.visual_summary
+            assert saved is not None and saved.visual_summary is None
+            assert saved.jpeg == image_bytes(decision_messages)[0]
 
         # A failed worker after a committed image reply must not regenerate on retry.
         async with get_session_factory()() as session, session.begin():

@@ -157,25 +157,51 @@ async def test_chatanywhere_uses_its_own_endpoint_and_credentials(monkeypatch) -
 
 @pytest.mark.asyncio
 async def test_chatanywhere_image_uses_the_selected_multimodal_model(monkeypatch) -> None:
+    from base64 import b64decode
+
+    from app.modules.model_adapter.domain.messages import image_content_part
+
     requests = []
 
     def respond(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        return httpx.Response(200, json=_completion('{"summary":"一张图片"}'))
+        return httpx.Response(200, json=_completion("好"))
 
     monkeypatch.setattr(
         "app.modules.model_adapter.services.model_adapter.DeepSeekHttpClient",
         lambda **kwargs: DeepSeekHttpClient(**kwargs, transport=httpx.MockTransport(respond)),
     )
-    adapter = ModelAdapter(settings=Settings(
-        _env_file=None, chatanywhere_api_key="gateway-test", chatanywhere_model="gpt-4o-mini",
-    ))
-    assert json.loads(await adapter.describe_chat_image(b"image")) == {"summary": "一张图片"}
-    payload = json.loads(requests[0].content)
-    assert requests[0].url.host == "api.chatanywhere.tech"
+    picture = b"\xff\xd8\xff\xd9"
+    config = _config()
+    config.provider = "deepseek"
+    adapter = ModelAdapter(
+        settings=Settings(
+            _env_file=None, deepseek_api_key="deepseek-test", chatanywhere_api_key="gateway-test",
+            chatanywhere_model="gpt-4o-mini",
+        ),
+        configs=_Configs(config), logs=_Logs(), session_factory=_Session,  # type: ignore[arg-type]
+    )
+    await adapter.complete_text(ModelConfigKey.CONVERSATION, [ChatMessage(role="user", content="你好")], _scope())
+    text_payload = json.loads(requests[0].content)
+    assert requests[0].url.host == "api.deepseek.com"
+    assert text_payload["model"] == "configured-model"
+    assert text_payload["messages"][0]["content"] == "你好"
+
+    await adapter.complete_text(
+        ModelConfigKey.DECISION,
+        [ChatMessage(role="user", content=[image_content_part(picture)])],
+        _scope(),
+        json_object=True,
+    )
+    payload = json.loads(requests[1].content)
+    assert requests[1].url.host == "api.chatanywhere.tech"
     assert payload["model"] == "gpt-4o-mini"
-    assert payload["messages"][0]["content"][1]["type"] == "image_url"
+    assert payload["response_format"] == {"type": "json_object"}
     assert "thinking" not in payload
+    image = payload["messages"][0]["content"][0]
+    assert image["type"] == "image_url"
+    assert b64decode(image["image_url"]["url"].split(",", 1)[1]) == picture
+    assert "客观描述图片" not in requests[1].content.decode()
 
 
 def test_payload_uses_the_configured_model_and_documented_fields() -> None:
@@ -193,6 +219,8 @@ def test_payload_uses_the_configured_model_and_documented_fields() -> None:
     source = "\n".join(path.read_text(encoding="utf-8") for path in Path("app/modules/model_adapter").rglob("*.py"))
     assert "deepseek-flash" not in source
     assert "deepseek-v4-pro" not in source
+    assert "客观描述图片" not in source
+    assert "describe_chat_image" not in source
 
 
 def test_sse_done_marker_ends_the_stream() -> None:

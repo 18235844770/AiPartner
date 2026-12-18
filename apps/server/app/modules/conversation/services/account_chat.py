@@ -18,7 +18,6 @@ from app.modules.conversation.services.conversation_service import ConversationS
 from app.modules.dialogue.api.stream_schemas import MessageDelta, MessageStarted, TurnCompleted, encode_sse
 from app.modules.dialogue.services.turn_service import DialogueTurnService
 from app.modules.identity.services.companion_setup import CompanionSetupService
-from app.modules.model_adapter.services.model_adapter import ModelAdapter
 from app.shared.database.companion_lock import try_companion_lock
 from app.shared.database.session import get_session_factory
 from app.shared.exceptions.errors import ConflictError, NotFoundError
@@ -143,28 +142,9 @@ class AccountChatService:
         self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, turn: ChatTurn, message: Message,
     ) -> str:
         engine = self._engine or DialogueTurnService()
-        visual_context = None
-        if message.metadata_.get("has_image"):
-            async with session.begin():
-                image = await self._messages.get_image(session, message.id)
-                if image is None:
-                    raise NotFoundError("图片不存在")
-                visual_context, jpeg = image.visual_summary, image.jpeg
-            if visual_context is None:
-                visual_context = await ModelAdapter().describe_chat_image(jpeg)
-                async with session.begin():
-                    image = await self._messages.get_image(session, message.id)
-                    if image is None:
-                        raise NotFoundError("图片不存在")
-                    image.visual_summary = visual_context
-        elif turn.trigger_sequence > 1:
-            # A caption may arrive while the preceding image is being processed.
-            async with session.begin():
-                visual_context = await self._messages.preceding_image_summary(session, message)
         stream = engine.iter_user_turn(
             session, user_id, companion_id, turn.conversation_id, message.content, message.client_message_id,
             managed_decision_id=turn.decision_id, public_turn_id=turn.id,
-            **({"visual_context": visual_context} if visual_context is not None else {}),
         )
         status = "failed"
         async with Redis.from_url(get_settings().redis_url, socket_timeout=2, socket_connect_timeout=2) as redis:

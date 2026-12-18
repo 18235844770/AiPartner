@@ -47,6 +47,7 @@ _SYSTEM = (
     "title 是事项名称，status 只能是 open 或 closed。可用 semantic_key 标识事项；同一事项换说法时复用已有的 key 或 title。用户明确取消时用 closed。"
     "current_topic 只是给你参考，不要输出它，调用方不会用你的结果改话题。"
     "不要评价关系远近。没有把握时，summary 只复述已经出现的内容，open_threads 可以为空。"
+    "陪伴者对图片的感受不是用户明确说过的事实，不要写成用户拥有画面里的东西或去过画面里的地方。"
 )
 
 

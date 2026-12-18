@@ -8,6 +8,7 @@ from app.config.settings import Settings
 DetailMode = Literal["full", "redacted", "off"]
 _SECRET_KEYS = {"api_key", "apikey", "password", "secret", "token", "authorization"}
 _SECRET_VALUE = re.compile(r"sk-[A-Za-z0-9]{8,}")
+_DATA_IMAGE = re.compile(r"data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+")
 
 
 class ModelLogPolicy(BaseModel):
@@ -52,7 +53,7 @@ def redact_secrets(value: object) -> object:
     if isinstance(value, list):
         return [redact_secrets(item) for item in value]
     if isinstance(value, str):
-        return _SECRET_VALUE.sub("[redacted]", value)
+        return _DATA_IMAGE.sub("[image omitted]", _SECRET_VALUE.sub("[redacted]", value))
     return value
 
 

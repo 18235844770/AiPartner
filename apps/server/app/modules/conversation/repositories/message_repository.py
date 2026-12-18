@@ -10,14 +10,20 @@ class MessageRepository:
     async def get_image(self, session: AsyncSession, message_id: uuid.UUID) -> MessageImage | None:
         return await session.get(MessageImage, message_id)
 
-    async def preceding_image_summary(self, session: AsyncSession, message: Message) -> str | None:
-        return await session.scalar(
-            select(MessageImage.visual_summary).join(Message, Message.id == MessageImage.message_id).where(
-                Message.conversation_id == message.conversation_id,
-                Message.sequence_number == message.sequence_number - 1,
-                Message.sender_type == "user",
+    async def list_images(
+        self, session: AsyncSession, conversation_id: uuid.UUID, message_ids: list[uuid.UUID],
+    ) -> dict[uuid.UUID, bytes]:
+        if not message_ids:
+            return {}
+        rows = await session.execute(
+            select(MessageImage.message_id, MessageImage.jpeg)
+            .join(Message, Message.id == MessageImage.message_id)
+            .where(
+                Message.conversation_id == conversation_id,
+                MessageImage.message_id.in_(message_ids),
             )
         )
+        return {message_id: jpeg for message_id, jpeg in rows.all()}
 
     def add_image(self, session: AsyncSession, message_id: uuid.UUID, jpeg: bytes) -> None:
         session.add(MessageImage(message_id=message_id, jpeg=jpeg))

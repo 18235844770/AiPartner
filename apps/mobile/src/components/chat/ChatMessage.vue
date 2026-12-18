@@ -14,11 +14,11 @@ defineProps<{
 
 <template>
   <div class="row" :class="[role, { grouped, midnight: theme.midnight }]">
-    <div class="bubble" :class="{ 'with-action': $slots.action }">
+    <a v-if="imageUrl" class="image-link" :href="imageUrl" target="_blank" rel="noopener" aria-label="查看图片">
+      <img class="chat-image" :src="imageUrl" alt="已分享的图片" loading="lazy" />
+    </a>
+    <div v-if="text.trim() || $slots.action" class="bubble" :class="{ 'with-action': $slots.action }">
       <div class="bubble-content">
-        <a v-if="imageUrl" :href="imageUrl" target="_blank" rel="noopener" aria-label="查看图片">
-          <img class="chat-image" :src="imageUrl" alt="已分享的图片" loading="lazy" />
-        </a>
         <p v-if="text">{{ text }}</p>
       </div>
       <div v-if="$slots.action" class="bubble-action">
@@ -31,16 +31,18 @@ defineProps<{
 <style scoped>
 .row {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
   max-width: 100%;
   margin-top: 14px;
 }
 
 .user {
-  justify-content: flex-end;
+  align-items: flex-end;
 }
 
 .companion {
-  justify-content: flex-start;
+  align-items: flex-start;
 }
 
 .bubble {
@@ -68,8 +70,16 @@ defineProps<{
   align-self: end;
 }
 
-.chat-image { display: block; max-width: 100%; width: 220px; max-height: 260px; object-fit: contain; border-radius: 8px; }
-.bubble a + p { margin-top: 8px; }
+.image-link {
+  max-width: min(82%, 220px);
+}
+
+.chat-image {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+}
 
 .user .bubble {
   background: var(--color-user-bubble);

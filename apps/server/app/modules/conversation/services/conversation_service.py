@@ -369,6 +369,23 @@ class ConversationService:
             await self._require_conversation(session, user_id, companion_id, conversation_id)
             return await self._messages.list_turn_context(session, conversation_id, through_user_sequence, 60)
 
+    async def load_message_images(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        companion_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        message_ids: list[uuid.UUID],
+    ) -> dict[uuid.UUID, bytes]:
+        if not message_ids:
+            return {}
+        if session.in_transaction():
+            await self._require_conversation(session, user_id, companion_id, conversation_id)
+            return await self._messages.list_images(session, conversation_id, message_ids)
+        async with session.begin():
+            await self._require_conversation(session, user_id, companion_id, conversation_id)
+            return await self._messages.list_images(session, conversation_id, message_ids)
+
     async def set_message_audio(
         self, session: AsyncSession, user_id: uuid.UUID, companion_id: uuid.UUID, message_id: uuid.UUID, asset_id: uuid.UUID,
     ) -> None:
