@@ -4,7 +4,7 @@ import uuid
 import pytest
 from pydantic import ValidationError
 
-from app.modules.dialogue.domain.context_builder import decision_messages, realization_messages
+from app.modules.dialogue.domain.context_builder import decision_messages, direct_dialogue_messages, realization_messages
 from app.modules.dialogue.domain.decision import DecisionMotivation, DecisionTopic
 from app.modules.dialogue.domain.enums import DialogueAction, TopicTransition
 from app.modules.dialogue.domain.suggestion import ModelDecisionSuggestion, SelfMotivation, UserNeed
@@ -206,8 +206,7 @@ def test_xu_is_playful_and_distinct_from_the_other_named_personas() -> None:
 
 
 def test_named_personas_keep_the_behavior_detail_in_the_prompt() -> None:
-    for key in ("qian", "sulong", "xu"):
-        persona = load_named_personas()[key]
+    for key, persona in load_named_personas().items():
         identity = persona.archive.identity
         assert len(identity.emotional_expression) >= 8
         assert len(identity.emotional_structure) >= 4
@@ -218,7 +217,7 @@ def test_named_personas_keep_the_behavior_detail_in_the_prompt() -> None:
         assert len(persona.archive.viewpoints) >= 8
         body = json.loads(
             decision_messages(
-                mbti_type="ENFP",
+                mbti_type=persona.mbti_type.value,
                 core_traits={"title": persona.title, "persona_key": key, "summary": persona.summary},
                 communication_preferences={},
                 emotion_primary="calm",
@@ -244,8 +243,63 @@ def test_companion_update_accepts_qian_and_rejects_unknown_keys() -> None:
     assert sulong.persona_key == "sulong"
     xu = ManagedCompanionUpdate(name="小徐", persona_key="xu")
     assert xu.persona_key == "xu"
+    caoyang = ManagedCompanionUpdate(name="阳", persona_key="caoyang")
+    assert caoyang.persona_key == "caoyang"
+    assert caoyang.mbti_type is None
     with pytest.raises(ValidationError):
         ManagedCompanionUpdate(name="阿谦", persona_key="xue")
+
+
+def test_caoyang_keeps_his_own_personality_on_the_supported_intp_core() -> None:
+    caoyang = load_named_personas()["caoyang"]
+    generic = load_persona_templates()[MbtiType.INTP]
+    version = PersonaService()._new_template_version(
+        uuid.uuid4(),
+        uuid.uuid4(),
+        caoyang.as_template(),
+        2,
+        f"用户选择人格：{caoyang.display_name}",
+        persona_key=caoyang.key,
+        voice=caoyang.voice_expression,
+    )
+    assert caoyang.display_name == caoyang.title == "阳"
+    assert version.mbti_type == "INTP"
+    assert version.core_traits["persona_key"] == "caoyang"
+    assert version.archive != generic.archive.dump()
+    assert version.archive["self_model"]["human_identity"] is False
+    assert version.behavior_traits["voice_expression"]["speaking_pace"] == 0.96
+    assert caoyang.archive.relationship.attachment_disposition.independence_need.value == "high"
+    assert caoyang.archive.relationship.attachment_disposition.possessiveness_tendency.value == "low"
+    body = json.loads(
+        realization_messages(
+            _suggestion(),
+            [],
+            immediate_facts=[{"content": "今天就想自己安静会儿", "source": "current_message"}],
+            mbti_type=version.mbti_type,
+            core_traits=version.core_traits,
+            archive=version.archive,
+        )[1].content
+    )
+    assert body["speech"]["particles"] == list(caoyang.speech.particles)
+    assert body["core_persona"]["title"] == "阳"
+    assert "慢热" in body["identity"]["definition"]
+    direct = json.loads(
+        direct_dialogue_messages(
+            mbti_type=version.mbti_type,
+            core_traits=version.core_traits,
+            communication_preferences=version.communication_preferences,
+            emotion_primary="calm",
+            emotion_cause="",
+            relationship_summary="",
+            interaction_mode="available",
+            proactive_allowed=True,
+            recent_messages=[],
+            archive=version.archive,
+        )[1].content
+    )
+    assert direct["core_persona"]["title"] == "阳"
+    assert direct["speech"]["habit"] == caoyang.speech.habit
+    assert direct["relationship_profile"]["attachment_disposition"]["independence_need"] == "high"
 
 
 def _suggestion() -> ModelDecisionSuggestion:

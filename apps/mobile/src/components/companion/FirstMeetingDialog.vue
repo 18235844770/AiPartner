@@ -16,7 +16,7 @@ const mbtiChoices = [
   { id: "ENFJ", label: "ENFJ", hint: "主动 · 细腻" },
 ] as const;
 const options = [{ id: "随机", label: "随机", hint: "未知的惊喜" }, ...namedChoices, ...mbtiChoices] as const;
-const names = ["谦", "泷", "徐", "月见", "星野", "晚灯", "墨团", "弦月", "小夜"];
+const names = [...namedChoices.map((item) => item.label), "月见", "星野", "晚灯", "墨团", "弦月", "小夜"];
 
 const dialog = ref<HTMLDialogElement>();
 const name = ref("");

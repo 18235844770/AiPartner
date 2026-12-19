@@ -19,6 +19,8 @@ def test_catalog_keeps_fish_volcengine_and_longanhuan() -> None:
         "fish-deng-ziqi",
         "fish-wang-sulong",
         "fish-xu",
+        "fish-cao-yang",
+        "fish-wang-fei",
         "volc-xiaohe-3",
         "longanhuan-3",
     }
@@ -35,6 +37,12 @@ def test_catalog_keeps_fish_volcengine_and_longanhuan() -> None:
     assert by_id["fish-xu"].name == "徐"
     assert by_id["fish-xu"].provider == "fish"
     assert by_id["fish-xu"].voice_id == "e0198f639f844b41a4aef688db892e83"
+    assert by_id["fish-cao-yang"].name == "曹杨"
+    assert by_id["fish-cao-yang"].provider == "fish"
+    assert by_id["fish-cao-yang"].voice_id == "9ed0444bdf644deba7b83b6c804954d9"
+    assert by_id["fish-wang-fei"].name == "王菲"
+    assert by_id["fish-wang-fei"].provider == "fish"
+    assert by_id["fish-wang-fei"].voice_id == "0422f2871d234ef5982c45c0004a498b"
     assert {item.model for item in catalog.voices if item.provider == "fish"} == {"s3-pro-free"}
     assert by_id["volc-xiaohe-3"].model == "doubao-seed-tts-3.0"
     assert by_id["longanhuan-3"].model == "cosyvoice-v3-plus"

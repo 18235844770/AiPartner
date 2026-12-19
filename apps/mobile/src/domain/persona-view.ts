@@ -24,6 +24,7 @@ export const namedPersonalityChoices = [
   { id: "qian", label: "谦", hint: "幽默 · 反差", settingsLabel: "谦 · 幽默反差" },
   { id: "sulong", label: "泷", hint: "温和 · 机灵", settingsLabel: "泷 · 温和机灵" },
   { id: "xu", label: "徐", hint: "乐观 · 自嘲", settingsLabel: "徐 · 乐观自嘲" },
+  { id: "caoyang", label: "阳", hint: "慢热 · 温暖", settingsLabel: "阳 · 慢热温暖" },
 ] as const;
 
 export function namedPersonalityKey(id: string): string | null {

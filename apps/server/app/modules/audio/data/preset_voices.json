@@ -59,6 +59,24 @@
       "language": "zh"
     },
     {
+      "id": "fish-cao-yang",
+      "name": "曹杨",
+      "provider": "fish",
+      "provider_label": "Fish Audio",
+      "model": "s3-pro-free",
+      "voice_id": "9ed0444bdf644deba7b83b6c804954d9",
+      "language": "zh"
+    },
+    {
+      "id": "fish-wang-fei",
+      "name": "王菲",
+      "provider": "fish",
+      "provider_label": "Fish Audio",
+      "model": "s3-pro-free",
+      "voice_id": "0422f2871d234ef5982c45c0004a498b",
+      "language": "zh"
+    },
+    {
       "id": "volc-xiaohe-3",
       "name": "小何 3.0",
       "provider": "volcengine",
