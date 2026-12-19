@@ -103,6 +103,50 @@ def test_speech_changes_tone_inside_a_sentence_only_at_clear_cues() -> None:
     assert plan_speech_segments("我刚到家，先倒杯水，然后坐下来聊。", preset, expression) == []
 
 
+def test_stored_neutral_tone_does_not_suppress_changes_inside_a_sentence() -> None:
+    fish = get_preset("fish-cao-yang")
+    xiaohe = get_preset("volc-xiaohe-3")
+    assert fish is not None and xiaohe is not None
+    expression = build_audio_expression(AudioExpressionInput(primary="comfort", utterance_tone="neutral"))
+    text = "哈哈，逗你的，不过说真的，你别担心，我会陪你。"
+    for preset in (fish, xiaohe):
+        segments = plan_speech_segments(text, preset, expression)
+        assert "".join(segment["text"] for segment in segments) == text
+        assert len(segments) == 3
+        assert len({segment["instruction"] for segment in segments}) == 3
+    assert plan_speech_segments("我刚到家，先倒杯水，然后坐下来聊。", fish, expression) == []
+
+
+def test_leading_tone_and_later_clauses_follow_actual_speech() -> None:
+    from app.modules.audio.domain.expression import UtteranceTone
+    from app.modules.audio.domain.preset_voices import infer_leading_tone
+
+    fish = get_preset("fish-cao-yang")
+    assert fish is not None
+    text = "你好啊，我在呢。刚才那两句就当它抽风了，不是我不理你。"
+    tone = infer_leading_tone(text)
+    assert tone is UtteranceTone.WARM
+    expression = build_audio_expression(AudioExpressionInput(primary="comfort", utterance_tone=tone))
+    segments = plan_speech_segments(text, fish, expression)
+    assert "".join(segment["text"] for segment in segments) == text
+    assert [segment["instruction"].split(",")[0] for segment in segments] == [
+        "affectionate", "playful", "soothing",
+    ]
+    assert infer_leading_tone("我在考虑这个问题。") is None
+    assert infer_leading_tone("刚才说完了，真的假的？") is None
+    assert infer_leading_tone("真的假的？") is UtteranceTone.SURPRISED
+
+
+def test_speech_segment_limit_preserves_all_original_text() -> None:
+    fish = get_preset("fish-cao-yang")
+    assert fish is not None
+    text = "哈哈，嘿嘿，噔噔噔，不过说真的，别担心，我陪你。"
+    expression = build_audio_expression(AudioExpressionInput(primary="calm", utterance_tone="neutral"))
+    segments = plan_speech_segments(text, fish, expression)
+    assert len(segments) == 3
+    assert "".join(segment["text"] for segment in segments) == text
+
+
 def test_playful_mischievous_and_silly_cues_work_for_standalone_replies() -> None:
     fish = get_preset("fish-xue-zhiqian")
     xiaohe = get_preset("volc-xiaohe-3")

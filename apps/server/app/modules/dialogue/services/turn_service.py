@@ -732,10 +732,7 @@ class DialogueTurnService:
                 if delivery.expected_sequence is not None:
                     options["expected_sequence"] = delivery.expected_sequence
                 if suggestion is not None and suggestion.resolved_intent is not None:
-                    tone = suggestion.resolved_intent.utterance_tone
-                    if tone == UtteranceTone.NEUTRAL and proactive_question_count(bubble):
-                        tone = UtteranceTone.CURIOUS
-                    options["utterance_tone"] = tone
+                    options["utterance_tone"] = suggestion.resolved_intent.utterance_tone
                 sent = await self._dialogue.record_sent_message(
                     session, user_id, companion_id, turn_id, message_id=message_id, content=bubble, **options,
                 )

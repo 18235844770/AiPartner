@@ -90,7 +90,7 @@ def decision_system_prompt() -> str:
         "这些是对现有行为的约束，不是新的行为种类。"
         "你只输出一个 JSON 对象，不要输出其他文字。"
         "JSON 只能包含 should_send、primary_action、secondary_actions、motivation、user_need、self_motivation、emotional_motivation、relationship_motivation、topic、fact_check、proactive_topic_candidate_id、confidence、reasoning_summary、memory_references、resolved_intent。"
-        "发送时 resolved_intent 包含 communicative_goal、selected_motivation、content_focus，以及 supporting_motivations、deferred_motivations、discarded_motivations（互斥的字符串数组）、expression_tendency、utterance_tone（neutral、warm、curious、playful、joyful、reassuring、wistful、firm、subdued 之一，描述这句话的表现情绪），以及可选 explicit_persona_expression（显性观点的简短语义标签）。不发送时用 null。"
+        "发送时 resolved_intent 包含 communicative_goal、selected_motivation、content_focus，以及 supporting_motivations、deferred_motivations、discarded_motivations（互斥的字符串数组）、expression_tendency、utterance_tone（neutral、warm、curious、playful、joyful、reassuring、wistful、firm、subdued、excited、surprised、mischievous、silly、hesitant、apologetic、grateful、serious、concerned 之一，描述开口时的语气；表达内可以自然地由调侃转向认真、由惊讶转向关心等），以及可选 explicit_persona_expression（显性观点的简短语义标签）。不发送时用 null。"
         "输出前确认目标、主导动机、内容焦点、话题和主行为一致；暂缓的动机不生成开放线索。"
         "proactive 且存在 proactive_topic_candidates 时，必须从列表中选一个 candidate_id 写入 proactive_topic_candidate_id；"
         "若无合适候选可留 null，并仍按七种行为完成决策。模型明确选择 Quiet 且 should_send 为 false 时保留安静。"

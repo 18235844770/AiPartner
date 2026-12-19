@@ -19,7 +19,7 @@ from app.config.settings import Settings, get_settings
 from app.modules.audio.adapters.worker_client import AudioWorkerClient
 from app.modules.audio.domain.enums import AudioTaskStatus, AudioTaskType
 from app.modules.audio.domain.expression import TTS_CONTRACT_VERSION, UtteranceTone, prepare_speak_text
-from app.modules.audio.domain.preset_voices import cache_matches, plan_speech_segments, render_preset_instruction
+from app.modules.audio.domain.preset_voices import cache_matches, infer_leading_tone, plan_speech_segments, render_preset_instruction
 from app.modules.audio.domain.schemas import (
     AsrRecognizeResponse,
     AudioHealthResponse,
@@ -242,7 +242,8 @@ class AudioManager:
         if not text:
             raise AppError("消息内容为空或无可朗读正文")
 
-        tone = UtteranceTone.from_metadata((message.metadata_ or {}).get("utterance_tone"))
+        stored_tone = UtteranceTone.from_metadata((message.metadata_ or {}).get("utterance_tone"))
+        tone = infer_leading_tone(text) or stored_tone
         expression = await self._build_expression(session, user_id, companion_id, utterance_tone=tone)
         segments = plan_speech_segments(text, preset, expression) if preset is not None else []
         if preset is not None:
@@ -622,7 +623,7 @@ class AudioManager:
 
 
 def _tts_cache_reusable(expression_json: object, fixed_speed: float | None = None) -> bool:
-    """旧契约（中文 instruct / 决策摘要）缓存一律作废，避免继续念出决策内容。"""
+    """Only reuse audio generated with the current instruction and segmentation contract."""
     if not isinstance(expression_json, dict):
         return False
     version = expression_json.get("contract_version")

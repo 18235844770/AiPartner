@@ -15,8 +15,8 @@ from app.modules.state.domain.emotion import EMOTION_KEYS, EMOTION_LABELS
 from app.shared.speech_marks import strip_non_speech_marks
 
 # 变更 instruct 契约时递增，用于使旧 TTS 缓存失效。
-# v10：常见闲聊措辞也能触发俏皮、调皮和搞怪语气。
-TTS_CONTRACT_VERSION = 11
+# v12：按实际正文识别语气转折，即使已有整句语气也允许分段。
+TTS_CONTRACT_VERSION = 12
 
 
 class UtteranceTone(StrEnum):
@@ -29,6 +29,15 @@ class UtteranceTone(StrEnum):
     WISTFUL = "wistful"
     FIRM = "firm"
     SUBDUED = "subdued"
+    EXCITED = "excited"
+    SURPRISED = "surprised"
+    MISCHIEVOUS = "mischievous"
+    SILLY = "silly"
+    HESITANT = "hesitant"
+    APOLOGETIC = "apologetic"
+    GRATEFUL = "grateful"
+    SERIOUS = "serious"
+    CONCERNED = "concerned"
 
     @classmethod
     def from_metadata(cls, value: object) -> UtteranceTone | None:
@@ -50,6 +59,15 @@ _UTTERANCE_EMOTION = {
     UtteranceTone.WISTFUL: "longing",
     UtteranceTone.FIRM: "anger",
     UtteranceTone.SUBDUED: "sadness",
+    UtteranceTone.EXCITED: "excitement",
+    UtteranceTone.SURPRISED: "curious",
+    UtteranceTone.MISCHIEVOUS: "playful",
+    UtteranceTone.SILLY: "playful",
+    UtteranceTone.HESITANT: "anxiety",
+    UtteranceTone.APOLOGETIC: "hurt",
+    UtteranceTone.GRATEFUL: "affection",
+    UtteranceTone.SERIOUS: "calm",
+    UtteranceTone.CONCERNED: "comfort",
 }
 
 _LABEL_TO_KEY = {label: key for key, label in EMOTION_LABELS.items() if key in EMOTION_KEYS}
